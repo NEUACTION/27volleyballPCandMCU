@@ -37,7 +37,7 @@ extern "C" {
 #define WHEEL     	(1)
 #define ARM     	(2)
 #define OSLIDE    	(3)//指only
-#define OPLATE    	(4)
+#define                                            OPLATE    	(4)
 #define SERVE    	(5)
 #define LEGPVT    	(6)
 // 电机期望

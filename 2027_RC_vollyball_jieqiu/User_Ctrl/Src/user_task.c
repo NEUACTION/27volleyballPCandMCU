@@ -314,7 +314,10 @@ void User_Task(void *argument)
 		Beep_Control();
 
 		/* 这里写每 5ms 需要执行的逻辑 */
-
+		/* 获取驱动器最新消息 */
+		User_Control_GetDriverMsgsSnapshot(&driverMsgs);
+		SendPCMsg();
+                                                                                                                                                                                                                                                                                                                                                                                              
 		// 心跳包自增
 		HB_Add();
 		static int cntTest = 0;
@@ -322,10 +325,12 @@ void User_Task(void *argument)
 		GetPSNum();
 		// if(gRobot.runSucceedFlag)
 		// {
-
+		
+		
 /*阶段0复位*/
 			if(!reset_flag)
 			{
+				// DEBUG("%d ", gRobot.mode);
 				reset_flag = reset_control();
 				continue;
 			} // 复位完成后才执行正常控制逻辑
@@ -360,9 +365,6 @@ void User_Task(void *argument)
 			ChassisControl();
 		}
 
-		/* 获取驱动器最新消息 */
-		User_Control_GetDriverMsgsSnapshot(&driverMsgs);
-		SendPCMsg();
 
 		cnt++;
 		colorcnt++;

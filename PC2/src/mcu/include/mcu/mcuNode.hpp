@@ -20,7 +20,7 @@
 #define MAX_GET_LEN_STAR (4000)
 
 #define TX_UINT8_NUM_MCU (10)
-#define TX_FLOAT_NUM_MCU (73)//77
+#define TX_FLOAT_NUM_MCU (74)//77
 #define RX_UINT8_NUM_MCU (25)
 #define RX_FLOAT_NUM_MCU (41)//43
 
@@ -80,9 +80,10 @@ public:
     const char frame_tail_write1   = '\r';
     const char frame_tail_write2   = '\n';
 
-    bool Send2MCU();
+    int Send2MCU();
     bool Send2R1();
     bool CheckRxData(int len);
+    bool PopRxFrame(int &len);
     bool CheckStarRxData(int len);
 
     std::mutex tx_mutex;

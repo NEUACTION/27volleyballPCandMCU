@@ -39,21 +39,45 @@ mcuNode::mcuNode(): Node("mcuNode")
 }
 
 // ===== 线程循环 =====
-void mcuNode::mcuRxLoop() {
+void mcuNode::mcuRxLoop() 
+{
+    int rxBufferedLen = 0;
+    uint32_t rxBytesSinceReport = 0;
+    auto lastRxReport = std::chrono::steady_clock::now();
+
     while (rclcpp::ok() && running_) 
     {
-        comMCU.lenRead = comMCU.mcuComSerial ?
-                         comMCU.mcuComSerial->SerialRead(comMCU.rxDataMcu, RX_DATA_LEN_MCU) : 0;
-        if (comMCU.lenRead > 0 && comMCU.CheckRxData(comMCU.lenRead)) 
+        while (comMCU.PopRxFrame(rxBufferedLen))
         {
             this->logger->info("MCU Data Received");
             std::lock_guard<std::mutex> lk(data_mutex_);
-
-            
             AnalyzeData();
-        } 
-        comMCU.lenRead = 0;
-        std::memset(comMCU.rxDataMcu, 0, sizeof(comMCU.rxDataMcu));
+        }
+
+        const int bytesRead = comMCU.mcuComSerial ?
+            comMCU.mcuComSerial->SerialRead(
+                comMCU.rxDataMcu + rxBufferedLen,
+                MAX_GET_LEN_MCU - static_cast<uint32_t>(rxBufferedLen)) : 0;
+
+        if (bytesRead > 0)
+        {
+            rxBufferedLen += bytesRead;
+            rxBytesSinceReport += static_cast<uint32_t>(bytesRead);
+            comMCU.lenRead = rxBufferedLen;
+        }
+        else
+        {
+            std::this_thread::sleep_for(1ms);
+        }
+
+        const auto now = std::chrono::steady_clock::now();
+        if (now - lastRxReport >= 1s)
+        {
+            this->logger->info("MCU RX bytes/s: {}, buffered: {}",
+                               rxBytesSinceReport, rxBufferedLen);
+            rxBytesSinceReport = 0;
+            lastRxReport = now;
+        }
     }
 }
  
@@ -319,14 +343,16 @@ void mcuNode::timer_callback()
             CtlMcu_HB++;
     }
     else CtlMcu_HB = 0;
+    this->logger->info("contorl Heartbeat: {}", CtlMcu_HB );
     ControlDataComFlag = 0;
-    if (comMCU.Send2MCU())
+    const int txBytes = comMCU.Send2MCU();
+    if (txBytes == TX_DATA_LEN_MCU)
     {
-        this->logger->info("Send to MCU Successed");
+        this->logger->info("Send to MCU Successed ({}/{})", txBytes, TX_DATA_LEN_MCU);
     }
     else
     {
-        this->logger->error("Send to MCU Failed");
+        this->logger->error("Send to MCU Failed ({}/{})", txBytes, TX_DATA_LEN_MCU);
     }
     // if (comMCU.Send2R1())
     // {
@@ -473,9 +499,9 @@ void mcuNode::ControlListnerCallback(const base_interfaces::msg::McuTransmit::Sh
     trans_t.dataf[70]    = controlMsg->leg4.mit_vel_kp;
     trans_t.dataf[71]    = controlMsg->leg4.mit_cur;
 
-    trans_t.dataf[72]    = controlMsg->mode;
-    trans_t.dataf[73]    = controlMsg->start;
-    logger_->info("plvel:{}", controlMsg->plate.motor_vel);
+    trans_t.dataint32[72]    = controlMsg->mode;
+    trans_t.dataint32[73]    = controlMsg->start;
+    logger->info("mode:{}", controlMsg->mode);
     // logger_->info("Clean:{}", controlMsg->wheel1.clean);
 
     for (int i = 0; i < TX_FLOAT_NUM_MCU * 4; i++)
@@ -505,20 +531,14 @@ bool mcuNode::GetActiveFlag()
 }
 
 //与主控通信???
-bool mcuCom::Send2MCU()
+int mcuCom::Send2MCU()
 {
-    //获取时间戳以查看通信用时间
-    std::cout << txDataMcu[0] << "\t" << txDataMcu[1] << "\t" << (int)txDataMcu[14] << "\t" << (int)txDataMcu[15]
-        << "\t" << (int)txDataMcu[16] << "\t" << (int)txDataMcu[17] << std::endl;
-    if (mcuComSerial->SerialWrite(txDataMcu, TX_DATA_LEN_MCU) == -1) // 发送 并判断是否成功
+    if (mcuComSerial == nullptr)
     {
-        return false;
-    }
-    else
-    {
-        return true;
+        return -1;
     }
 
+    return mcuComSerial->SerialWrite(txDataMcu, TX_DATA_LEN_MCU);
 }
 // bool mcuCom::Send2R1(){
 //     if (starComSerial->SerialWrite(txDataStar, TX_DATA_LEN_STAR) == -1) // 发送 并判断是否成功
@@ -550,6 +570,66 @@ bool mcuCom::CheckRxData(int len)
         }
 
     }
+    return false;
+}
+
+bool mcuCom::PopRxFrame(int &len)
+{
+    while (len >= 2)
+    {
+        int frameStart = -1;
+        for (int i = 0; i + 1 < len; ++i)
+        {
+            if (rxDataMcu[i] == frame_header_read1 &&
+                rxDataMcu[i + 1] == frame_header_read2)
+            {
+                frameStart = i;
+                break;
+            }
+        }
+
+        if (frameStart < 0)
+        {
+            const bool keepHeaderPrefix = rxDataMcu[len - 1] == frame_header_read1;
+            if (keepHeaderPrefix)
+            {
+                rxDataMcu[0] = rxDataMcu[len - 1];
+                len = 1;
+            }
+            else
+            {
+                len = 0;
+            }
+            return false;
+        }
+
+        if (frameStart > 0)
+        {
+            std::memmove(rxDataMcu, rxDataMcu + frameStart,
+                         static_cast<size_t>(len - frameStart));
+            len -= frameStart;
+        }
+
+        if (len < RX_DATA_LEN_MCU)
+        {
+            return false;
+        }
+
+        if (rxDataMcu[RX_DATA_LEN_MCU - 2] != frame_tail_read1 ||
+            rxDataMcu[RX_DATA_LEN_MCU - 1] != frame_tail_read2)
+        {
+            std::memmove(rxDataMcu, rxDataMcu + 1, static_cast<size_t>(len - 1));
+            --len;
+            continue;
+        }
+
+        std::memcpy(getDataMcu, rxDataMcu + 2, RX_DATA_LEN_MCU - 4);
+        std::memmove(rxDataMcu, rxDataMcu + RX_DATA_LEN_MCU,
+                     static_cast<size_t>(len - RX_DATA_LEN_MCU));
+        len -= RX_DATA_LEN_MCU;
+        return true;
+    }
+
     return false;
 }
 

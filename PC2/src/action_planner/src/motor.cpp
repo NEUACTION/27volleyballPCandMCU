@@ -186,36 +186,36 @@ float BASE_MOTOR::QuerySpeed(float v, float first_pos, float last_pos, float a, 
 
 bool BASE_MOTOR::PlanControl(float a, float a2, float v_max, float last_pos, int tim_cnt)
 {
-    float tarVel = 0;
-    float tarPos = 0;
+    // float tarVel = 0;
+    // float tarPos = 0;
     
-    if (tim_cnt == 0)
-    {
-        this->first_pos = this->GetActPos();
-        this->all_time = this->CalculationTime(v_max, first_pos, last_pos, a, a2);
-        this->SetTarPara(vel, 0, 0);
-        SetCtrlMode(POS_MODE);
-    }
+    // if (tim_cnt == 0)
+    // {
+    //     this->first_pos = this->GetActPos();
+    //     this->all_time = this->CalculationTime(v_max, first_pos, last_pos, a, a2);
+    //     this->SetTarPara(vel, 0, 0);
+    //     SetCtrlMode(POS_MODE);
+    // }
 
-    if (tim_cnt * 0.005 <= all_time)
-    {
-        tarVel = this->QuerySpeed(v_max, first_pos, last_pos, a, a2, tim_cnt);
-        tarPos = tarVel * 0.005 + this->GetTarPos();
-        SetTarPara(5, tarPos, 0.0f);
-    }
-    else if (tim_cnt * 0.005 > all_time)
-    {
-        SetTarPara(5, last_pos, 0.0f);
+    // if (tim_cnt * 0.005 <= all_time)
+    // {
+    //     tarVel = this->QuerySpeed(v_max, first_pos, last_pos, a, a2, tim_cnt);
+    //     tarPos = tarVel * 0.005 + this->GetTarPos();
+    //     SetTarPara(5, tarPos, 0.0f);
+    // }
+    // else if (tim_cnt * 0.005 > all_time)
+    // {
+    //     SetTarPara(5, last_pos, 0.0f);
 
-        if(abs(GetActPos() - this->tarData.Pos) <= 0.1)
-        {
-            return true;
-        }
-    }
+    //     if(abs(GetActPos() - this->tarData.Pos) <= 0.1)
+    //     {
+    //         return true;
+    //     }
+    // }
     return false;
 }
 //zlr
-bool SWORD_MOTOR::PlateCtrlPlan(int tim_cnt)
+// bool SWORD_MOTOR::PlateCtrlPlan(int tim_cnt)
 
 float BASE_MOTOR::GetAcc(float vlast, float vnext , float s)
 {
@@ -231,15 +231,16 @@ float BASE_MOTOR::GetTimeAtSV(float s, float v)
     return s / v;
 }
 
-float SWORD_MOTOR::PlateVelPlan( float v_max,float s1, float s2 , float s3 , float s4 , int tim_cnt , float *kp, float *ki)
+float SWORD_MOTOR::PlateVelPlan( float v_max,float s1, float s2 , float s3 , float s4 , int t , float *kp, float *ki)
 {
  
-     float targetVelocity = v_max; // 期望转速 r/s
+    float targetVelocity = v_max; // 期望转速 r/s
     // float s1 = 0.7f;
     // float s2 = 2.1f;
     // float s3 = 1.2f;
     // float s4 = 1.8f;
     // float vel= 0.0f;
+    float vel;
     float a1 = this->GetAcc(0, targetVelocity, s1);
     float a2 = this->GetAcc(targetVelocity, 0, s1);
     float deltT1 = this->GetTimeAtAV(0, targetVelocity, a1);
@@ -252,21 +253,21 @@ float SWORD_MOTOR::PlateVelPlan( float v_max,float s1, float s2 , float s3 , flo
     float t3 = deltT2 + deltT1 + deltT3;
     float t4 = deltT2 + deltT1 + deltT3 + deltT4;
     float t5 = deltT2 + deltT1 + deltT3 + deltT4 + deltT5;
-    if (t <= plate.t1)
+    if (t <= t1)
     {
         vel = a1 * t;
         *ki = 1.0f;
         *kp = 1.0f;
     }
-    else if (t <= plate.t4)
+    else if (t <= t4)
     {
         vel = targetVelocity;
         *ki = 1.0f;
         *kp = 1.0f;
     }
-    else if (t <= plate.t5)
+    else if (t <= t5)
     {
-        vel = targetVelocity + a2 * (t - plate.t4);
+        vel = targetVelocity + a2 * (t - t4);
         *ki = 1.0f;
         *kp = 1.0f;
     }
@@ -276,6 +277,7 @@ float SWORD_MOTOR::PlateVelPlan( float v_max,float s1, float s2 , float s3 , flo
         *ki = 1.0f;
         *kp = 1.0f;
     }
+    return vel;
 }
 
 

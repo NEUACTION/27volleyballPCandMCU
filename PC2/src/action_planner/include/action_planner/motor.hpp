@@ -95,7 +95,6 @@ public:
     bool PlanControl(float a, float a2, float v_max, float last_pos, int tim_cnt);
 
     float GetAcc(float vlast, float vnext , float s);
-    float GetAcc(float vlast, float vnext , float s);
     float GetTimeAtAV(float vlast, float vnext , float a);
     float GetTimeAtSV(float s, float v);
     bool IsArrive()
@@ -120,8 +119,8 @@ class SWORD_MOTOR : public BASE_MOTOR
 {
 public:
     float SpeedAdjust(float adjust);
-    float PlateVelPlan( float v_max, float s1, float s2 , float s3 , float s4 , int tim_cnt , float *kp, float *ki);
-    bool PlateCtrlPlan(int tim_cnt);
+    float PlateVelPlan( float v_max, float s1, float s2 , float s3 , float s4 , int t , float *kp, float *ki);
+    // bool PlateCtrlPlan(int tim_cnt);
     int vel_limit;
 
 public:

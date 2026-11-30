@@ -325,6 +325,7 @@ void DriverControl(FDCAN_HandleTypeDef *hfdcan, uint32_t driverNum, motorTarget_
             }
             default:
             {
+                
                 break;
             }
         }
@@ -426,7 +427,7 @@ bool reset_control(void)
                 return false;
             } 
         }
-        case SLIDE:
+        case OSLIDE:
         {
             SetDriverState(&hfdcan3, PTP_MODE, PLATE, ENABLE);
             ResetDriver(&hfdcan3, PTP_MODE, PLATE);
@@ -440,10 +441,11 @@ bool reset_control(void)
                 return false;
             } 
         }
-        case PLATE:
+        case OPLATE:
         {
             SetDriverState(&hfdcan3, PTP_MODE, PLATE, ENABLE);
             ResetDriver(&hfdcan3, PTP_MODE, PLATE);
+            DEBUG("%d", gRobot.start );
             if(!plateMsg.reset_pos_ok_flag)IfResetOkFlag(&hfdcan3,PTP_MODE, PLATE);
             
             if(plateMsg.reset_pos_ok_flag)
@@ -490,16 +492,16 @@ void changeMode()
         {
             
 				
-            SetDriverMode(&hfdcan3, PTP_MODE , LEG1 , PVT_MODE ,0);
-            SetDriverMode(&hfdcan3, PTP_MODE , LEG2 , PVT_MODE ,0);
-            SetDriverMode(&hfdcan3, PTP_MODE , LEG3 , PVT_MODE ,0);
-            SetDriverMode(&hfdcan3, PTP_MODE , LEG4 , PVT_MODE ,0);
+            SetDriverMode(&hfdcan1, PTP_MODE , LEG1 , PVT_MODE ,0);
+            SetDriverMode(&hfdcan1, PTP_MODE , LEG2 , PVT_MODE ,0);
+            SetDriverMode(&hfdcan1, PTP_MODE , LEG3 , PVT_MODE ,0);
+            SetDriverMode(&hfdcan1, PTP_MODE , LEG4 , PVT_MODE ,0);
 
             
-            SetDriverState(&hfdcan3, PTP_MODE, LEG1, ENABLE);
-            SetDriverState(&hfdcan3, PTP_MODE, LEG2, ENABLE);
-            SetDriverState(&hfdcan3, PTP_MODE, LEG3, ENABLE);
-            SetDriverState(&hfdcan3, PTP_MODE, LEG4, ENABLE);
+            SetDriverState(&hfdcan1, PTP_MODE, LEG1, ENABLE);
+            SetDriverState(&hfdcan1, PTP_MODE, LEG2, ENABLE);
+            SetDriverState(&hfdcan1, PTP_MODE, LEG3, ENABLE);
+            SetDriverState(&hfdcan1, PTP_MODE, LEG4, ENABLE);
 				
 			
 			static bool waiting_flag = 0;
@@ -588,12 +590,12 @@ void changeMode()
             }
             break;
         }
-        case SLIDE:
+        case OSLIDE:
         {
             
             break;
         }
-        case PLATE:
+        case OPLATE:
         {
 
             static bool waiting_flag = 0;

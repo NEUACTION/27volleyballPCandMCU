@@ -10,7 +10,7 @@ extern "C" {
 
 
 /* 宏：调试串口句柄，当前固定为 huart5，使用中断方式发送。 */
-#define DEBUG_UART_HANDLER             (huart5)          
+#define DEBUG_UART_HANDLER             (huart8)          
 /* 宏：调试格式化缓冲区大小（字节），当前为 4096 字节。 */
 #define DEBUG_BUFFER_SIZE              (4096)
 /* 外部变量：调试日志共享缓冲区；由 DEBUG 宏写入并通过 huart5 中断发送。 */

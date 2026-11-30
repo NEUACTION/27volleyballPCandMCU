@@ -674,8 +674,8 @@ void GetPCMsg(const uint8_t *data, uint16_t len)
 
 //原本是71
 
-	gRobot.mode = RX_Data.dataint[60];
-	gRobot.start = RX_Data.dataint[61];
+	gRobot.mode = RX_Data.dataint[72];
+	gRobot.start = RX_Data.dataint[73];
 
 	memset(pcdata, 0, sizeof(pcdata));
 }
