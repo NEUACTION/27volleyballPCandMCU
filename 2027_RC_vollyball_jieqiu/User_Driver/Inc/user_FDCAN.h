@@ -94,6 +94,29 @@ void FDCAN_ENABLE(void);
 
 /* 函数声明：向指定总线发送标准 ID 数据；timeout_ms 控制等待时间，返回发送状态。 */
 int User_FDCAN_SendMsg(FDCAN_HandleTypeDef *hfdcan, uint8_t *data, uint8_t data_len, uint32_t stdId, uint32_t timeout_ms);
+typedef struct
+{
+	uint32_t queued;
+	uint32_t queue_dropped;
+	uint32_t hal_ok;
+	uint32_t hal_failed;
+	uint32_t hal_error;
+	uint32_t hal_state;
+	uint32_t bus_off_events;
+	uint32_t tx_fifo_free;
+	uint32_t tx_error_count;
+	uint32_t rx_error_count;
+	uint32_t rx_error_passive;
+	uint32_t last_protocol_error;
+	uint32_t data_protocol_error;
+	uint32_t protocol_activity;
+	uint32_t protocol_error_passive;
+	uint32_t protocol_warning;
+	uint32_t protocol_bus_off;
+	uint32_t last_failed_std_id;
+} UserFDCAN_TxStats_t;
+
+void User_FDCAN_GetTxStats(UserFDCAN_TxStats_t *stats);
 /* 函数声明：注册接收消息回调；传 NULL 可取消回调。 */
 void User_FDCAN_RegisterRxCallback(UserFDCAN_RxCallback_t cb);
 

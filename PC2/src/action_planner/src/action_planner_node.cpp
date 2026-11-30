@@ -450,27 +450,49 @@ void actionPlannerNode::LoadToCtrlData()
 
     plannerGoalToCtrl.tarplate.motor_vel = sword.Plate.GetTarVel();
     plannerGoalToCtrl.tarplate.motor_cur = sword.Plate.GetTarTor();
-    plannerGoalToCtrl.tarplate.motor_pos_kp = sword.Plate.GetTarPos_Kp();
-    plannerGoalToCtrl.tarplate.motor_pos_kd = sword.Plate.GetTarPos_Kd();
+    plannerGoalToCtrl.tarplate.motor_vel_kp = sword.Plate.GetTarVel_Kp();
+    plannerGoalToCtrl.tarplate.motor_vel_ki = sword.Plate.GetTarVel_Ki();
 
-    plannerGoalToCtrl.tararm1.motor_pos = sword.Arm1.GetTarPos();
-    plannerGoalToCtrl.tararm1.motor_pos_kp = sword.Arm1.GetTarPos_Kp();
-    plannerGoalToCtrl.tararm1.motor_pos_kd = sword.Arm1.GetTarPos_Kd();
-    plannerGoalToCtrl.tararm1.motor_vel_kp = sword.Arm1.GetTarVel_Kp();
-    plannerGoalToCtrl.tararm1.motor_vel_ki = sword.Arm1.GetTarVel_Ki();
+    plannerGoalToCtrl.tararm1.motor_pos     = sword.Arm1.GetTarPos();
+    plannerGoalToCtrl.tararm1.motor_pos_kp  = sword.Arm1.GetTarPos_Kp();
+    plannerGoalToCtrl.tararm1.motor_pos_kd  = sword.Arm1.GetTarPos_Kd();
+    plannerGoalToCtrl.tararm1.motor_vel_kp  = sword.Arm1.GetTarVel_Kp();
+    plannerGoalToCtrl.tararm1.motor_vel_ki  = sword.Arm1.GetTarVel_Ki();
 
-    plannerGoalToCtrl.tararm2.motor_pos = sword.Arm2.GetTarPos();
-    plannerGoalToCtrl.tararm2.motor_pos_kp = sword.Arm2.GetTarPos_Kp();
-    plannerGoalToCtrl.tararm2.motor_pos_kd = sword.Arm2.GetTarPos_Kd();
-    plannerGoalToCtrl.tararm2.motor_vel_kp = sword.Arm2.GetTarVel_Kp();
-    plannerGoalToCtrl.tararm2.motor_vel_ki = sword.Arm2.GetTarVel_Ki();
-    plannerGoalToCtrl.mode = 4;
+    plannerGoalToCtrl.tararm2.motor_pos     = sword.Arm2.GetTarPos();
+    plannerGoalToCtrl.tararm2.motor_pos_kp  = sword.Arm2.GetTarPos_Kp();
+    plannerGoalToCtrl.tararm2.motor_pos_kd  = sword.Arm2.GetTarPos_Kd();
+    plannerGoalToCtrl.tararm2.motor_vel_kp  = sword.Arm2.GetTarVel_Kp();
+    plannerGoalToCtrl.tararm2.motor_vel_ki  = sword.Arm2.GetTarVel_Ki();
+
+    plannerGoalToCtrl.mode  = GetMode();
     plannerGoalToCtrl.start = start;
+
+    this->logger()->info(
+        "arm1tarpos{} arm2tarpos{}, pkp{}{}, kd{}{}, ki{}{}, vpk{}{}",
+        plannerGoalToCtrl.tararm1.motor_pos,
+        plannerGoalToCtrl.tararm2.motor_pos,
+        plannerGoalToCtrl.tararm1.motor_pos_kp,
+        plannerGoalToCtrl.tararm2.motor_pos_kp,
+        plannerGoalToCtrl.tararm1.motor_pos_kd,
+        plannerGoalToCtrl.tararm2.motor_pos_kd,
+        plannerGoalToCtrl.tararm1.motor_vel_ki,
+        plannerGoalToCtrl.tararm2.motor_vel_ki,
+        plannerGoalToCtrl.tararm1.motor_vel_kp,
+        plannerGoalToCtrl.tararm2.motor_vel_kp);
 }
 
     // // ===== pcflag  =====
     // plannerGoalToCtrl.pcflag.run_successed_flag = myflag.getPosFlag;;
+int32_t actionPlannerNode::GetMode(void)
+{
+    return modesafe;
+}
 
+void actionPlannerNode::SetMode(int32_t mode)
+{
+    modesafe = mode;
+}
 
 
 /// @brief 收到定位系统的数后进行储存
@@ -486,6 +508,19 @@ void actionPlannerNode::PosCallback(const base_interfaces::msg::PosData::SharedP
 void actionPlannerNode::SendToCtrl()
 {
     LoadToCtrlData();
+    static uint32_t debug_count = 0;
+    if (++debug_count % 20U == 0U)
+    {
+        logger_->info("PLATE_TX only_start={} start={} mode={} vel={} pos={} cur={} kp={} ki={}",
+                      plannerNode->myFlags.only_need_start_flag,
+                      plannerGoalToCtrl.start,
+                      plannerGoalToCtrl.mode,
+                      plannerGoalToCtrl.tarplate.motor_vel,
+                      plannerGoalToCtrl.tarplate.motor_pos,
+                      plannerGoalToCtrl.tarplate.motor_cur,
+                      plannerGoalToCtrl.tarplate.motor_vel_kp,
+                      plannerGoalToCtrl.tarplate.motor_vel_ki);
+    }
     send_goal(plannerGoalToCtrl);
 }
 

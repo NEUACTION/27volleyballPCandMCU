@@ -119,7 +119,8 @@ class SWORD_MOTOR : public BASE_MOTOR
 {
 public:
     float SpeedAdjust(float adjust);
-    float PlateVelPlan( float v_max, float s1, float s2 , float s3 , float s4 , int t , float *kp, float *ki);
+    float PlateVelPlan( float v_max, float s1, float s2 , float s3 , float s4 , float t , float *kp, float *ki);
+    float SlidePlan( float tarpos,float t , float v);
     // bool PlateCtrlPlan(int tim_cnt);
     int vel_limit;
 

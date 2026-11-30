@@ -9,21 +9,15 @@ extern "C" {
 #include "usart.h"
 
 
-/* 宏：调试串口句柄，当前固定为 huart5，使用中断方式发送。 */
+/* 宏：调试与 VOFA 共用 UART8，由单一发送任务串行输出。 */
 #define DEBUG_UART_HANDLER             (huart8)          
-/* 宏：调试格式化缓冲区大小（字节），当前为 4096 字节。 */
-#define DEBUG_BUFFER_SIZE              (4096)
-/* 外部变量：调试日志共享缓冲区；由 DEBUG 宏写入并通过 huart5 中断发送。 */
-extern uint8_t debug_buffer[DEBUG_BUFFER_SIZE];
+#define DEBUG_LINE_MAX                 (768U)
 
-/* 宏：格式化调试数据并中断发送；长度为 0 或负数时不会调用 HAL_UART_Transmit_IT。 */
-#define DEBUG(...) {\
-    int len = 0;\
-    len = snprintf((char *)debug_buffer,DEBUG_BUFFER_SIZE,__VA_ARGS__);\
-    if (len > 0){\
-        HAL_UART_Transmit_IT(&DEBUG_UART_HANDLER, (uint8_t *)debug_buffer, len);\
-    }\
-}
+void Debug_Printf(const char *format, ...);
+HAL_StatusTypeDef User_UART8_QueueTx(const uint8_t *data, uint16_t len);
+uint32_t User_UART8_GetTxDropped(void);
+
+#define DEBUG(...) Debug_Printf(__VA_ARGS__)
 
 /* 宏：气阀 UART 句柄，当前固定为 huart2。 */
 #define VALVE_UART		huart2

@@ -344,7 +344,7 @@ HAL_StatusTypeDef SetDriverState(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmod
 
 /* 函数：组合设置驱动器使能状态并下发位置目标；模式切换和状态校正路径使用。 */
 HAL_StatusTypeDef SetStateAndPosCtrl(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode, uint8_t DriverNum,
-       FunctionalState state, int32_t pos)
+       FunctionalState state, float pos)
 {
     uint32_t canId    = DRIVER_SERVER_BASE_ID + CMDmode + DriverNum;
     uint8_t  data[32] = {0};
@@ -355,6 +355,7 @@ HAL_StatusTypeDef SetStateAndPosCtrl(FDCAN_HandleTypeDef *hfdcan, CommandMode CM
     Saturation_int(&pos, -1024 * 4096, 1024 * 4096);
 
     data[8] = IDENTIFIER_SET_POS_ABS;
+    int32_t possend = (int32_t)(pos * 4096);
     memcpy(&data[9], &pos, sizeof(pos));   // data[9..12] = int32 pos
 
     // 最后问一下实际
@@ -375,7 +376,7 @@ HAL_StatusTypeDef SetStateAndPosCtrl(FDCAN_HandleTypeDef *hfdcan, CommandMode CM
  */
 /* 函数：切换普通驱动器控制模式并附带位置目标；DriverControl 模式变更分支使用。 */
 HAL_StatusTypeDef SetDriverMode(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode, uint8_t DriverNum,
-                   uint8_t CtlMode, int32_t pos)
+                   uint8_t CtlMode, float pos)
 {
     uint32_t canId    = DRIVER_SERVER_BASE_ID + CMDmode + DriverNum;
     uint8_t  data[32] = {0};
@@ -389,6 +390,7 @@ HAL_StatusTypeDef SetDriverMode(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode
     }
     else if (CtlMode == POS_MODE)
     {
+        int32_t sendpos = (int32_t)(pos * 4096);
         Saturation_int(&pos, -1024 * 4096, 1024 * 4096);
         data[8] = IDENTIFIER_SET_POS_ABS;
         memcpy(&data[9], &pos, sizeof(pos));
@@ -545,11 +547,12 @@ HAL_StatusTypeDef SetVelKpKi(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode, u
 HAL_StatusTypeDef PosCtrl(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode, uint8_t DriverNum,
         float pos, float kp, float kd)
 {
-    uint32_t canId    = DRIVER_SERVER_BASE_ID + CMDmode + DriverNum;
+    uint32_t canId = DRIVER_SERVER_BASE_ID + CMDmode + DriverNum;
     uint8_t  data[32] = {0};
 
     // Saturation_int(&pos, -1024 * 4096, 1024 * 4096);
-    float pos_send = pos * 4096.f;
+    int32_t pos_send = (int32_t)(pos * 4096.f);
+
 
     data[0] = IDENTIFIER_SET_POS_ABS;
     memcpy(&data[1], &pos_send, sizeof(pos_send));   // data[1..4] = int32 pos

@@ -33,6 +33,14 @@
 /* 宏：FDCAN3 两帧发送间隔；当前启用值为 450 微秒，旧的 500/0 值保持屏蔽。 */
 #define FDCAN3_TX_INTERFRAME_DELAY_US      (450U) 
 
+static volatile uint32_t s_fdcan3_tx_queued = 0U;
+static volatile uint32_t s_fdcan3_tx_queue_dropped = 0U;
+static volatile uint32_t s_fdcan3_tx_hal_ok = 0U;
+static volatile uint32_t s_fdcan3_tx_hal_failed = 0U;
+static volatile uint32_t s_fdcan3_hal_error = HAL_FDCAN_ERROR_NONE;
+static volatile uint32_t s_fdcan3_bus_off_events = 0U;
+static volatile uint32_t s_fdcan3_last_failed_std_id = 0U;
+
 // #define FDCAN1_TX_INTERFRAME_DELAY_US      (0U)
 // #define FDCAN3_TX_INTERFRAME_DELAY_US      (0U)
 
@@ -294,9 +302,47 @@ int User_FDCAN_SendMsg(FDCAN_HandleTypeDef *hfdcan, uint8_t *data, uint8_t data_
 	const TickType_t t = ms_to_ticks(timeout_ms);
 	if (xQueueSend(tx_queue, &req, t) != pdPASS)
 	{
+		if (hfdcan == &hfdcan3)
+		{
+			s_fdcan3_tx_queue_dropped++;
+		}
 		return -2;
 	}
+	if (hfdcan == &hfdcan3)
+	{
+		s_fdcan3_tx_queued++;
+	}
 	return 0;
+}
+
+void User_FDCAN_GetTxStats(UserFDCAN_TxStats_t *stats)
+{
+	if (stats == NULL) return;
+	FDCAN_ErrorCountersTypeDef error_counters = {0};
+	FDCAN_ProtocolStatusTypeDef protocol_status = {0};
+	(void)HAL_FDCAN_GetErrorCounters(&hfdcan3, &error_counters);
+	(void)HAL_FDCAN_GetProtocolStatus(&hfdcan3, &protocol_status);
+
+	taskENTER_CRITICAL();
+	stats->queued = s_fdcan3_tx_queued;
+	stats->queue_dropped = s_fdcan3_tx_queue_dropped;
+	stats->hal_ok = s_fdcan3_tx_hal_ok;
+	stats->hal_failed = s_fdcan3_tx_hal_failed;
+	stats->hal_error = s_fdcan3_hal_error;
+	stats->hal_state = (uint32_t)HAL_FDCAN_GetState(&hfdcan3);
+	stats->bus_off_events = s_fdcan3_bus_off_events;
+	stats->tx_fifo_free = HAL_FDCAN_GetTxFifoFreeLevel(&hfdcan3);
+	stats->tx_error_count = error_counters.TxErrorCnt;
+	stats->rx_error_count = error_counters.RxErrorCnt;
+	stats->rx_error_passive = error_counters.RxErrorPassive;
+	stats->last_protocol_error = protocol_status.LastErrorCode;
+	stats->data_protocol_error = protocol_status.DataLastErrorCode;
+	stats->protocol_activity = protocol_status.Activity;
+	stats->protocol_error_passive = protocol_status.ErrorPassive;
+	stats->protocol_warning = protocol_status.Warning;
+	stats->protocol_bus_off = protocol_status.BusOff;
+	stats->last_failed_std_id = s_fdcan3_last_failed_std_id;
+	taskEXIT_CRITICAL();
 }
 /**
  * @brief FDCAN 初始化
@@ -495,6 +541,16 @@ static void FdcanTxTask(void *argument)
 		}
 
 		const HAL_StatusTypeDef st = HAL_FDCAN_AddMessageToTxFifoQ(req.bus, &tx, (uint8_t *)req.data);
+		if (req.bus == &hfdcan3)
+		{
+			if (st == HAL_OK) s_fdcan3_tx_hal_ok++;
+			else
+			{
+				s_fdcan3_tx_hal_failed++;
+				s_fdcan3_hal_error = HAL_FDCAN_GetError(req.bus);
+				s_fdcan3_last_failed_std_id = req.header.Identifier;
+			}
+		}
 		(void)waitTicks;
 		if (st != HAL_OK)
 		{
@@ -513,6 +569,11 @@ void HAL_FDCAN_ErrorStatusCallback(FDCAN_HandleTypeDef *hfdcan, uint32_t ErrorSt
 	// 这里做一个“尽量不影响系统”的自恢复：BusOff 就重启外设。
 	if ((ErrorStatusITs & FDCAN_IT_BUS_OFF) != 0U)
 	{
+		if (hfdcan == &hfdcan3)
+		{
+			s_fdcan3_bus_off_events++;
+			s_fdcan3_hal_error = HAL_FDCAN_GetError(hfdcan);
+		}
 		(void)HAL_FDCAN_Stop(hfdcan);
 		(void)HAL_FDCAN_Start(hfdcan);
 	}

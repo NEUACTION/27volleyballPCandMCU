@@ -322,8 +322,8 @@ void controlnode::LoadDataToMcu()
 
     dataToMcu.plate.motor_vel = plannerGoalFromPlanner.tarplate.motor_vel;
     dataToMcu.plate.motor_cur = plannerGoalFromPlanner.tarplate.motor_cur;
-    dataToMcu.plate.motor_pos_kp = plannerGoalFromPlanner.tarplate.motor_pos_kp;
-    dataToMcu.plate.motor_pos_kd = plannerGoalFromPlanner.tarplate.motor_pos_kd;
+    dataToMcu.plate.motor_vel_kp = plannerGoalFromPlanner.tarplate.motor_vel_kp;
+    dataToMcu.plate.motor_vel_ki = plannerGoalFromPlanner.tarplate.motor_vel_ki;
 
 
     dataToMcu.arm1.motor_pos = plannerGoalFromPlanner.tararm1.motor_pos;

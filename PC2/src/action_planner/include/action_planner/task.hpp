@@ -22,11 +22,11 @@ enum ctrl_mode
 //计划每个task都为先走后做动作
 enum upper_task
 {
-    uppertest,
-    pass_upper,
-    error_stop,
-	winwinwin,
-    get_weapon,
+    plate,
+    slide,
+    arm,
+	leg_task,
+    serve,
     get_kfs,
     save_kfs,
     recive_kfs,

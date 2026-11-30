@@ -619,8 +619,8 @@ void GetPCMsg(const uint8_t *data, uint16_t len)
 
 	plateTar.vel = RX_Data.dataf[29];
 	plateTar.tor = RX_Data.dataf[30];
-	plateTar.vel_kp = RX_Data.dataf[31];
-	plateTar.vel_ki = RX_Data.dataf[32];
+	plateTar.vel_kp = RX_Data.dataf[31];	
+plateTar.vel_ki = RX_Data.dataf[32];
 
 	arm1Tar.pos = RX_Data.dataf[33];
 	arm1Tar.pos_kp = RX_Data.dataf[34];
@@ -709,7 +709,7 @@ void SendPCMsg(void)
 							(ps_num[2] & 0x01) << 2 | (ps_num[3] & 0x01) << 3 |
 							(ps_num[4] & 0x01) << 4 | (ps_num[5] & 0x01) << 5 ;
 	data[16] = gRobot.reset_flag;
-
+	// data[16] = 1;
 	data[17] = leg1Msg.error;
 	data[18] = leg2Msg.error;
 	data[19] = leg3Msg.error;
@@ -725,7 +725,7 @@ void SendPCMsg(void)
 	// data[31] = wheel3Msg.status;
 	// data[32] = wheel4Msg.status;
 
-	data[25] = firstok;
+	data[25] = firstok;//哎其实没啥用，但也好吧
 	//设想用来判断第一阶段是否完成
 	// data[34] = wheelok;
 	// data[35] = plateok;

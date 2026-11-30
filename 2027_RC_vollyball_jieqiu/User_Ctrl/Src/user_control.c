@@ -208,31 +208,38 @@ void ChassisControl(void)
 /* 函数：处理普通驱动器使能和速度/位置/PVT命令；mode 0-3 选择禁用、速度、位置、PVT，旧的备选逻辑保持屏蔽。 */
 void DriverControl(FDCAN_HandleTypeDef *hfdcan, uint32_t driverNum, motorTarget_t *driverTarget, driverMsg_t *driverMsg)
 {
+	HAL_StatusTypeDef debug_tx_status = HAL_OK;
+	uint8_t debug_action = 0U;
 	/* 当前 mode 与 last_mode 用于模式切换；反馈 enableState 和错误计数决定是否重发使能状态。 */
 	if(driverTarget->mode != driverTarget->last_mode)
 	{
         //控制状态切换
 		if(driverTarget->mode == 0)
 		{
-			SetStateAndPosCtrl(hfdcan, PTP_MODE, driverNum, DISABLE, (int32_t)(driverTarget->pos * 4096.f));
+			debug_tx_status = SetStateAndPosCtrl(hfdcan, PTP_MODE, driverNum, DISABLE, driverTarget->pos  );
+			debug_action = 1U;
 		}
 		if(driverTarget->last_mode == 0)
 		{
-			SetStateAndPosCtrl(hfdcan, PTP_MODE, driverNum, ENABLE, (int32_t)(driverTarget->pos * 4096.f));
+			debug_tx_status = SetStateAndPosCtrl(hfdcan, PTP_MODE, driverNum, ENABLE, driverTarget->pos  );
+			debug_action = 2U;
 		}
 
         //控制模式切换
         if (driverTarget->mode == 1)
         {
-            SetDriverMode(hfdcan, PTP_MODE, driverNum, VEL_MODE, (int32_t)(driverTarget->pos * 4096.f));
+			debug_tx_status = SetDriverMode(hfdcan, PTP_MODE, driverNum, VEL_MODE, driverTarget->pos  );
+			debug_action = 3U;
         }
         if (driverTarget->mode == 2)
         {
-            SetDriverMode(hfdcan, PTP_MODE, driverNum, POS_MODE, (int32_t)(driverTarget->pos * 4096.f));
+			debug_tx_status = SetDriverMode(hfdcan, PTP_MODE, driverNum, POS_MODE, driverTarget->pos  );
+			debug_action = 3U;
         }
         if (driverTarget->mode == 3)
         {
-            SetDriverMode(hfdcan, PTP_MODE, driverNum, PVT_MODE, (int32_t)(driverTarget->pos * 4096.f));
+			debug_tx_status = SetDriverMode(hfdcan, PTP_MODE, driverNum, PVT_MODE, driverTarget->pos );
+			debug_action = 3U;
         }
 
 		driverTarget->last_mode = driverTarget->mode;
@@ -240,11 +247,13 @@ void DriverControl(FDCAN_HandleTypeDef *hfdcan, uint32_t driverNum, motorTarget_
     else if (driverMsg->enableState == 0 && driverTarget->mode != 0)
     {
         driverMsg->enable_error++;
-        SetStateAndPosCtrl(hfdcan, PTP_MODE, driverNum, ENABLE, (int32_t)(driverTarget->pos * 4096.f));
+		debug_tx_status = SetStateAndPosCtrl(hfdcan, PTP_MODE, driverNum, ENABLE, driverTarget->pos  );
+		debug_action = 2U;
     }
     else if (driverMsg->enableState == 1 && driverTarget->mode == 0)
     {
-        SetStateAndPosCtrl(hfdcan, PTP_MODE, driverNum, DISABLE, (int32_t)(driverTarget->pos * 4096.f));
+		debug_tx_status = SetStateAndPosCtrl(hfdcan, PTP_MODE, driverNum, DISABLE, driverTarget->pos  );
+		debug_action = 1U;
     }
     else
     {
@@ -252,7 +261,8 @@ void DriverControl(FDCAN_HandleTypeDef *hfdcan, uint32_t driverNum, motorTarget_
         {
             case 0:
             {
-                ReadPVT(hfdcan, PTP_MODE, driverNum);
+				debug_tx_status = ReadPVT(hfdcan, PTP_MODE, driverNum);
+				debug_action = 8U;
                 break;
             }
             case 1:
@@ -276,13 +286,15 @@ void DriverControl(FDCAN_HandleTypeDef *hfdcan, uint32_t driverNum, motorTarget_
                 // }
                 if (driverTarget->vel_kp != driverTarget->last_vel_kp || driverTarget->vel_ki != driverTarget->last_vel_ki)
                 {
-                    SetVelKpKi(hfdcan, PTP_MODE, driverNum, driverTarget->vel_kp, driverTarget->vel_ki, driverTarget->clean);//AsK
+					debug_tx_status = SetVelKpKi(hfdcan, PTP_MODE, driverNum, driverTarget->vel_kp, driverTarget->vel_ki, driverTarget->clean);//AsK
+					debug_action = 4U;
                     driverTarget->last_vel_kp = driverTarget->vel_kp;
                     driverTarget->last_vel_ki = driverTarget->vel_ki;
                 }
                 else
                 {
-                    VelCtrl(hfdcan, PTP_MODE, driverNum, (int32_t)(driverTarget->vel * 4096.f), driverTarget->tor, driverTarget->clean);//AsK
+					debug_tx_status = VelCtrl(hfdcan, PTP_MODE, driverNum, (int32_t)(driverTarget->vel * 4096.f), driverTarget->tor, driverTarget->clean);//AsK
+					debug_action = 5U;
                 }
                 break;
             }
@@ -308,19 +320,22 @@ void DriverControl(FDCAN_HandleTypeDef *hfdcan, uint32_t driverNum, motorTarget_
 
                 if (driverTarget->vel_kp != driverTarget->last_vel_kp || driverTarget->vel_ki != driverTarget->last_vel_ki)
                 {
-                    SetVelKpKi(hfdcan, PTP_MODE, driverNum, driverTarget->vel_kp, driverTarget->vel_ki, driverTarget->clean);
+					debug_tx_status = SetVelKpKi(hfdcan, PTP_MODE, driverNum, driverTarget->vel_kp, driverTarget->vel_ki, driverTarget->clean);
+					debug_action = 4U;
                     driverTarget->last_vel_kp = driverTarget->vel_kp;
                     driverTarget->last_vel_ki = driverTarget->vel_ki;
                 }
                 else
                 {
-                    PosCtrl(hfdcan, PTP_MODE, driverNum, driverTarget->pos, driverTarget->pos_kp, driverTarget->pos_kd);
+					debug_tx_status = PosCtrl(hfdcan, PTP_MODE, driverNum, driverTarget->pos, driverTarget->pos_kp, driverTarget->pos_kd);
+					debug_action = 6U;
                 }
                 break;
             }
             case 3:
             {
-                PVTCtrl(hfdcan, driverNum, driverTarget->pos, driverTarget->vel, driverTarget->mit_kp, driverTarget->mit_kd, driverTarget->tor);
+				debug_tx_status = PVTCtrl(hfdcan, driverNum, driverTarget->pos, driverTarget->vel, driverTarget->mit_kp, driverTarget->mit_kd, driverTarget->tor);
+				debug_action = 7U;
                 break;
             }
             default:
@@ -329,7 +344,37 @@ void DriverControl(FDCAN_HandleTypeDef *hfdcan, uint32_t driverNum, motorTarget_
                 break;
             }
         }
+
     }
+
+	if (driverNum == PLATE)
+	{
+		static uint32_t debug_count = 0U;
+		if ((++debug_count % 20U) == 0U || debug_tx_status != HAL_OK)
+		{
+			UserFDCAN_TxStats_t fd3_stats = {0};
+			User_FDCAN_GetTxStats(&fd3_stats);
+			DEBUG("PLATE_CTRL,act=%u,tx=%d,robot=%u,start=%u,firstok=%u,mode=%u/%u,en=%u,fbmode=%u,enerr=%u,vel=%.3f,cmd=%ld,fbpos=%ld,fbvel=%ld,kp=%.3f,ki=%.3f,lastkp=%.3f,lastki=%.3f,err=%u,fd3q=%lu,qdrop=%lu,halok=%lu,halerr=%lu,halcode=0x%08lx,state=%lu,busoff=%lu,txfree=%lu,tec=%lu,rec=%lu,recpass=%lu,lec=%lu,dlec=%lu,actv=%lu,warn=%lu,protooff=%lu,failid=0x%03lx\r\n",
+				  (unsigned int)debug_action, (int)debug_tx_status,
+				  (unsigned int)gRobot.mode, (unsigned int)gRobot.start, (unsigned int)firstok,
+				  (unsigned int)driverTarget->mode, (unsigned int)driverTarget->last_mode,
+				  (unsigned int)driverMsg->enableState, (unsigned int)driverMsg->driverMode,
+				  (unsigned int)driverMsg->enable_error, (double)driverTarget->vel,
+				  (long)((int32_t)(driverTarget->vel * 4096.f)), (long)((int32_t)driverMsg->pos),
+				  (long)((int32_t)driverMsg->vel), (double)driverTarget->vel_kp,
+				  (double)driverTarget->vel_ki, (double)driverTarget->last_vel_kp,
+				  (double)driverTarget->last_vel_ki, (unsigned int)driverMsg->error,
+				  (unsigned long)fd3_stats.queued, (unsigned long)fd3_stats.queue_dropped,
+				  (unsigned long)fd3_stats.hal_ok, (unsigned long)fd3_stats.hal_failed,
+				  (unsigned long)fd3_stats.hal_error, (unsigned long)fd3_stats.hal_state,
+				  (unsigned long)fd3_stats.bus_off_events, (unsigned long)fd3_stats.tx_fifo_free,
+				  (unsigned long)fd3_stats.tx_error_count, (unsigned long)fd3_stats.rx_error_count,
+				  (unsigned long)fd3_stats.rx_error_passive, (unsigned long)fd3_stats.last_protocol_error,
+				  (unsigned long)fd3_stats.data_protocol_error, (unsigned long)fd3_stats.protocol_activity,
+				  (unsigned long)fd3_stats.protocol_warning, (unsigned long)fd3_stats.protocol_bus_off,
+				  (unsigned long)fd3_stats.last_failed_std_id);
+		}
+	}
 }
 
 /**
@@ -363,18 +408,31 @@ bool reset_control(void)
 {
     switch (gRobot.mode)
     {
+        //所有分支都使用静态 reset_stage；切换机器人模式后，某些分支的阶段不会重置。
+        //反馈标志可能保留之前的成功状态，开始复位时未主动清零，存在旧状态误判风险
         case LEGPVT://都是腿，顺延用
         case LEGPOSE:
         {
-            SetDriverState(&hfdcan1, PTP_MODE, LEG1, ENABLE);
-            SetDriverState(&hfdcan1, PTP_MODE, LEG2, ENABLE);
-            SetDriverState(&hfdcan1, PTP_MODE, LEG3, ENABLE);
-            SetDriverState(&hfdcan1, PTP_MODE, LEG4, ENABLE);
-            if(!leg1Msg.reset_pos_ok_flag)IfResetOkFlag(&hfdcan1,PTP_MODE,LEG1);
-            if(!leg2Msg.reset_pos_ok_flag)IfResetOkFlag(&hfdcan1,PTP_MODE,LEG2);
-            if(!leg3Msg.reset_pos_ok_flag)IfResetOkFlag(&hfdcan1,PTP_MODE,LEG3);
-            if(!leg4Msg.reset_pos_ok_flag)IfResetOkFlag(&hfdcan1,PTP_MODE,LEG4);
-            
+            static uint8_t reset_stage = 0U;
+            HAL_StatusTypeDef reset_enable_status1 = HAL_OK, reset_enable_status2 = HAL_OK, reset_enable_status3 = HAL_OK, reset_enable_status4 = HAL_OK;
+            HAL_StatusTypeDef reset_query_status1 = HAL_OK, reset_query_status2 = HAL_OK, reset_query_status3 = HAL_OK, reset_query_status4 = HAL_OK;
+        
+            if (reset_stage == 0U)
+            {
+                reset_enable_status1 = SetDriverState(&hfdcan1, PTP_MODE, LEG1, ENABLE);
+                reset_enable_status2 = SetDriverState(&hfdcan1, PTP_MODE, LEG2, ENABLE);
+                reset_enable_status3 = SetDriverState(&hfdcan1, PTP_MODE, LEG3, ENABLE);
+                reset_enable_status4 = SetDriverState(&hfdcan1, PTP_MODE, LEG4, ENABLE);
+                if (reset_enable_status1 == HAL_OK && reset_enable_status2 == HAL_OK && reset_enable_status3 == HAL_OK && reset_enable_status4 == HAL_OK) reset_stage = 2U;
+            }
+            else if((!leg1Msg.reset_pos_ok_flag || !leg2Msg.reset_pos_ok_flag || !leg3Msg.reset_pos_ok_flag || !leg4Msg.reset_pos_ok_flag )&& reset_stage == 2U)
+            {
+                
+                reset_query_status1 = IfResetOkFlag(&hfdcan1,PTP_MODE,LEG1);
+                reset_query_status2 = IfResetOkFlag(&hfdcan1,PTP_MODE,LEG2);
+                reset_query_status3 = IfResetOkFlag(&hfdcan1,PTP_MODE,LEG3);
+                reset_query_status4 = IfResetOkFlag(&hfdcan1,PTP_MODE,LEG4);
+            }
             if(leg1Msg.reset_pos_ok_flag && leg2Msg.reset_pos_ok_flag && leg3Msg.reset_pos_ok_flag && leg4Msg.reset_pos_ok_flag)
             {
                 SetDriverState(&hfdcan1, PTP_MODE, LEG1, DISABLE);
@@ -411,27 +469,66 @@ bool reset_control(void)
         }
         case ARM:
         {
-            SetDriverState(&hfdcan3, PTP_MODE, ARM1, ENABLE);
-            SetDriverState(&hfdcan3, PTP_MODE, ARM2, ENABLE);
-            if(!slideMsg.reset_pos_ok_flag)IfResetOkFlag(&hfdcan3,PTP_MODE,SLIDE);
-            if(!plateMsg.reset_pos_ok_flag)IfResetOkFlag(&hfdcan3,PTP_MODE, PLATE);
-            if(!arm1Msg.reset_pos_ok_flag)IfResetOkFlag(&hfdcan3,PTP_MODE, ARM1);
-            if(!arm2Msg.reset_pos_ok_flag)IfResetOkFlag(&hfdcan3,PTP_MODE, ARM2);
-            
-            if(slideMsg.reset_pos_ok_flag && plateMsg.reset_pos_ok_flag && arm1Msg.reset_pos_ok_flag && arm2Msg.reset_pos_ok_flag)
+            static uint8_t reset_stage = 0U;
+            HAL_StatusTypeDef reset_enable_status1 = HAL_OK, reset_enable_status2 = HAL_OK;
+            HAL_StatusTypeDef reset_query_status1 = HAL_OK, reset_query_status2 = HAL_OK;
+        
+            if (reset_stage == 0U)
             {
+                reset_enable_status1 = SetDriverState(&hfdcan3, PTP_MODE, ARM1, ENABLE);
+                reset_enable_status2 = SetDriverState(&hfdcan3, PTP_MODE, ARM2, ENABLE);
+                if (reset_enable_status1 == HAL_OK && reset_enable_status2 == HAL_OK) reset_stage = 2U;
+            }
+            else if((!arm1Msg.reset_pos_ok_flag || !arm2Msg.reset_pos_ok_flag )&& reset_stage == 2U)
+            {
+                reset_query_status1 = IfResetOkFlag(&hfdcan3, PTP_MODE, ARM1);
+                // reset_query_status2 = IfResetOkFlag(&hfdcan3, PTP_MODE, ARM2);
+            }
+            static uint32_t reset_poll_count = 0U;
+            if ((++reset_poll_count % 20U) == 0U)
+            {
+                DEBUG("ARM_RESET_TX,count=%lu,stage=%u,can=0x303,en1_tx=%d,en2_tx=%d,query1_tx=%d,query2_tx=%d,fb1=%u,fb2=%u\r\n",
+                    (unsigned long)reset_poll_count,
+                    (unsigned int)reset_stage,
+                    (int)reset_enable_status1, (int)reset_enable_status2,
+                    (int)reset_query_status1, (int)reset_query_status2,
+                    (unsigned int)arm1Msg.reset_pos_ok_flag,
+                    (unsigned int)arm2Msg.reset_pos_ok_flag);
+            }
+            if(arm1Msg.reset_pos_ok_flag )//&& arm2Msg.reset_pos_ok_flag
+            {
+                SetDriverZero(&hfdcan3, PTP_MODE, ARM2);
                 return true;
             }
             else 
             {
                 return false;
             } 
+
+            
+
         }
         case OSLIDE:
         {
-            SetDriverState(&hfdcan3, PTP_MODE, PLATE, ENABLE);
-            ResetDriver(&hfdcan3, PTP_MODE, PLATE);
-            if(!slideMsg.reset_pos_ok_flag)IfResetOkFlag(&hfdcan3,PTP_MODE,SLIDE);
+            static uint8_t reset_stage = 0U;
+            HAL_StatusTypeDef reset_enable_status = HAL_OK;
+            HAL_StatusTypeDef reset_cmd_status = HAL_OK;
+            
+            HAL_StatusTypeDef reset_query_status = HAL_OK;
+            if (reset_stage == 0U)
+            {
+                reset_enable_status = SetDriverState(&hfdcan3, PTP_MODE, SLIDE, ENABLE);
+                if (reset_enable_status == HAL_OK) reset_stage = 1U;
+            }
+            else if (reset_stage == 1U)
+            {
+                reset_cmd_status = ResetDriver(&hfdcan3, PTP_MODE, SLIDE);
+                if (reset_cmd_status == HAL_OK) reset_stage = 2U;
+            }
+            else if(!slideMsg.reset_pos_ok_flag && reset_stage == 2U)
+            {
+                reset_query_status = IfResetOkFlag(&hfdcan3,PTP_MODE, SLIDE);
+            }
             if(slideMsg.reset_pos_ok_flag)
             {
                 return true;
@@ -443,10 +540,36 @@ bool reset_control(void)
         }
         case OPLATE:
         {
-            SetDriverState(&hfdcan3, PTP_MODE, PLATE, ENABLE);
-            ResetDriver(&hfdcan3, PTP_MODE, PLATE);
-            DEBUG("%d", gRobot.start );
-            if(!plateMsg.reset_pos_ok_flag)IfResetOkFlag(&hfdcan3,PTP_MODE, PLATE);
+            static uint8_t reset_stage = 0U;
+            HAL_StatusTypeDef reset_enable_status = HAL_OK;
+            HAL_StatusTypeDef reset_cmd_status = HAL_OK;
+            
+            HAL_StatusTypeDef reset_query_status = HAL_OK;
+            if (reset_stage == 0U)
+            {
+                reset_enable_status = SetDriverState(&hfdcan3, PTP_MODE, PLATE, ENABLE);
+                if (reset_enable_status == HAL_OK) reset_stage = 1U;
+            }
+            else if (reset_stage == 1U)
+            {
+                reset_cmd_status = ResetDriver(&hfdcan3, PTP_MODE, PLATE);
+                if (reset_cmd_status == HAL_OK) reset_stage = 2U;
+            }
+            else if(!plateMsg.reset_pos_ok_flag && reset_stage == 2U)
+            {
+                reset_query_status = IfResetOkFlag(&hfdcan3,PTP_MODE, PLATE);
+            }
+
+            // static uint32_t reset_poll_count = 0U;
+            // if ((++reset_poll_count % 200U) == 0U)
+            // {
+            //     DEBUG("PLATE_RESET_TX,count=%lu,stage=%u,can=0x303,en_tx=%d,reset_tx=%d,query_tx=%d,feedback=%u\r\n",
+            //           (unsigned long)reset_poll_count,
+            //           (unsigned int)reset_stage,
+            //           (int)reset_enable_status, (int)reset_cmd_status,
+            //           (int)reset_query_status,
+            //           (unsigned int)plateMsg.reset_pos_ok_flag);
+            // }
             
             if(plateMsg.reset_pos_ok_flag)
             {
@@ -459,13 +582,34 @@ bool reset_control(void)
         }
         case SERVE:
         {
-            SetDriverState(&hfdcan3, PTP_MODE, PLATE, ENABLE);
-            SetDriverState(&hfdcan3, PTP_MODE, ARM1, ENABLE);
-            SetDriverState(&hfdcan3, PTP_MODE, ARM2, ENABLE);
-            ResetDriver(&hfdcan3, PTP_MODE, PLATE);
-            if(!plateMsg.reset_pos_ok_flag)IfResetOkFlag(&hfdcan3,PTP_MODE, PLATE);
-            if(!arm1Msg.reset_pos_ok_flag)IfResetOkFlag(&hfdcan3,PTP_MODE, ARM1);
-            if(!arm2Msg.reset_pos_ok_flag)IfResetOkFlag(&hfdcan3,PTP_MODE, ARM2);
+            static uint8_t reset_stage = 0U;
+            HAL_StatusTypeDef reset_enable_status1 = HAL_OK, reset_enable_status2 = HAL_OK, 
+                                reset_enable_status3 = HAL_OK;
+            HAL_StatusTypeDef reset_cmd_status = HAL_OK, reset_cmd_status2 = HAL_OK,
+                                 reset_cmd_status3 = HAL_OK;
+            HAL_StatusTypeDef reset_query_status1 = HAL_OK, reset_query_status2 = HAL_OK,
+                     reset_query_status3 = HAL_OK ;
+            if (reset_stage == 0U)
+            {
+                reset_enable_status1 = SetDriverState(&hfdcan3, PTP_MODE, PLATE, ENABLE);         
+                reset_enable_status2 = SetDriverState(&hfdcan3, PTP_MODE, ARM1, ENABLE);
+                reset_enable_status3 = SetDriverState(&hfdcan3, PTP_MODE, ARM2, ENABLE);
+
+                if (reset_enable_status1 == HAL_OK && reset_enable_status2 == HAL_OK && reset_enable_status3 == HAL_OK) reset_stage = 1U;
+            }
+            else if (reset_stage == 1U)
+            {
+                reset_cmd_status = ResetDriver(&hfdcan3, PTP_MODE, PLATE);
+                if (reset_cmd_status == HAL_OK) reset_stage = 2U;
+            }
+            else if((!plateMsg.reset_pos_ok_flag || !arm1Msg.reset_pos_ok_flag ||
+                !arm2Msg.reset_pos_ok_flag )&& reset_stage == 2U)
+            {
+                reset_query_status1 = IfResetOkFlag(&hfdcan3,PTP_MODE, PLATE);
+                reset_query_status2 = IfResetOkFlag(&hfdcan3,PTP_MODE, ARM1);
+                reset_query_status3 = IfResetOkFlag(&hfdcan3,PTP_MODE, ARM2);
+            }
+
             if(plateMsg.reset_pos_ok_flag && arm1Msg.reset_pos_ok_flag && arm2Msg.reset_pos_ok_flag)
             {
                 return true;
@@ -486,8 +630,8 @@ void changeMode()
 {
     if (firstok == 0)
     {
-            switch (gRobot.mode)
-    {
+         switch (gRobot.mode)
+         {
         case LEGPVT:
         {
             
@@ -570,12 +714,13 @@ void changeMode()
         }
         case ARM:
         {
-            
-            PosCtrl(&hfdcan3, PTP_MODE, ARM1, arm1Tar.pos,
-                        1.2f, -1);
-            PosCtrl(&hfdcan3, PTP_MODE, ARM2, arm2Tar.pos,
-                        1.2f, -1);
-        
+            DriverControl(&hfdcan3, ARM1, &arm1Tar, &arm1Msg);
+            DriverControl(&hfdcan3, ARM2, &arm2Tar, &arm2Msg);
+            // PosCtrl(&hfdcan3, PTP_MODE, ARM1, arm1Tar.pos,
+                        // 1.2f, -1);
+            // PosCtrl(&hfdcan3, PTP_MODE, ARM2, arm2Tar.pos,
+                        // 1.2f, -1);
+            DEBUG("TARPOS%f %f %f %f %d %d\r\n", arm1Tar.pos, arm2Tar.pos, arm1Msg.pos, arm2Msg.pos, arm1Msg.reset_pos_ok_flag, arm2Msg.reset_pos_ok_flag);
             static uint32_t waiting_cnt = 0;
             if (fabs(arm1Msg.pos - arm1Tar.pos) <=
                 0.02f)
@@ -592,7 +737,7 @@ void changeMode()
         }
         case OSLIDE:
         {
-            
+            firstok = 1;
             break;
         }
         case OPLATE:
@@ -612,6 +757,7 @@ void changeMode()
             else
             {
                 firstok = 1;
+                plateTar.mode = 1;
             }
             break;
         }
@@ -737,7 +883,8 @@ void MotorControl(void)
         }
         case OSLIDE:
         {
-            PosCtrl(&hfdcan3, PTP_MODE, SLIDE, slideTar.pos, slideTar.pos_kp, slideTar.pos_kd);
+            PosCtrl(&hfdcan3, PTP_MODE, SLIDE, slideTar.pos, 1.f, 0.005f);
+            // DEBUG("%f %f %d", slideTar.pos, slideMsg.pos, slideMsg.error);
             break;
         }
         case OPLATE:
@@ -749,8 +896,7 @@ void MotorControl(void)
         {
             DriverControl(&hfdcan3, PLATE, &plateTar, &plateMsg);
             PosCtrl(&hfdcan3, PTP_MODE, ARM1, arm1Tar.pos, arm1Tar.pos_kp, arm1Tar.pos_kd);
-            PosCtrl(&hfdcan3, PTP_MODE, ARM2, arm2Tar.pos, arm2Tar.pos_kp, arm2Tar.pos_kd);
-            break;
+            PosCtrl(&hfdcan3, PTP_MODE, ARM2, arm2Tar.pos, arm2Tar.pos_kp, arm2Tar.pos_kd);   break;
         }
     }
 }

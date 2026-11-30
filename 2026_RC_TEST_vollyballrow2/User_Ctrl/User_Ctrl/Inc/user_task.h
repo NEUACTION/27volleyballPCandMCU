@@ -23,8 +23,8 @@ typedef struct {
     uint16_t count;    // 当前有效数据量（未填满时< size）
 } MAFilter;
 
-#define TEST (1)    //0滑轨1盘2臂
-#define WAY (1)    //0分测1合测
+#define TEST (0)    //0滑轨1盘2臂
+#define WAY (0)    //0分测1合测
 #define ARMSTART 1.75f
 
 #if WAY == 0

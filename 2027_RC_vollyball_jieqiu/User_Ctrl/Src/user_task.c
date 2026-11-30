@@ -47,6 +47,23 @@ static void User_FDCAN_RxTaskParse(const UserFDCAN_RxMsg_t *msg)
 	for (int i = 0; i < frame_num; i++)
 	{
 		const uint8_t *msg_data = msg->data + i * 8;
+		// if ((msg->bus == &hfdcan3) && (dn == PLATE) &&
+		// 	(msg_data[0] == (IDENTIFIER_READ_RESET + IDENTIFIER_READ_OFFSET)))
+		// {
+		// 	static uint32_t plate_reset_rx_count = 0U;
+		// 	if ((++plate_reset_rx_count % 20U) == 0U)
+		// 	{
+		// 		DEBUG("PLATE_RESET_RX,count=%lu,can=0x%03lx,len=%u,id=0x%02x,b1=0x%02x,b2=0x%02x,b3=0x%02x,b4=0x%02x,b5=0x%02x,b6=0x%02x,b7=0x%02x,flag=%u\r\n",
+		// 			  (unsigned long)plate_reset_rx_count,
+		// 			  (unsigned long)msg->header.Identifier,
+		// 			  (unsigned int)msg->data_len,
+		// 			  (unsigned int)msg_data[0], (unsigned int)msg_data[1],
+		// 			  (unsigned int)msg_data[2], (unsigned int)msg_data[3],
+		// 			  (unsigned int)msg_data[4], (unsigned int)msg_data[5],
+		// 			  (unsigned int)msg_data[6], (unsigned int)msg_data[7],
+		// 			  (unsigned int)(msg_data[1] & 0x0FU));
+		// 	}
+		// }
 		/* FDCAN1: 上层 CAN（UP_FDCAN）解析：TURN/ROLLER */
 		if (msg->bus == &hfdcan1)
 		{
@@ -299,12 +316,15 @@ void User_Task(void *argument)
 
 	uint32_t cnt = 0;
 	uint32_t colorcnt = 0;
+	gRobot.start = 0;//初始化保险
+	// reset_flag = 0;
+	gRobot.reset_flag = 0;
+	firstok = 0;
 
 
-	/* reset_flag、tarVel 和 lastTarPos1 保存跨周期控制状态；是否参与当前分支由下面的任务逻辑决定。 */
+
+	/* reset_flag 保存跨周期复位状态。 */
 	static bool reset_flag = false;
-	static float tarVel = 0;
-	static float lastTarPos1;
 
 	for (;;)
 	{
@@ -317,26 +337,33 @@ void User_Task(void *argument)
 		/* 获取驱动器最新消息 */
 		User_Control_GetDriverMsgsSnapshot(&driverMsgs);
 		SendPCMsg();
-                                                                                                                                                                                                                                                                                                                                                                                              
+    	// PosCtrl(&hfdcan3, PTP_MODE, SLIDE,100.f, 1.f, 1.f)  ;                                                                                                                                                                                                                                                                                                                                                                           
 		// 心跳包自增
 		HB_Add();
 		static int cntTest = 0;
 		cntTest++;
-		GetPSNum();
+		// GetPSNum();
 		// if(gRobot.runSucceedFlag)
 		// {
 		
 		
 /*阶段0复位*/
-			if(!reset_flag)
-			{
-				// DEBUG("%d ", gRobot.mode);
-				reset_flag = reset_control();
-				continue;
-			} // 复位完成后才执行正常控制逻辑
-			/*一阶段，成功返回ok,舵轮到常位，腿使能和控制模式，臂抬起且等完，放好球，按下开关*/
-			changeMode();
+		// DEBUG("mode%d",gRobot.mode);
+		if(!reset_flag)
+		{
+			// DEBUG("%d ", gRobot.mode);
+			reset_flag = reset_control();
+			// continue;
 			
+		} // 复位完成后才执行正常控制逻辑
+		/*一阶段，成功返回ok,舵轮到常位，腿使能和控制模式，臂抬起且等完，放好球，按下开关*/
+		if (reset_flag)
+		{
+			changeMode();
+		}
+		
+		gRobot.reset_flag = reset_flag && firstok;
+			// DEBUG("%d %d /r /n", gRobot.reset_flag, plateMsg.reset_pos_ok_flag);
 			
 		// 		// gethit_pos();
 		// 		getHitPos();
@@ -361,10 +388,23 @@ void User_Task(void *argument)
 		if (gRobot.start == 1)
 		{
 		    MotorControl();//说是电机，其实舵轮也在里面
-			hsvctrl();
-			ChassisControl();
+	
 		}
 
+		// if ((cnt % 200U) == 0U)
+		// {
+		// 	DEBUG("RESET_STATE,done=%u,plate_reset_ok=%u,mode=%u,firstok=%u,reported_reset=%u,start=%u,motorcontrol=%u,plate_mode=%u,plate_vel=%.3f,logdrop=%lu\r\n",
+		// 		  (unsigned int)reset_flag,
+		// 		  (unsigned int)plateMsg.reset_pos_ok_flag,
+		// 		  (unsigned int)gRobot.mode,
+		// 		  (unsigned int)firstok,
+		// 		  (unsigned int)gRobot.reset_flag,
+		// 		  (unsigned int)gRobot.start,
+		// 		  (unsigned int)(gRobot.start == 1U),
+		// 		  (unsigned int)plateTar.mode,
+		// 		  (double)plateTar.vel,
+		// 		  (unsigned long)User_UART8_GetTxDropped());
+		// }
 
 		cnt++;
 		colorcnt++;
@@ -696,8 +736,6 @@ void Leg_PosCtrl(void)
 	bool safe_flag = true;
 	static int LEGS[4] = {LEG1, LEG2, LEG3, LEG4};
 	float LegsPos[4] = {leg1Tar.pos, leg2Tar.pos, leg3Tar.pos, leg4Tar.pos};
-
-	static float DLimitPos = 5.0f / 360.f;
 
 	for(int i = 0; i < 4; i++)
 	{

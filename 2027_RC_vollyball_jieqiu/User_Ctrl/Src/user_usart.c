@@ -9,14 +9,95 @@
 
 #include "FreeRTOS.h"
 #include "stream_buffer.h"
+#include "queue.h"
+#include <stdarg.h>
 
 /* 宏：UART8 DMA 接收缓冲区大小（字节）；1024 字节，配合 StreamBuffer 使用。 */
 #define UART8_RX_DMA_BUF_SIZE          (1024U)
 /* 宏：UART8 StreamBuffer 容量（字节）；当前 1024 字节，接收任务可按需读取。 */
 #define UART8_RX_STREAM_BUF_SIZE       (1024U)
 
-/* 全局变量：调试日志格式化缓冲区；位于 ram_d2，4096 字节，当前由 DEBUG 宏使用。 */
-uint8_t debug_buffer[DEBUG_BUFFER_SIZE] __attribute__((section(".ram_d2"), aligned(32)));
+#define UART8_TX_QUEUE_LEN (8U)
+#define UART8_TX_ITEM_SIZE (DEBUG_LINE_MAX)
+
+typedef struct
+{
+	uint16_t len;
+	uint8_t data[UART8_TX_ITEM_SIZE];
+} Uart8TxItem_t;
+
+static StaticQueue_t s_uart8_tx_queue_static;
+static uint8_t s_uart8_tx_queue_storage[UART8_TX_QUEUE_LEN * sizeof(Uart8TxItem_t)] __attribute__((aligned(4)));
+static QueueHandle_t s_uart8_tx_queue = NULL;
+static osThreadId_t s_uart8_tx_task = NULL;
+static volatile uint32_t s_uart8_tx_queue_dropped = 0U;
+
+static void Uart8TxTask(void *argument)
+{
+	(void)argument;
+	Uart8TxItem_t item;
+	for (;;)
+	{
+		if (xQueueReceive(s_uart8_tx_queue, &item, portMAX_DELAY) == pdPASS)
+		{
+			(void)HAL_UART_Transmit(&huart8, item.data, item.len, HAL_MAX_DELAY);
+		}
+	}
+}
+
+static void Uart8TxEnsureInit(void)
+{
+	if (s_uart8_tx_queue == NULL)
+	{
+		s_uart8_tx_queue = xQueueCreateStatic(UART8_TX_QUEUE_LEN, sizeof(Uart8TxItem_t),
+				s_uart8_tx_queue_storage, &s_uart8_tx_queue_static);
+	}
+	if ((s_uart8_tx_queue != NULL) && (s_uart8_tx_task == NULL))
+	{
+		const osThreadAttr_t attr = {
+			.name = "uart8_tx",
+			.stack_size = 1024U,
+			.priority = osPriorityBelowNormal
+		};
+		s_uart8_tx_task = osThreadNew(Uart8TxTask, NULL, &attr);
+	}
+}
+
+HAL_StatusTypeDef User_UART8_QueueTx(const uint8_t *data, uint16_t len)
+{
+	if ((data == NULL) || (len == 0U) || (len > UART8_TX_ITEM_SIZE) ||
+		(s_uart8_tx_queue == NULL) || (s_uart8_tx_task == NULL))
+	{
+		return HAL_ERROR;
+	}
+	Uart8TxItem_t item;
+	item.len = len;
+	memcpy(item.data, data, len);
+	if (xQueueSend(s_uart8_tx_queue, &item, 0U) != pdPASS)
+	{
+		s_uart8_tx_queue_dropped++;
+		return HAL_BUSY;
+	}
+	return HAL_OK;
+}
+
+uint32_t User_UART8_GetTxDropped(void)
+{
+	return s_uart8_tx_queue_dropped;
+}
+
+void Debug_Printf(const char *format, ...)
+{
+	if (format == NULL) return;
+	char line[DEBUG_LINE_MAX];
+	va_list args;
+	va_start(args, format);
+	int len = vsnprintf(line, sizeof(line), format, args);
+	va_end(args);
+	if (len <= 0) return;
+	if ((size_t)len >= sizeof(line)) len = (int)sizeof(line) - 1;
+	(void)User_UART8_QueueTx((const uint8_t *)line, (uint16_t)len);
+}
 
 /* 静态变量：UART8 DMA 接收原始缓冲区；位于 ram_d2、32 字节对齐；当前已启动并被 DMA 接收使用。 */
 static uint8_t s_uart8_rx_dma_buf[UART8_RX_DMA_BUF_SIZE] __attribute__((section(".ram_d2"), aligned(32)));
@@ -104,6 +185,7 @@ static void DCache_InvalidateByAddr(const void *addr, uint32_t len)
 /* 函数：启动 UART8 的 IDLE/DMA 接收模式；成功返回 0；流缓冲区创建失败返回 -1，HAL 启动失败返回 -2。 */
 int User_UART8_RxDmaStart(void)
 {
+	Uart8TxEnsureInit();
 	if (s_uart8_rx_stream == NULL)
 	{
 		/* 用静态 StreamBuffer，避免动态内存碎片 */

@@ -231,7 +231,7 @@ float BASE_MOTOR::GetTimeAtSV(float s, float v)
     return s / v;
 }
 
-float SWORD_MOTOR::PlateVelPlan( float v_max,float s1, float s2 , float s3 , float s4 , int t , float *kp, float *ki)
+float SWORD_MOTOR::PlateVelPlan( float v_max,float s1, float s2 , float s3 , float s4 , float t , float *kp, float *ki)
 {
  
     float targetVelocity = v_max; // 期望转速 r/s
@@ -279,7 +279,16 @@ float SWORD_MOTOR::PlateVelPlan( float v_max,float s1, float s2 , float s3 , flo
     }
     return vel;
 }
-
+float SWORD_MOTOR::SlidePlan(float tarpos, float t , float v)
+{
+    static float pos = 0.0f;
+		pos = v * t;//1秒35转
+		if(pos > tarpos)
+		{
+			return tarpos;
+		}
+		return pos;
+}
 
 void WHEEL_MOTOR::SetFeedCurr(float curr)
 {

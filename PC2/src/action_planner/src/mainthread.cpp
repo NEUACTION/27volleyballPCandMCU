@@ -66,7 +66,12 @@ void actionPlannerNode::mainThread()
   {
     plannerNode->ctrlMode = AUTO_MODE;
     // 设置控制模式为自动模式
-    plannerNode->UpperTask = uppertest;
+    // plannerNode->UpperTask = plate;
+    // plannerNode->UpperTask = slide;
+    plannerNode->UpperTask = arm ;
+    // plannerNode->UpperTask = serve;
+
+
     // 上层任务设为无上层任务
     // plannerNode->ChassisTask = chassis_test;
     // // 底盘任务设为cs
@@ -79,7 +84,9 @@ void actionPlannerNode::mainThread()
     start = 0;
   }
   // ==================== 区域：按运行模式初始化任务状态：run 结束 ====================
-
+ if (plannerNode->UpperTask == slide)SetMode(3);
+ if (plannerNode->UpperTask == plate)SetMode(4);
+ if (plannerNode->UpperTask == arm)SetMode(2);
 
 
   // ==================== 区域：腿控制模式与 PID 参数初始化 开始 ====================
@@ -187,6 +194,15 @@ void actionPlannerNode::mainThread()
       if (!plannerNode->myFlags.reset_flag)
       // 如果 reset 就绪标志无效
       {
+        if (plannerNode->UpperTask == arm || plannerNode->UpperTask == serve)
+        {
+            sword.Arm1.SetTarPosKpKd(3, 0.0005);
+            sword.Arm2.SetTarPosKpKd(3, 0.0005);
+            sword.Arm1.SetTarVelKpKi(1, 1);
+            sword.Arm2.SetTarVelKpKi(1, 1);
+            sword.Arm1.SetTarPara(0, ARMSTARTPOS1, 0);
+            sword.Arm2.SetTarPara(0, ARMSTARTPOS1, 0);
+        }
         plannerNode->logger()->info("waiting for reset...");
         // 打印等待 reset 信息
         continue;

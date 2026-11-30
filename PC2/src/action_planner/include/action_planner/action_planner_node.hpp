@@ -68,7 +68,7 @@ public:
 
     int lidar_time = 0;
 
-    upper_task UpperTask = pass_upper;
+    upper_task UpperTask = slide;
     chassis_task ChassisTask = pass_chassis;
     chassis_task LastChassisTask = pass_chassis;
     upper_work upperwork = noupperwork;
@@ -130,6 +130,7 @@ public:
     void PublishToYyy(float x, float y, float z, float roll, float pitch, float yaw, bool need_correction);
     void PublishToLxPosz();
     void publish_encoded_grid(int32_t encoded_value);
+  
 
     std::shared_ptr<common_logger::Logger> Logger() { return logger_; }
 
@@ -179,8 +180,11 @@ private:
 
     void send_goal(const base_interfaces::action::ActionPlan::Goal& goal);
     void PublishToLx();
+    
     void PublishToLyx();
-
+    int32_t GetMode(void);
+    void SetMode(int32_t mode);
+    int32_t modesafe;
     void goal_response_callback(const rclcpp_action::ClientGoalHandle<base_interfaces::action::ActionPlan>::SharedPtr& goal_handle);
     void feedback_callback(const rclcpp_action::ClientGoalHandle<base_interfaces::action::ActionPlan>::SharedPtr& goal_handle,
                            const std::shared_ptr<const base_interfaces::action::ActionPlan::Feedback> feedback);

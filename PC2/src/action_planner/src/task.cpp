@@ -21,24 +21,46 @@
 
 void UpperTask()
 {
+    static int t = 0;
+    if (!plannerNode->myFlags.only_need_start_flag)
+    {
+        t = 0;
+        
+        return;
+    }
+
+    float t1 = t * 0.005;
+    t++;
     switch (plannerNode->UpperTask)
     {
-        case uppertest:
+        case plate:
         {
-            if (true)
-            {
-                static int t = 0;
-                float t1 = t * 0.005;
-                float kp, ki;
-                t++;
-                float vel = sword.Plate.PlateVelPlan( 37, 0.7,  2.1,  1.2,  1.8, t1, &kp, &ki);
+            float kp, ki;
+            float vel = sword.Plate.PlateVelPlan(20, 0.7, 2.1, 1.2, 1.8, t1, &kp, &ki);
 
-                sword.Plate.SetTarVelKpKi(1, 1);
-                sword.Plate.SetTarPara(10, 0, 0);//vel,0,0
-                plannerNode->logger()->info("{}", sword.Plate.GetTarVel()); 
-            }
+            sword.Plate.SetTarVelKpKi(kp, ki);
+            sword.Plate.SetTarPara(vel, 0, 0);
+            plannerNode->logger()->info("{}", sword.Plate.GetTarVel());
             break;
         }
+        case slide:
+        {
+            sword.Slide.SetTarPosKpKd(3, 0.005);
+            float pos = sword.Slide.SlidePlan(800.f, t1, 35);
+            sword.Slide.SetTarPara(0, pos, 0);
+        }
+        case arm:
+        {
+            sword.Arm1.SetTarPosKpKd(3, 0.0005);
+            sword.Arm2.SetTarPosKpKd(3, 0.0005);
+            sword.Arm1.SetTarVelKpKi(1, 1);
+            sword.Arm2.SetTarVelKpKi(1, 1);
+            sword.Arm1.SetTarPara(0, ARMSTARTPOS1, 0);
+            sword.Arm2.SetTarPara(0, ARMSTARTPOS1, 0);
+            // sword.Arm1.SetTarPara(0, POS, 0);
+            // sword.Arm2.SetTarPara(0, pos, 0);
+        }
+        
         default:
             break;
     }

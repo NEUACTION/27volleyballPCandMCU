@@ -179,7 +179,7 @@ void mcuNode::AnalyzeData()//匹配主控返回来的数据
         trans_r.datac[i - RX_UINT8_NUM_MCU] = comMCU.getDataMcu[i];
     }
 
-    this->logger->info("leg1Pos: {}", receivedData.leg1.motor_pos);
+    this->logger->info(" reset{} {}", comMCU.getDataMcu[14] , receivedData.mcuflag.reset_flag);
 
     receivedData.leg1.motor_pos = trans_r.dataf[1];
     receivedData.leg1.motor_vel = trans_r.dataf[2];
@@ -460,7 +460,18 @@ void mcuNode::ControlListnerCallback(const base_interfaces::msg::McuTransmit::Sh
     trans_t.dataf[40]    = controlMsg->arm2.motor_pos_kd;
     trans_t.dataf[41]    = controlMsg->arm2.motor_vel_kp;
     trans_t.dataf[42]    = controlMsg->arm2.motor_vel_ki;
-
+    this->logger->info(
+    "arm1tarpos{} arm2tarpos{}, pkp{}{}, kd{}{}, ki{}{}, vpk{}{}",
+    controlMsg->arm1.motor_pos,
+    controlMsg->arm2.motor_pos,
+    controlMsg->arm1.motor_pos_kp,
+    controlMsg->arm2.motor_pos_kp,
+    controlMsg->arm1.motor_pos_kd,
+    controlMsg->arm2.motor_pos_kd,
+    controlMsg->arm1.motor_vel_ki,
+    controlMsg->arm2.motor_vel_ki,
+    controlMsg->arm1.motor_vel_kp,
+    controlMsg->arm2.motor_vel_kp);
     trans_t.dataf[43]    = controlMsg->slide.motor_pos;
 
     trans_t.dataf[44]    = controlMsg->wheel1.pos;
@@ -501,7 +512,7 @@ void mcuNode::ControlListnerCallback(const base_interfaces::msg::McuTransmit::Sh
 
     trans_t.dataint32[72]    = controlMsg->mode;
     trans_t.dataint32[73]    = controlMsg->start;
-    logger->info("mode:{}", controlMsg->mode);
+    this->logger->info("mode:{}{}{}", controlMsg->plate.motor_vel, controlMsg->plate.motor_vel_ki, controlMsg->plate.motor_vel_kp );
     // logger_->info("Clean:{}", controlMsg->wheel1.clean);
 
     for (int i = 0; i < TX_FLOAT_NUM_MCU * 4; i++)

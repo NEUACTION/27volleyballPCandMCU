@@ -1,4 +1,5 @@
 #include "vofa.h"
+#include "user_usart.h"
 
 #define MAX_BUFFER_SIZE 1024
 #define VOFA_PORT       huart8
@@ -16,7 +17,7 @@ uint8_t send_buf[MAX_BUFFER_SIZE] __attribute__((section(".ram_d2"), aligned(32)
 **/
 void vofa_transmit(uint8_t *buf, uint16_t len)
 {
-    HAL_UART_Transmit_DMA(&VOFA_PORT, (uint8_t *)buf, len);
+    (void)User_UART8_QueueTx(buf, len);
 }
 
 /**

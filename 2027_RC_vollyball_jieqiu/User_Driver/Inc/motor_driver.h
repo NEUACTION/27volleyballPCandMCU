@@ -223,9 +223,9 @@ HAL_StatusTypeDef EmptyDriverDistance(FDCAN_HandleTypeDef *hfdcan, CommandMode C
 /* 函数声明：设置普通驱动器使能状态；返回 HAL 发送状态。 */
 HAL_StatusTypeDef SetDriverState(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode, uint8_t DriverNum, FunctionalState state);
 /* 函数声明：设置驱动器使能状态并同步位置控制目标；返回 HAL 发送状态。 */
-HAL_StatusTypeDef SetStateAndPosCtrl(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode, uint8_t DriverNum, FunctionalState state, int32_t pos);
+HAL_StatusTypeDef SetStateAndPosCtrl(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode, uint8_t DriverNum, FunctionalState state, float pos);
 /* 函数声明：设置驱动器控制模式及关联位置目标；返回 HAL 发送状态。 */
-HAL_StatusTypeDef SetDriverMode(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode, uint8_t DriverNum, uint8_t CtlMode, int32_t pos);
+HAL_StatusTypeDef SetDriverMode(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode, uint8_t DriverNum, uint8_t CtlMode, float pos);
 /* 函数声明：设置速度环 KP/KI 增益及积分清除标志；返回 HAL 发送状态。 */
 HAL_StatusTypeDef SetVelKpKi(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode, uint8_t DriverNum, float kp, float ki, bool i);
 /* 函数声明：下发速度、电流前馈及积分清除控制量；返回 HAL 发送状态。 */
