@@ -1,0 +1,32 @@
+%YAML:1.0
+---
+# TensorRT 引擎文件路径（必需）
+engine_path: "src/vollyball/d455_camera/model/11s_9000old_500new.engine"
+
+# 置信度阈值（可选，默认 0.5）
+conf_threshold: 0.75
+
+# IoU 阈值，用于 NMS（可选，默认 0.5）
+iou_threshold: 0.01
+
+# 类别数量（可选，默认 1）
+num_labels: 1
+
+# Top-K 候选框数量（可选，默认 100）
+topk: 10
+
+# 输入图像宽度（可选，默认 640）
+input_width: 640
+
+# 输入图像高度（可选，默认 640）
+input_height: 480
+
+# 类别名称列表（可选，默认 ["0"]）
+class_names: 
+  - "0"
+
+# 检测框颜色列表（可选，默认随机生成）
+colors:
+  - [255, 0, 0]
+
+extend_px: 0

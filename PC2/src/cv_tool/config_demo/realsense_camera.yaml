@@ -1,0 +1,21 @@
+# Author: 澜汐善溟渊(Hafilsave)
+%YAML:1.0
+---
+
+ifcamera: 1
+cloud_generate_threshould: 250
+cloud_depth_max: 2.5 # <0则不限制深度
+depth_width: 640
+depth_height: 480
+depth_frame_rate: 90
+color_width: 640
+color_height: 480
+color_frame_rate: 30
+ifrecord: 0
+restart_count: 3 # 相机断连后最大重连尝试次数，失败后程序安全退出
+bag_path: "/home/hafilsave/Documents/20250710_080324_hong2.bag"
+json_path: "/home/hafilsave/code/2027Volleyball/d455/src/depth_camera/config/d455.json"
+ts_warmup: 2
+ts_avg_n: 100
+pipeline_color_started: 1
+pipeline_depth_started: 1
