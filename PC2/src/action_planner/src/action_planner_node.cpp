@@ -32,7 +32,12 @@ actionPlannerNode::actionPlannerNode(): Node("actionPlannerNode")
     pps_callback_group_ = this->create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
 
     odin1_record_ = std::make_shared<frecord>("odin1");
-    
+    //zlr
+    zhutianxiang_publisher = this->create_publisher<std_msgs::msg::Bool>("tti/reload", 10);
+    zhutianxing_subscriber = this->create_subscription<std_msgs::msg::Int64>("tti/plate_us", 10,
+                std::bind(&actionPlannerNode::ZhuCallback, this, std::placeholders::_1));
+    //zlr
+
     lx_task_publisher = this->create_publisher<base_interfaces::msg::CameraTask>("/lx_task", 10);
     lx_msg_subscriber = this->create_subscription<base_interfaces::msg::Camera>("/weapon_camera_miao",10, 
                 std::bind(&actionPlannerNode::LxCallback, this, std::placeholders::_1));
@@ -80,10 +85,12 @@ actionPlannerNode::actionPlannerNode(): Node("actionPlannerNode")
     rclcpp::SubscriptionOptions odom_options;
     odom_options.callback_group = odom_callback_group_;
 
+
     odom_sub_ = this->create_subscription<nav_msgs::msg::Odometry>(
         "/map_to_base_link", odom_qos,
         std::bind(&actionPlannerNode::odom_callback, this, std::placeholders::_1),
         odom_options);
+
 
     rclcpp::QoS qos(50);
     qos.best_effort();
@@ -228,6 +235,14 @@ void actionPlannerNode::timer_callback()
 {
     time_5msFlag.store(true, std::memory_order_release);
 }
+//zlr
+void actionPlannerNode::PublishToZhuTX()
+{
+    mtx.lock();
+    dataToZhuTX.data = zhutxdata.data != 0;
+    mtx.unlock();
+    this->zhutianxiang_publisher->publish(dataToZhuTX);
+}
 
 // void actionPlannerNode::PublishToYyy(float x, float y, float z, float roll, float pitch, float yaw, bool need_correction)
 // {
@@ -337,6 +352,12 @@ void actionPlannerNode::LxCallback(const base_interfaces::msg::Camera::SharedPtr
 {
     std::lock_guard<std::mutex> lock(mtx);
     dataFromLx = *msg;
+}
+//zlr
+void actionPlannerNode::ZhuCallback(const std_msgs::msg::Int64::SharedPtr msg)
+{
+    std::lock_guard<std::mutex> lock(mtx);
+    dataFromZhu = *msg;
 }
 
 void actionPlannerNode::KfsCallback(const base_interfaces::msg::CameraKfs::SharedPtr msg)

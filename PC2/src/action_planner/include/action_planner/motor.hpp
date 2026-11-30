@@ -101,6 +101,12 @@ public:
     {
         return (fabs(this->GetActPos() - this->GetTarPos()) < 1.f ? 1 : 0);
     }
+    //zlr
+        /* 五次多项式系数求解：依据端点位移、速度、加速度和时长求 c3/c4/c5。 */
+    static void Solve5thCoeffs(double d_theta, double v1, double a1,
+                               double duration,
+                               double &c3, double &c4, double &c5);
+    //zlr
 };
 
 //腿电机类

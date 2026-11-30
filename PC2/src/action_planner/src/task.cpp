@@ -48,6 +48,7 @@ void UpperTask()
             sword.Slide.SetTarPosKpKd(3, 0.005);
             float pos = sword.Slide.SlidePlan(800.f, t1, 35);
             sword.Slide.SetTarPara(0, pos, 0);
+            break;
         }
         case arm:
         {
@@ -59,6 +60,36 @@ void UpperTask()
             sword.Arm2.SetTarPara(0, ARMSTARTPOS1, 0);
             // sword.Arm1.SetTarPara(0, POS, 0);
             // sword.Arm2.SetTarPara(0, pos, 0);
+            break;
+        }
+        
+        case leg_pvt:
+        case leg_pos:
+        {
+            // // 在本次腿动作开始时生成轨迹，后续按秒采样。
+            // if (t == 1)
+            // {
+            //     leg.FIVE2InitThetaProfile();
+            // }
+
+            float pos = leg.FIVE2GetMotorRevsByT(t1);
+            // float vel = leg.FIVE2GetMotorVelByT(t1);
+            leg.LegOne.SetTarPara(0, pos, 0);
+            leg.LegTwo.SetTarPara(0, pos, 0);
+            leg.LegThree.SetTarPara(0, pos, 0);
+            leg.LegFour.SetTarPara(0, pos, 0);
+
+            leg.LegOne.SetTarVelKpKi(1, 1);
+            leg.LegTwo.SetTarVelKpKi(1, 1);
+            leg.LegThree.SetTarVelKpKi(1, 1);
+            leg.LegFour.SetTarVelKpKi(1, 1);
+
+            leg.LegOne.SetTarPosKpKd(4, 0.005);
+            leg.LegTwo.SetTarPosKpKd(4, 0.005);
+            leg.LegThree.SetTarPosKpKd(4, 0.005);
+            leg.LegFour.SetTarPosKpKd(4, 0.005);
+            plannerNode->logger()->info("{}",leg.LegOne.GetTarPos());
+            break;
         }
         
         default:

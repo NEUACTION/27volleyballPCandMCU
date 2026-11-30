@@ -1,13 +1,3 @@
-/*
- * @Author: 於悦洋 yuyueyang2468@163.com
- * @Date: 2025-11-03 22:04:43
- * @LastEditors: NoCarrot06 1543640290@qq.com
- * @LastEditTime: 2025-11-30 10:39:02
- * @FilePath: /ROBOCON2026_base/src/action_planner/include/action_planner/leg.hpp
- * @Description: 
- * 
- * Copyright (c) 2025 by Action, All Rights Reserved. 
- */
 #ifndef _LEG_HPP_
 #define _LEG_HPP_
 
@@ -21,13 +11,12 @@
 #define Gear0       (0.0)                // 腿初始档位，0mm
 #define GearUp1     (2.228)              // 腿1号档位，210mm
 #define GearUp2     (4.350)              // 腿2号档位，410mm
-#define GearDown1   (2.122)             //200mm
-#define GearDown2   (4.244)             //400mm
-#define Gear3       (2.33427)              // 腿3号档位，220mm
-
+#define GearDown1   (2.122)              // 200mm
+#define GearDown2   (4.244)              // 400mm
+#define Gear3       (2.33427)            // 腿3号档位，220mm
 #define Gear4       (3.7136)             // 310mm
-#define Gear5       (1.91)            // 180mm
-#define Gear6       (3.5014)            // 330mm
+#define Gear5       (1.91)               // 180mm
+#define Gear6       (3.5014)             // 330mm
 #define Gear7       (1.305)
 
 class LEG
@@ -37,12 +26,82 @@ public:
     LEG_MOTOR LegTwo;
     LEG_MOTOR LegThree;
     LEG_MOTOR LegFour;
-   
+
+    /* 规划参数：同一时刻只有一套规划活跃，T/FIVE1/FIVE2 共用本结构体。
+     * - T / FIVE1：使用高度域字段 a_acc、a_dec、h_start_const、h_end_const，
+     *              加速/减速段只用多项式 c3~c5；
+     * - FIVE2：使用角度域字段 t_total，加速/减速段使用多项式 c0~c5，
+     *          不使用 a_acc、a_dec、h_end_const。
+     */
+    struct PlanProfile
+    {
+        /* 加速/匀速/减速段时长（s）；t_total 仅 FIVE2 使用 */
+        double t_acc, t_const, t_dec, t_total;
+
+        /* 高度域（T / FIVE1）：加减速度参数、匀速段起止高度（mm） */
+        double a_acc, a_dec;
+        double h_start_const, h_end_const;
+
+        /* 加速段多项式系数：θ(τ)=c0+c1τ+c2τ²+c3τ³+c4τ⁴+c5τ⁵
+         * T / FIVE1 只用 c3~c5；FIVE2 用 c0~c5 */
+        double acc_c0, acc_c1, acc_c2, acc_c3, acc_c4, acc_c5;
+
+        /* 减速段多项式系数：θ(τ)=c0+c1τ+c2τ²+c3τ³+c4τ⁴+c5τ⁵
+         * T / FIVE1 只用 c3~c5；FIVE2 用 c0~c5 */
+        double dec_c0, dec_c1, dec_c2, dec_c3, dec_c4, dec_c5;
+    };
+
 public:
     LEG()
-    : LegOne(), LegTwo(), LegThree(), LegFour(){}
+    : LegOne(), LegTwo(), LegThree(), LegFour(),
+      profile_(){}
 
     void SetAllCtrlMode(int tarctrlmode);
+
+    /* 几何/运动学工具接口（公有） */
+    static double GetHByTheta(double theta);   // 由机构角度计算平台高度
+    static double GetRevsByH(double h);        // 由平台高度反解电机圈数
+    static double GetJ(double theta);          // 高度对角度的雅可比绝对值
+
+    /* 初始化接口：每次规划开始前调用一次 */
+    void TInitThetaProfile();                  // 梯形高度规划初始化
+    void FIVE1InitThetaProfile();              // 五次高度规划初始化
+    void FIVE2InitThetaProfile();              // 五次角度规划初始化
+
+    /* 电机目标圈数输出（float） */
+    float TGetMotorRevsByT(double t);
+    float FIVE1GetMotorRevsByT(double t);
+    float FIVE2GetMotorRevsByT(double t);
+
+    /* 电机目标速度输出（float） */
+    float TGetMotorVelByT(double t);
+    float FIVE1GetMotorVelByT(double t);
+    float FIVE2GetMotorVelByT(double t);
+
+private:
+    /* 机构常量（原 zlr_math.h 宏/常量迁入） */
+    static constexpr double PI            = 3.14159265358979323846;
+    static constexpr double PI_3          = PI / 3.0;
+    static constexpr double LINK_LENGTH   = 210.0;
+    static constexpr double OFFSET_RADIUS = 20.0;
+    static constexpr double HEIGHT_OFFSET = 59.46128;
+    static constexpr double TOTAL_H       = 277.13;
+    static constexpr double V_CONST       = 100.0;
+
+    PlanProfile profile_;   // 规划参数（唯一一份）
+
+    /* 内部工具 */
+    static double ClampHeight(double h);
+    static void   FindConstHeights(double &h_start, double &h_end);
+
+    /* T / FIVE1 内部高度与速度计算 */
+    double TGetProfileHeightByT(double t);
+    double FIVE1GetProfileHeightByT(double t);
+    double TGetPlateVelocityByT(double t);
+    double FIVE1GetPlateVelocityByT(double t);
+
+    /* FIVE2 内部雅可比导数 */
+    static double FIVE2GetJPrime(double theta);
 };
 
 extern LEG leg;

@@ -68,9 +68,9 @@ void actionPlannerNode::mainThread()
     // 设置控制模式为自动模式
     // plannerNode->UpperTask = plate;
     // plannerNode->UpperTask = slide;
-    plannerNode->UpperTask = arm ;
+    // plannerNode->UpperTask = arm ;
     // plannerNode->UpperTask = serve;
-
+    plannerNode->UpperTask = leg_pos ;
 
     // 上层任务设为无上层任务
     // plannerNode->ChassisTask = chassis_test;
@@ -87,6 +87,8 @@ void actionPlannerNode::mainThread()
  if (plannerNode->UpperTask == slide)SetMode(3);
  if (plannerNode->UpperTask == plate)SetMode(4);
  if (plannerNode->UpperTask == arm)SetMode(2);
+ if (plannerNode->UpperTask == leg_pos)SetMode(7);
+ if (plannerNode->UpperTask == leg_pvt)SetMode(6);
 
 
   // ==================== 区域：腿控制模式与 PID 参数初始化 开始 ====================
@@ -203,6 +205,17 @@ void actionPlannerNode::mainThread()
             sword.Arm1.SetTarPara(0, ARMSTARTPOS1, 0);
             sword.Arm2.SetTarPara(0, ARMSTARTPOS1, 0);
         }
+        if (plannerNode->UpperTask == leg_pos || plannerNode->UpperTask == leg_pvt)
+        {
+          static int32_t initFlag = 0;
+          if (initFlag == 0)
+          {
+            leg.FIVE2InitThetaProfile();
+            initFlag = 1;
+            this->logger()->info("leg init ok");
+          }
+        }
+
         plannerNode->logger()->info("waiting for reset...");
         // 打印等待 reset 信息
         continue;

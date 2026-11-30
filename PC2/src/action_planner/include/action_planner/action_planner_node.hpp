@@ -43,6 +43,8 @@
 #include <tf2_ros/transform_listener.h>
 #include <nav_msgs/msg/odometry.hpp>
 #include "std_msgs/msg/int32.hpp"
+#include "std_msgs/msg/int64.hpp"
+#include "std_msgs/msg/bool.hpp"
 #include "Eigen/Dense"
 
 using namespace Eigen;
@@ -93,6 +95,9 @@ public:
     // Flag myFlags;
     pathToFollow mypaths;
     // lx_data_t lxData;
+    //zlr
+    std_msgs::msg::Int64 zhutxdata;
+    std_msgs::msg::Int64 dataFromZhu;
     // zhu_data_t zhuData;
     // Grid grid;
     // tlr_data_t tlrData;
@@ -109,6 +114,9 @@ public:
     base_interfaces::msg::GridDistances dataFromGridDistances;
     // base_interfaces::msg::Align dataFromtlr;
     // base_interfaces::msg::CameraTask dataToLx;
+    //zlr
+    std_msgs::msg::Bool dataToZhuTX;
+    //zlr
     // base_interfaces::msg::CameraChoose dataToLxChoose;
     // base_interfaces::msg::D455Task dataToLxKfs;
     base_interfaces::msg::PosData posData;
@@ -170,6 +178,9 @@ private:
     rclcpp::Subscription<base_interfaces::msg::PosData>::SharedPtr imu_msg_subscriber;
     // rclcpp::Subscription<std_msgs::msg::Int32>::SharedPtr grid_zhu_msg_subscriber;
     rclcpp::Subscription<std_msgs::msg::Int32>::SharedPtr kfs_num_msg_subscriber;
+    rclcpp::Publisher<std_msgs::msg::Bool>::SharedPtr zhutianxiang_publisher;
+    rclcpp::Subscription<std_msgs::msg::Int64>::SharedPtr zhutianxing_subscriber;
+
     rclcpp::Publisher<base_interfaces::msg::CameraTask>::SharedPtr lx_task_publisher;
     rclcpp::Publisher<base_interfaces::msg::CameraChoose>::SharedPtr lx_choose_publisher;
     rclcpp::Publisher<base_interfaces::msg::D455Task>::SharedPtr lx_kfs_publisher;
@@ -180,6 +191,8 @@ private:
 
     void send_goal(const base_interfaces::action::ActionPlan::Goal& goal);
     void PublishToLx();
+    //zlr
+    void PublishToZhuTX();
     
     void PublishToLyx();
     int32_t GetMode(void);
@@ -199,6 +212,7 @@ private:
     void TlrCallback(const base_interfaces::msg::Align::SharedPtr msg);
     void TlrKFSCallback(const base_interfaces::msg::Pick::SharedPtr msg);
     void PosCallback(const base_interfaces::msg::PosData::SharedPtr msg);
+    void ZhuCallback(const std_msgs::msg::Int64::SharedPtr msg);
 
     
     void timer_callback();

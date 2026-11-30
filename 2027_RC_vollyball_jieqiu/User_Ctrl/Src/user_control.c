@@ -411,9 +411,10 @@ bool reset_control(void)
         //所有分支都使用静态 reset_stage；切换机器人模式后，某些分支的阶段不会重置。
         //反馈标志可能保留之前的成功状态，开始复位时未主动清零，存在旧状态误判风险
         case LEGPVT://都是腿，顺延用
-        case LEGPOSE:
+       case LEGPOSE:
         {
             static uint8_t reset_stage = 0U;
+            static uint32_t reset_poll_count = 0U;
             HAL_StatusTypeDef reset_enable_status1 = HAL_OK, reset_enable_status2 = HAL_OK, reset_enable_status3 = HAL_OK, reset_enable_status4 = HAL_OK;
             HAL_StatusTypeDef reset_query_status1 = HAL_OK, reset_query_status2 = HAL_OK, reset_query_status3 = HAL_OK, reset_query_status4 = HAL_OK;
         
@@ -433,6 +434,21 @@ bool reset_control(void)
                 reset_query_status3 = IfResetOkFlag(&hfdcan1,PTP_MODE,LEG3);
                 reset_query_status4 = IfResetOkFlag(&hfdcan1,PTP_MODE,LEG4);
             }
+            
+            if ((++reset_poll_count % 20U) == 0U)
+            {
+                DEBUG("LEGPOSE_RESET_TX,count=%lu,stage=%u,can=0x%03X,en1_tx=%d,en2_tx=%d,en3_tx=%d,en4_tx=%d,query1_tx=%d,query2_tx=%d,query3_tx=%d,query4_tx=%d,fb1=%u,fb2=%u,fb3=%u,fb4=%u\r\n",
+                    (unsigned long)reset_poll_count,
+                    (unsigned int)reset_stage,
+                    (unsigned int)0x301U,          /* 请按实际 LEG 对应的 CAN ID 修改 */
+                    (int)reset_enable_status1, (int)reset_enable_status2, (int)reset_enable_status3, (int)reset_enable_status4,
+                    (int)reset_query_status1, (int)reset_query_status2, (int)reset_query_status3, (int)reset_query_status4,
+                    (unsigned int)leg1Msg.reset_pos_ok_flag,
+                    (unsigned int)leg2Msg.reset_pos_ok_flag,
+                    (unsigned int)leg3Msg.reset_pos_ok_flag,
+                    (unsigned int)leg4Msg.reset_pos_ok_flag);
+            }
+            
             if(leg1Msg.reset_pos_ok_flag && leg2Msg.reset_pos_ok_flag && leg3Msg.reset_pos_ok_flag && leg4Msg.reset_pos_ok_flag)
             {
                 SetDriverState(&hfdcan1, PTP_MODE, LEG1, DISABLE);
@@ -669,16 +685,16 @@ void changeMode()
         {
             
 			
-            SetDriverMode(&hfdcan3, PTP_MODE , LEG1 , POS_MODE ,0);
-            SetDriverMode(&hfdcan3, PTP_MODE , LEG2 , POS_MODE ,0);
-            SetDriverMode(&hfdcan3, PTP_MODE , LEG3 , POS_MODE ,0);
-            SetDriverMode(&hfdcan3, PTP_MODE , LEG4 , POS_MODE ,0);
+            SetDriverMode(&hfdcan1, PTP_MODE , LEG1 , POS_MODE ,0);
+            SetDriverMode(&hfdcan1, PTP_MODE , LEG2 , POS_MODE ,0);
+            SetDriverMode(&hfdcan1, PTP_MODE , LEG3 , POS_MODE ,0);
+            SetDriverMode(&hfdcan1, PTP_MODE , LEG4 , POS_MODE ,0);
 
             
-            SetDriverState(&hfdcan3, PTP_MODE, LEG1, ENABLE);
-            SetDriverState(&hfdcan3, PTP_MODE, LEG2, ENABLE);
-            SetDriverState(&hfdcan3, PTP_MODE, LEG3, ENABLE);
-            SetDriverState(&hfdcan3, PTP_MODE, LEG4, ENABLE);
+            SetDriverState(&hfdcan1, PTP_MODE, LEG1, ENABLE);
+            SetDriverState(&hfdcan1, PTP_MODE, LEG2, ENABLE);
+            SetDriverState(&hfdcan1, PTP_MODE, LEG3, ENABLE);
+            SetDriverState(&hfdcan1, PTP_MODE, LEG4, ENABLE);
 				
 			
 			static bool waiting_flag = 0;
@@ -865,7 +881,24 @@ void MotorControl(void)
         case LEGPOSE:
         {
             Leg_PosCtrl();
+            static uint32_t leg_debug_count = 0U;
+            if ((++leg_debug_count % 20U) == 0U)
+            {
+                DEBUG("LEG_POS,1:pos=%.3f,tar=%.3f,vel=%.3f,cur=%.3f,err=%u;"
+                      "2:pos=%.3f,tar=%.3f,vel=%.3f,cur=%.3f,err=%u;"
+                      "3:pos=%.3f,tar=%.3f,vel=%.3f,cur=%.3f,err=%u;"
+                      "4:pos=%.3f,tar=%.3f,vel=%.3f,cur=%.3f,err=%u\r\n",
+                      (double)leg1Msg.pos, (double)leg1Tar.pos, (double)leg1Msg.vel,
+                      (double)leg1Msg.currQ, (unsigned int)leg1Msg.error,
+                      (double)leg2Msg.pos, (double)leg2Tar.pos, (double)leg2Msg.vel,
+                      (double)leg2Msg.currQ, (unsigned int)leg2Msg.error,
+                      (double)leg3Msg.pos, (double)leg3Tar.pos, (double)leg3Msg.vel,
+                      (double)leg3Msg.currQ, (unsigned int)leg3Msg.error,
+                      (double)leg4Msg.pos, (double)leg4Tar.pos, (double)leg4Msg.vel,
+                      (double)leg4Msg.currQ, (unsigned int)leg4Msg.error);
+            }
             break;
+
         }
         case WHEEL:
         {

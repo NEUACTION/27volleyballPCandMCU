@@ -294,3 +294,19 @@ void WHEEL_MOTOR::SetFeedCurr(float curr)
 {
     tarData.Tor = curr;
 }
+/* 函数：依据端点位移、速度、加速度和时长求五次多项式高阶系数。 */
+void BASE_MOTOR::Solve5thCoeffs(double d_theta, double v1, double a1,
+                                double duration,
+                                double &c3, double &c4, double &c5)
+{
+    double x = 10.0 * d_theta - 4.0 * v1 * duration
+             + 0.5 * a1 * duration * duration;
+    double y = -15.0 * d_theta + 7.0 * v1 * duration
+             - a1 * duration * duration;
+    double z = 6.0 * d_theta - 3.0 * v1 * duration
+             + 0.5 * a1 * duration * duration;
+
+    c3 = x / pow(duration, 3.0);
+    c4 = y / pow(duration, 4.0);
+    c5 = z / pow(duration, 5.0);
+}
