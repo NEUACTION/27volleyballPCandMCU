@@ -489,18 +489,18 @@ void actionPlannerNode::LoadToCtrlData()
     plannerGoalToCtrl.mode  = GetMode();
     plannerGoalToCtrl.start = start;
 
-    this->logger()->info(
-        "arm1tarpos{} arm2tarpos{}, pkp{}{}, kd{}{}, ki{}{}, vpk{}{}",
-        plannerGoalToCtrl.tararm1.motor_pos,
-        plannerGoalToCtrl.tararm2.motor_pos,
-        plannerGoalToCtrl.tararm1.motor_pos_kp,
-        plannerGoalToCtrl.tararm2.motor_pos_kp,
-        plannerGoalToCtrl.tararm1.motor_pos_kd,
-        plannerGoalToCtrl.tararm2.motor_pos_kd,
-        plannerGoalToCtrl.tararm1.motor_vel_ki,
-        plannerGoalToCtrl.tararm2.motor_vel_ki,
-        plannerGoalToCtrl.tararm1.motor_vel_kp,
-        plannerGoalToCtrl.tararm2.motor_vel_kp);
+    // this->logger()->info(
+    //     "arm1tarpos{} arm2tarpos{}, pkp{}{}, kd{}{}, ki{}{}, vpk{}{}",
+    //     plannerGoalToCtrl.tararm1.motor_pos,
+    //     plannerGoalToCtrl.tararm2.motor_pos,
+    //     plannerGoalToCtrl.tararm1.motor_pos_kp,
+    //     plannerGoalToCtrl.tararm2.motor_pos_kp,
+    //     plannerGoalToCtrl.tararm1.motor_pos_kd,
+    //     plannerGoalToCtrl.tararm2.motor_pos_kd,
+    //     plannerGoalToCtrl.tararm1.motor_vel_ki,
+    //     plannerGoalToCtrl.tararm2.motor_vel_ki,
+    //     plannerGoalToCtrl.tararm1.motor_vel_kp,
+    //     plannerGoalToCtrl.tararm2.motor_vel_kp);
 }
 
     // // ===== pcflag  =====

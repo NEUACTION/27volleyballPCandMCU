@@ -763,6 +763,14 @@ void Leg_PosCtrl(void)
 
 	if(safe_flag)
 	{
+		SetLimits(&hfdcan1, PTP_MODE, LEGS[0],
+        -1, -1, 68.0f);
+		SetLimits(&hfdcan1, PTP_MODE, LEGS[1],
+        -1, -1, 68.0f);
+		SetLimits(&hfdcan1, PTP_MODE, LEGS[2],
+        -1, -1, 68.0f);
+		SetLimits(&hfdcan1, PTP_MODE, LEGS[3],
+        -1, -1, 68.0f);
 		PosCtrl(&hfdcan1, PTP_MODE, LEGS[0], LegsPos[0], leg1Tar.pos_kp , leg1Tar.pos_kd);
 		PosCtrl(&hfdcan1, PTP_MODE, LEGS[1], LegsPos[1], leg2Tar.pos_kp , leg2Tar.pos_kd);
 		PosCtrl(&hfdcan1, PTP_MODE, LEGS[2], LegsPos[2], leg3Tar.pos_kp , leg3Tar.pos_kd);

@@ -354,7 +354,7 @@ void controlnode::LoadDataToMcu()
     // dataToMcu.pcflag.run_successed_flag = plannerGoalFromPlanner.tarflag.run_successed_flag;
     dataToMcu.mode = plannerGoalFromPlanner.mode;
     dataToMcu.start = plannerGoalFromPlanner.start;
-
+    logger_->info("tarpos{}", dataToMcu.leg1.motor_pos);
  
 }
 

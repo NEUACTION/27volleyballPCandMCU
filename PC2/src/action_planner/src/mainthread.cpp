@@ -210,7 +210,7 @@ void actionPlannerNode::mainThread()
           static int32_t initFlag = 0;
           if (initFlag == 0)
           {
-            leg.FIVE2InitThetaProfile();
+            leg.T2InitThetaProfile();
             initFlag = 1;
             this->logger()->info("leg init ok");
           }

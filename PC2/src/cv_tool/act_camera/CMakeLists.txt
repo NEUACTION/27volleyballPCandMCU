@@ -20,6 +20,7 @@ find_package(rclcpp REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(OpenCV REQUIRED)
+set(realsense2_DIR "/usr/local/lib/cmake/realsense2" CACHE PATH "" FORCE)
 find_package(realsense2 REQUIRED)
 find_package(record_and_buffer REQUIRED)
 

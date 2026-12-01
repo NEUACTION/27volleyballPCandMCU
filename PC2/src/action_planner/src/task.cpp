@@ -21,7 +21,7 @@
 
 void UpperTask()
 {
-    static int t = 0;
+    static int t = 0, legok = 0;
     if (!plannerNode->myFlags.only_need_start_flag)
     {
         t = 0;
@@ -66,13 +66,14 @@ void UpperTask()
         case leg_pvt:
         case leg_pos:
         {
+            
             // // 在本次腿动作开始时生成轨迹，后续按秒采样。
             // if (t == 1)
             // {
             //     leg.FIVE2InitThetaProfile();
             // }
 
-            float pos = leg.FIVE2GetMotorRevsByT(t1);
+            float pos = leg.T2GetMotorRevsByT(t1);
             // float vel = leg.FIVE2GetMotorVelByT(t1);
             leg.LegOne.SetTarPara(0, pos, 0);
             leg.LegTwo.SetTarPara(0, pos, 0);
@@ -88,7 +89,11 @@ void UpperTask()
             leg.LegTwo.SetTarPosKpKd(4, 0.005);
             leg.LegThree.SetTarPosKpKd(4, 0.005);
             leg.LegFour.SetTarPosKpKd(4, 0.005);
-            plannerNode->logger()->info("{}",leg.LegOne.GetTarPos());
+            plannerNode->logger()->info("now{}",leg.GetHByTheta((double)leg.LegOne.GetActPos()*3/3.1415));
+            if(leg.GetHByTheta((double)leg.LegOne.GetActPos()) >= 147.05 && legok == 0)
+            {
+                plannerNode->logger()->info("t{} {}", t1, t);
+            }
             break;
         }
         

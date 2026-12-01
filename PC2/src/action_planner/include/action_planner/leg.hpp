@@ -65,16 +65,20 @@ public:
 
     /* 初始化接口：每次规划开始前调用一次 */
     void TInitThetaProfile();                  // 梯形高度规划初始化
+    void T2InitThetaProfile();                  // 梯形高度规划初始化
+    
     void FIVE1InitThetaProfile();              // 五次高度规划初始化
     void FIVE2InitThetaProfile();              // 五次角度规划初始化
 
     /* 电机目标圈数输出（float） */
     float TGetMotorRevsByT(double t);
+    float T2GetMotorRevsByT(double t);
     float FIVE1GetMotorRevsByT(double t);
     float FIVE2GetMotorRevsByT(double t);
 
     /* 电机目标速度输出（float） */
     float TGetMotorVelByT(double t);
+    float T2GetMotorVelByT(double t);
     float FIVE1GetMotorVelByT(double t);
     float FIVE2GetMotorVelByT(double t);
 
@@ -86,12 +90,13 @@ private:
     static constexpr double OFFSET_RADIUS = 20.0;
     static constexpr double HEIGHT_OFFSET = 59.46128;
     static constexpr double TOTAL_H       = 277.13;
-    static constexpr double V_CONST       = 100.0;
+    static constexpr double V_CONST       = 1700.0;
 
     PlanProfile profile_;   // 规划参数（唯一一份）
 
     /* 内部工具 */
     static double ClampHeight(double h);
+    double MapProfileTime(double t) const;
     static void   FindConstHeights(double &h_start, double &h_end);
 
     /* T / FIVE1 内部高度与速度计算 */

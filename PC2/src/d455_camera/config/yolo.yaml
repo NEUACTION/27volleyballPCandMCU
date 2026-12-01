@@ -1,7 +1,7 @@
 %YAML:1.0
 ---
 # TensorRT 引擎文件路径（必需）
-engine_path: "src/vollyball/d455_camera/model/11s_9000old_500new.engine"
+engine_path: "/home/action/code/27volleyballmcu/PC2/src/d455_camera/model/11s_9000old_500new.engine"
 
 # 置信度阈值（可选，默认 0.5）
 conf_threshold: 0.75

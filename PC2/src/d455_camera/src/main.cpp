@@ -32,10 +32,10 @@ atomic<bool> should_pause(false);
 ofstream fout("fout.txt");
 ofstream fout2("fout2.txt");
 
-const string camera_yaml_ = "src/vollyball/d455_camera/config/act_camera.yaml";
-const string pcl_yaml_ = "src/vollyball/d455_camera/config/pcl.yaml";
-const string yolo_yaml_ = "src/vollyball/d455_camera/config/yolo.yaml";
-const string predict_yaml_ = "src/vollyball/d455_camera/config/predict.yaml";
+const string camera_yaml_ = "src/d455_camera/config/act_camera.yaml";
+const string pcl_yaml_ = "src/d455_camera/config/pcl.yaml";
+const string yolo_yaml_ = "src/d455_camera/config/yolo.yaml";
+const string predict_yaml_ = "src/d455_camera/config/predict.yaml";
 const string data_root = "data";
 
 act::ActCamera ac(camera_yaml_, act::CameraType::REALSENSE);

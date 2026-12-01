@@ -57,34 +57,51 @@ double LEG::ClampHeight(double h)
     return h;
 }
 
+/* 到达最高点后停留 0.1 秒，再按原轨迹反向回到起点。 */
+double LEG::MapProfileTime(double t) const
+{
+    if (t <= 0.0) return 0.0;
+
+    const double peak_time = profile_.t_total;
+    const double hold_time = 0.1;
+    if (peak_time <= 0.0) return 0.0;
+
+    if (t <= peak_time) return t;
+    if (t <= peak_time + hold_time) return peak_time;
+    if (t <= 2.0 * peak_time + hold_time)
+        return 2.0 * peak_time + hold_time - t;
+    return 0.0;
+}
+
 /* 函数：扫描雅可比并求匀速段起止高度；初始化轨迹时调用。 */
 void LEG::FindConstHeights(double &h_start, double &h_end)
 {
-    const double step = 0.0001;
-    double max_j = 0.0;
+    // const double step = 0.0001;
+    // double max_j = 0.0;
 
-    for (double theta = 0.0; theta <= PI_3 + 1e-6; theta += step)
-    {
-        double j = GetJ(theta);
-        if (j > max_j) max_j = j;
-    }
+    // for (double theta = 0.0; theta <= PI_3 + 1e-6; theta += step)
+    // {
+    //     double j = GetJ(theta);
+    //     if (j > max_j) max_j = j;
+    // }
 
-    double threshold = 0.9 * max_j;
-    double theta_start = 0.0;
-    double theta_end = PI_3;
+    // double threshold = 0.95 * max_j;
+    // double theta_start = 0.0;
+    // double theta_end = PI_3;
 
-    for (double theta = 0.0; theta <= PI_3; theta += step)
-    {
-        if (GetJ(theta) >= threshold) { theta_start = theta; break; }
-    }
+    // for (double theta = 0.0; theta <= PI_3; theta += step)
+    // {
+    //     if (GetJ(theta) >= threshold) { theta_start = theta; break; }
+    // }
 
-    for (double theta = PI_3; theta >= 0.0; theta -= step)
-    {
-        if (GetJ(theta) >= threshold) { theta_end = theta; break; }
-    }
-
-    h_start = GetHByTheta(theta_start);
-    h_end   = GetHByTheta(theta_end);
+    // for (double theta = PI_3; theta >= 0.0; theta -= step)
+    // {
+    //     if (GetJ(theta) >= threshold) { theta_end = theta; break; }
+    // }
+    h_start = 93.0;
+    h_end = 186.0;
+    // h_start = GetHByTheta(theta_start);
+    // h_end   = GetHByTheta(theta_end);
 }
 
 /* 函数：用中心差分估算雅可比导数；FIVE2 模式使用。 */
@@ -117,6 +134,49 @@ void LEG::TInitThetaProfile()
     profile_.acc_c0 = profile_.acc_c1 = profile_.acc_c2 = 0.0;
     profile_.dec_c0 = profile_.dec_c1 = profile_.dec_c2 = 0.0;
 }
+
+/* 函数：T2 初始化——加速和减速段为严格电机域匀加速，匀速段为高度匀速。
+ * 时间由位移反解，保证位置和速度完美无缝衔接。 */
+void LEG::T2InitThetaProfile()
+{
+    double h_start, h_end;
+    FindConstHeights(h_start, h_end);
+
+    profile_.h_start_const = h_start;
+    profile_.h_end_const   = h_end;
+
+    double theta0 = GetRevsByH(0.0)     * PI_3;
+    double theta1 = GetRevsByH(h_start) * PI_3;
+    double theta2 = GetRevsByH(h_end)   * PI_3;
+    double theta3 = GetRevsByH(TOTAL_H) * PI_3;
+
+    /* 1. 反解匀速段两端，电机对应的实际角速度 (rad/s) */
+    double j1 = GetJ(theta1); if (j1 < 1e-6) j1 = 1e-6;
+    double j2 = GetJ(theta2); if (j2 < 1e-6) j2 = 1e-6;
+    double w1 = V_CONST / j1;   
+    double w2 = V_CONST / j2;   
+
+    /* 2. 根据电机匀加速/匀减速位移公式，反解所需的时间 
+     * 加速段: (theta1 - theta0) = 0.5 * w1 * t_acc  => t_acc = 2*d_theta/w1
+     * 减速段: (theta3 - theta2) = 0.5 * w2 * t_dec  => t_dec = 2*d_theta/w2 */
+    profile_.t_acc   = (w1 > 1e-6) ? 2.0 * (theta1 - theta0) / w1 : 0.0;
+    profile_.t_const = (h_end - h_start) / V_CONST;
+    profile_.t_dec   = (w2 > 1e-6) ? 2.0 * (theta3 - theta2) / w2 : 0.0;
+    profile_.t_total = profile_.t_acc + profile_.t_const + profile_.t_dec;
+
+    /* 3. 计算加速段系数 (纯二次，没有三次及以上) */
+    profile_.a_acc = (profile_.t_acc > 1e-9) ? (w1 / profile_.t_acc) : 0.0;
+    profile_.acc_c0 = theta0;
+    profile_.acc_c1 = 0.0;
+    profile_.acc_c2 = 0.5 * profile_.a_acc;
+
+    /* 4. 计算减速段系数 */
+    profile_.a_dec = (profile_.t_dec > 1e-9) ? (w2 / profile_.t_dec) : 0.0;
+    profile_.dec_c0 = theta2;
+    profile_.dec_c1 = w2;
+    profile_.dec_c2 = -0.5 * profile_.a_dec;
+}
+
 
 /* 函数：五次高度规划初始化。 */
 void LEG::FIVE1InitThetaProfile()
@@ -213,6 +273,7 @@ void LEG::FIVE2InitThetaProfile()
 /* 函数：T 模式计算指定时刻平台高度。 */
 double LEG::TGetProfileHeightByT(double t)
 {
+    t = MapProfileTime(t);
     if (t <= 0.0) return 0.0;
 
     if (t <= profile_.t_acc)
@@ -234,6 +295,7 @@ double LEG::TGetProfileHeightByT(double t)
 /* 函数：FIVE1 模式计算指定时刻平台高度。 */
 double LEG::FIVE1GetProfileHeightByT(double t)
 {
+    t = MapProfileTime(t);
     if (t <= 0.0) return 0.0;
 
     if (t <= profile_.t_acc)
@@ -259,6 +321,7 @@ double LEG::FIVE1GetProfileHeightByT(double t)
 /* 函数：T 模式计算指定时刻平台速度。 */
 double LEG::TGetPlateVelocityByT(double t)
 {
+    t = MapProfileTime(t);
     if ((t < 0.0) || (t > profile_.t_acc + profile_.t_const + profile_.t_dec))
         return 0.0;
 
@@ -275,6 +338,7 @@ double LEG::TGetPlateVelocityByT(double t)
 /* 函数：FIVE1 模式计算指定时刻平台速度。 */
 double LEG::FIVE1GetPlateVelocityByT(double t)
 {
+    t = MapProfileTime(t);
     if ((t < 0.0) || (t > profile_.t_acc + profile_.t_const + profile_.t_dec))
         return 0.0;
 
@@ -299,6 +363,33 @@ float LEG::TGetMotorRevsByT(double t)
     double h = ClampHeight(TGetProfileHeightByT(t));
     return static_cast<float>(GetRevsByH(h));
 }
+/* 函数：T2 模式返回指定时刻电机目标圈数（float）。 */
+/* 圈数：加速段电机二次，匀速段高度线性，减速段电机二次 */
+float LEG::T2GetMotorRevsByT(double t)
+{
+    t = MapProfileTime(t);
+    if (t <= 0.0) return static_cast<float>(profile_.acc_c0 / PI_3);
+
+    if (t <= profile_.t_acc)
+    {
+        double theta = profile_.acc_c0 + profile_.acc_c2 * t * t;
+        return static_cast<float>(theta / PI_3);
+    }
+    if (t <= profile_.t_acc + profile_.t_const)
+    {
+        double h = profile_.h_start_const + V_CONST * (t - profile_.t_acc);
+        if (h > profile_.h_end_const) h = profile_.h_end_const;
+        return static_cast<float>(GetRevsByH(h));
+    }
+    if (t <= profile_.t_total)
+    {
+        double tau = t - profile_.t_acc - profile_.t_const;
+        double theta = profile_.dec_c0 + profile_.dec_c1 * tau + profile_.dec_c2 * tau * tau;
+        return static_cast<float>(theta / PI_3);
+    }
+
+    return static_cast<float>(GetRevsByH(TOTAL_H));
+}
 
 /* 函数：FIVE1 模式返回指定时刻电机目标圈数（float）。 */
 float LEG::FIVE1GetMotorRevsByT(double t)
@@ -310,9 +401,7 @@ float LEG::FIVE1GetMotorRevsByT(double t)
 /* 函数：FIVE2 模式返回指定时刻电机目标圈数（float）。 */
 float LEG::FIVE2GetMotorRevsByT(double t)
 {
-    if (t <= 0.0)
-        return static_cast<float>(GetRevsByH(0.0));
-
+    t = MapProfileTime(t);
     double theta_rad;
     if (t <= profile_.t_acc)
     {
@@ -360,7 +449,30 @@ float LEG::TGetMotorVelByT(double t)
     if (j < 1e-6) j = 1e-6;
     return static_cast<float>(plate_velocity / (j * PI_3));
 }
+/* 速度：加速段直线（匀加速），匀速段随 J 波动，减速段直线（匀减速） */
+float LEG::T2GetMotorVelByT(double t)
+{
+    t = MapProfileTime(t);
+    if ((t <= 0.0) || (t > profile_.t_total)) return 0.0f;
 
+    if (t <= profile_.t_acc)
+    {
+        double omega = 2.0 * profile_.acc_c2 * t;   /* 严格直线 */
+        return static_cast<float>(omega / PI_3);
+    }
+    if (t <= profile_.t_acc + profile_.t_const)
+    {
+        double h = profile_.h_start_const + V_CONST * (t - profile_.t_acc);
+        if (h > profile_.h_end_const) h = profile_.h_end_const;
+        double theta = GetRevsByH(h) * PI_3;
+        double j = GetJ(theta); if (j < 1e-6) j = 1e-6;
+        return static_cast<float>(V_CONST / (j * PI_3));
+    }
+    double tau = t - profile_.t_acc - profile_.t_const;
+    double omega = profile_.dec_c1 + 2.0 * profile_.dec_c2 * tau;
+    if (omega < 0.0) omega = 0.0;
+    return static_cast<float>(omega / PI_3);
+}
 /* 函数：FIVE1 模式返回指定时刻电机目标速度（float）。 */
 float LEG::FIVE1GetMotorVelByT(double t)
 {
@@ -377,6 +489,7 @@ float LEG::FIVE1GetMotorVelByT(double t)
 /* 函数：FIVE2 模式返回指定时刻电机目标速度（float）。 */
 float LEG::FIVE2GetMotorVelByT(double t)
 {
+    t = MapProfileTime(t);
     if ((t <= 0.0) || (t > profile_.t_total)) return 0.0f;
 
     if (t <= profile_.t_acc)

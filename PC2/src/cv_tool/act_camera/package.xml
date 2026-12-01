@@ -13,6 +13,7 @@
   <depend>rclcpp</depend>
   <depend>std_msgs</depend>
   <depend>OpenCV</depend>
+  <depend>realsense2</depend>
   <depend>record_and_buffer</depend>
 
 

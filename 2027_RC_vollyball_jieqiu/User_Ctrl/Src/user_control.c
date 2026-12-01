@@ -881,9 +881,8 @@ void MotorControl(void)
         case LEGPOSE:
         {
             Leg_PosCtrl();
-            static uint32_t leg_debug_count = 0U;
-            if ((++leg_debug_count % 20U) == 0U)
-            {
+            // static uint32_t leg_debug_count = 0U;
+            
                 DEBUG("LEG_POS,1:pos=%.3f,tar=%.3f,vel=%.3f,cur=%.3f,err=%u;"
                       "2:pos=%.3f,tar=%.3f,vel=%.3f,cur=%.3f,err=%u;"
                       "3:pos=%.3f,tar=%.3f,vel=%.3f,cur=%.3f,err=%u;"
@@ -896,7 +895,7 @@ void MotorControl(void)
                       (double)leg3Msg.currQ, (unsigned int)leg3Msg.error,
                       (double)leg4Msg.pos, (double)leg4Tar.pos, (double)leg4Msg.vel,
                       (double)leg4Msg.currQ, (unsigned int)leg4Msg.error);
-            }
+            
             break;
 
         }
