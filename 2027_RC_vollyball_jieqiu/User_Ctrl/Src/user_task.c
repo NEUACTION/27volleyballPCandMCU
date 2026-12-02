@@ -677,10 +677,10 @@ void getHitPosPVT()
 	leg3Tar.pos = -pos;
 	leg4Tar.pos = pos;
 	vel = (float) vel1;
-	leg1Tar.pos = -vel;
-	leg2Tar.pos = vel;
-	leg3Tar.pos = -vel;
-	leg4Tar.pos = vel;
+	leg1Tar.vel = -vel;
+	leg2Tar.vel = vel;
+	leg3Tar.vel = -vel;
+	leg4Tar.vel = vel;
 	if (t <= tp.t_acc) 
 	{
         // 加速段 5次多项式
@@ -775,6 +775,61 @@ void Leg_PosCtrl(void)
 		PosCtrl(&hfdcan1, PTP_MODE, LEGS[1], LegsPos[1], leg2Tar.pos_kp , leg2Tar.pos_kd);
 		PosCtrl(&hfdcan1, PTP_MODE, LEGS[2], LegsPos[2], leg3Tar.pos_kp , leg3Tar.pos_kd);
 		PosCtrl(&hfdcan1, PTP_MODE, LEGS[3], LegsPos[3], leg4Tar.pos_kp , leg4Tar.pos_kd);
+	}
+}
+void Leg_VelCtrl(void)
+{
+	// static float TAR_LIMIT = 1.05f;
+	bool safe_flag = true;
+	static int LEGS[4] = {LEG1, LEG2, LEG3, LEG4};
+	motorTarget_t *legTar[4] = {&leg1Tar, &leg2Tar, &leg3Tar, &leg4Tar};
+	driverMsg_t *legMsg[4] = {&leg1Msg, &leg2Msg, &leg3Msg, &leg4Msg};
+
+
+	// for(int i = 0; i < 4; i++)
+	// {
+	// 	if(LegsVel[i] > TAR_LIMIT)
+	// 	{
+	// 		LegsVel[i] = TAR_LIMIT;
+	// 	}
+	// 	else if(LegsVel[i] < -TAR_LIMIT)
+	// 	{
+	// 		LegsVel[i] = -TAR_LIMIT;
+	// 	}
+	// }
+
+	// if(fabsf(leg1Msg.pos - leg3Msg.pos) > DLimitPos)
+	// {
+	// 	SetDriverState(&hfdcan3, PTP_MODE, LEG1, DISABLE);
+	// 	safe_flag = false;
+	// }
+
+	// if(fabsf(leg2Msg.pos - leg4Msg.pos) > DLimitPos)
+	// {
+	// 	SetDriverState(&hfdcan3, PTP_MODE, LEG2, DISABLE);
+	// 	safe_flag = false;
+	// }
+
+	if(safe_flag)
+	{
+		SetLimits(&hfdcan1, PTP_MODE, LEGS[0],
+        -1, -1, 68.0f);
+		SetLimits(&hfdcan1, PTP_MODE, LEGS[1],
+        -1, -1, 68.0f);
+		SetLimits(&hfdcan1, PTP_MODE, LEGS[2],
+        -1, -1, 68.0f);
+		SetLimits(&hfdcan1, PTP_MODE, LEGS[3],
+        -1, -1, 68.0f);
+		for (int i = 0; i < 4; i++) 
+		{
+			legTar[i]->mode = 1;
+    		DriverControl(&hfdcan1, LEGS[i], legTar[i], legMsg[i]);
+		}
+		
+		// VelCtrl(&hfdcan1, PTP_MODE, LEGS[0], LegsVel[0], -1, -1);
+		// VelCtrl(&hfdcan1, PTP_MODE, LEGS[1], LegsVel[1], leg2Tar.pos_kp , leg2Tar.pos_kd);
+		// VelCtrl(&hfdcan1, PTP_MODE, LEGS[2], LegsVel[2], leg3Tar.pos_kp , leg3Tar.pos_kd);
+		// VelCtrl(&hfdcan1, PTP_MODE, LEGS[3], LegsVel[3], leg4Tar.pos_kp , leg4Tar.pos_kd);
 	}
 }
 /*注意限幅*/

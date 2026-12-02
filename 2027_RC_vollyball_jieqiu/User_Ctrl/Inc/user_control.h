@@ -33,13 +33,16 @@ extern "C" {
 
 
 /* 宏:mode */
-#define LEGPOSE     	(7)
+
 #define WHEEL     	(1)
 #define ARM     	(2)
 #define OSLIDE    	(3)//指only
 #define OPLATE    	(4)
 #define SERVE    	(5)
 #define LEGPVT    	(6)
+#define LEGPOSE   	(7)
+#define LEGVEL    	(8)
+
 // 电机期望
 /* 结构体：单个电机目标参数；mode/目标值由控制逻辑写入，控制函数读取。 */
 typedef struct

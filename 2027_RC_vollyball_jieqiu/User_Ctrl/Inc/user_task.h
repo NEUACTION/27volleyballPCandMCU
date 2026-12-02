@@ -36,6 +36,7 @@ void getHitPosPVT(void);
 void Leg_PosCtrl(void);
 /* 函数声明：按四个给定位置执行腿部 PVT 控制；实现保留，目标目录内未检索到调用。 */
 void LegPVTCtrl(void);
+void LegVelCtrl(void);
 void hsvctrl(void);
 void SetBeep(uint32_t time);
 

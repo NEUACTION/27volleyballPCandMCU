@@ -27,6 +27,7 @@ enum upper_task
     arm,
 	leg_pos,
 	leg_pvt,
+    leg_vel,
     serve,
     get_kfs,
     save_kfs,

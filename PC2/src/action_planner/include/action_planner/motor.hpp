@@ -68,7 +68,7 @@ public:
     void SetCtrlMode(int tarctrlmode);//设置期望控制模式
     void SetActPara(float actvel, float actpos, float acttor);//设置电机实际状态数据
     void SetTarClean(bool clean);
-    
+    float ChangeVel(float vel, float pos, float kw, float kc, float pos2);
     //获取PVT参数
     float GetTarVel();//获取期望速度
     float GetTarPos();//获取期望位置

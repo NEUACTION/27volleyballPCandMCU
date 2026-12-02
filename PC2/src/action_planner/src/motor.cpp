@@ -310,3 +310,9 @@ void BASE_MOTOR::Solve5thCoeffs(double d_theta, double v1, double a1,
     c4 = y / pow(duration, 4.0);
     c5 = z / pow(duration, 5.0);
 }
+
+float BASE_MOTOR::ChangeVel(float vel, float pos , float kw, float kc, float pos2)
+{
+    float velchanged = vel + kw * (pos - GetActPos()) + kc * (pos2 - GetActPos());
+    return velchanged;
+}

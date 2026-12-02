@@ -90,13 +90,14 @@ private:
     static constexpr double OFFSET_RADIUS = 20.0;
     static constexpr double HEIGHT_OFFSET = 59.46128;
     static constexpr double TOTAL_H       = 277.13;
-    static constexpr double V_CONST       = 1700.0;
+    static constexpr double V_CONST       = 500.0;
 
     PlanProfile profile_;   // 规划参数（唯一一份）
 
     /* 内部工具 */
     static double ClampHeight(double h);
-    double MapProfileTime(double t) const;
+    float ReturnMotorPosByT(double t);
+    float ReturnMotorVelByT(double t);
     static void   FindConstHeights(double &h_start, double &h_end);
 
     /* T / FIVE1 内部高度与速度计算 */

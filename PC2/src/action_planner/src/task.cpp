@@ -64,6 +64,39 @@ void UpperTask()
         }
         
         case leg_pvt:
+        case leg_vel:
+        {
+            float pos = leg.T2GetMotorRevsByT(t1);
+            float vel = leg.T2GetMotorVelByT(t1);
+            // leg.LegOne.SetTarPara(0, pos, 0);
+            // leg.LegTwo.SetTarPara(0, pos, 0);
+            // leg.LegThree.SetTarPara(0, pos, 0);
+            // leg.LegFour.SetTarPara(0, pos, 0);
+            leg.LegOne.SetTarPara(leg.LegOne.ChangeVel(vel, pos,0.1,0.6, 
+                leg.LegTwo.GetActPos()),0, 0);
+            leg.LegTwo.SetTarPara(leg.LegTwo.ChangeVel(vel, pos,0.1,0.6, 
+                leg.LegOne.GetActPos()),0, 0);
+            leg.LegThree.SetTarPara(leg.LegThree.ChangeVel(vel, pos,0.1,0.6, 
+                leg.LegFour.GetActPos()),0, 0);
+            leg.LegFour.SetTarPara(leg.LegFour.ChangeVel(vel, pos,0.1,0.6, 
+                leg.LegThree.GetActPos()),0, 0);
+
+            leg.LegOne.SetTarVelKpKi(2.3, 2.3);
+            leg.LegTwo.SetTarVelKpKi(2.3, 2.3);
+            leg.LegThree.SetTarVelKpKi(2.3, 2.3);
+            leg.LegFour.SetTarVelKpKi(2.3, 2.3);
+
+            // leg.LegOne.SetTarPosKpKd(4, 0.005);
+            // leg.LegTwo.SetTarPosKpKd(4, 0.005);
+            // leg.LegThree.SetTarPosKpKd(4, 0.005);
+            // leg.LegFour.SetTarPosKpKd(4, 0.005);
+            plannerNode->logger()->info("now{}",leg.GetHByTheta((double)leg.LegOne.GetActPos()*3/3.1415));
+            if(leg.GetHByTheta((double)leg.LegOne.GetActPos()) >= 147.05 && legok == 0)
+            {
+                plannerNode->logger()->info("t{} {}", t1, t);
+            }
+            break;
+        }
         case leg_pos:
         {
             

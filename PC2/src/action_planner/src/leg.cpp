@@ -57,20 +57,83 @@ double LEG::ClampHeight(double h)
     return h;
 }
 
-/* 到达最高点后停留 0.1 秒，再按原轨迹反向回到起点。 */
-double LEG::MapProfileTime(double t) const
+/* 峰值之后以独立梯形轨迹回到起始位置。位置单位为圈，最大速度为 1000 圈/s。 */
+float LEG::ReturnMotorPosByT(double t)
 {
-    if (t <= 0.0) return 0.0;
+    constexpr double max_velocity = 1000.0;
+    constexpr double acceleration = 1000.0;
+    const double start_pos = GetRevsByH(TOTAL_H);
+    const double end_pos = GetRevsByH(0.0);
+    const double distance = start_pos - end_pos;
+    if (distance <= 0.0) return static_cast<float>(end_pos);
 
-    const double peak_time = profile_.t_total;
-    const double hold_time = 0.1;
-    if (peak_time <= 0.0) return 0.0;
+    const double ramp_time_limit = max_velocity / acceleration;
+    const double ramp_distance_limit = 0.5 * acceleration * ramp_time_limit * ramp_time_limit;
+    double ramp_time;
+    double cruise_time;
+    double peak_velocity;
+    if (distance <= 2.0 * ramp_distance_limit)
+    {
+        ramp_time = sqrt(distance / acceleration);
+        cruise_time = 0.0;
+        peak_velocity = acceleration * ramp_time;
+    }
+    else
+    {
+        ramp_time = ramp_time_limit;
+        peak_velocity = max_velocity;
+        cruise_time = (distance - 2.0 * ramp_distance_limit) / peak_velocity;
+    }
+    const double ramp_distance = 0.5 * acceleration * ramp_time * ramp_time;
 
-    if (t <= peak_time) return t;
-    if (t <= peak_time + hold_time) return peak_time;
-    if (t <= 2.0 * peak_time + hold_time)
-        return 2.0 * peak_time + hold_time - t;
-    return 0.0;
+    if (t <= 0.0) return static_cast<float>(start_pos);
+    if (t < ramp_time)
+        return static_cast<float>(start_pos - 0.5 * acceleration * t * t);
+    t -= ramp_time;
+    if (t < cruise_time)
+        return static_cast<float>(start_pos - ramp_distance - peak_velocity * t);
+    t -= cruise_time;
+    if (t < ramp_time)
+    {
+        const double decel_distance = peak_velocity * t - 0.5 * acceleration * t * t;
+        return static_cast<float>(start_pos - ramp_distance - peak_velocity * cruise_time - decel_distance);
+    }
+    return static_cast<float>(end_pos);
+}
+
+float LEG::ReturnMotorVelByT(double t)
+{
+    constexpr double max_velocity = 1000.0;
+    constexpr double acceleration = 1000.0;
+    const double start_pos = GetRevsByH(TOTAL_H);
+    const double end_pos = GetRevsByH(0.0);
+    const double distance = start_pos - end_pos;
+    if (distance <= 0.0 || t < 0.0) return 0.0f;
+
+    const double ramp_time_limit = max_velocity / acceleration;
+    const double ramp_distance_limit = 0.5 * acceleration * ramp_time_limit * ramp_time_limit;
+    double ramp_time;
+    double cruise_time;
+    double peak_velocity;
+    if (distance <= 2.0 * ramp_distance_limit)
+    {
+        ramp_time = sqrt(distance / acceleration);
+        cruise_time = 0.0;
+        peak_velocity = acceleration * ramp_time;
+    }
+    else
+    {
+        ramp_time = ramp_time_limit;
+        peak_velocity = max_velocity;
+        cruise_time = (distance - 2.0 * ramp_distance_limit) / peak_velocity;
+    }
+
+    if (t < ramp_time) return static_cast<float>(-acceleration * t);
+    t -= ramp_time;
+    if (t < cruise_time) return static_cast<float>(-peak_velocity);
+    t -= cruise_time;
+    if (t < ramp_time) return static_cast<float>(-(peak_velocity - acceleration * t));
+    return 0.0f;
 }
 
 /* 函数：扫描雅可比并求匀速段起止高度；初始化轨迹时调用。 */
@@ -273,7 +336,6 @@ void LEG::FIVE2InitThetaProfile()
 /* 函数：T 模式计算指定时刻平台高度。 */
 double LEG::TGetProfileHeightByT(double t)
 {
-    t = MapProfileTime(t);
     if (t <= 0.0) return 0.0;
 
     if (t <= profile_.t_acc)
@@ -295,7 +357,6 @@ double LEG::TGetProfileHeightByT(double t)
 /* 函数：FIVE1 模式计算指定时刻平台高度。 */
 double LEG::FIVE1GetProfileHeightByT(double t)
 {
-    t = MapProfileTime(t);
     if (t <= 0.0) return 0.0;
 
     if (t <= profile_.t_acc)
@@ -321,7 +382,6 @@ double LEG::FIVE1GetProfileHeightByT(double t)
 /* 函数：T 模式计算指定时刻平台速度。 */
 double LEG::TGetPlateVelocityByT(double t)
 {
-    t = MapProfileTime(t);
     if ((t < 0.0) || (t > profile_.t_acc + profile_.t_const + profile_.t_dec))
         return 0.0;
 
@@ -338,7 +398,6 @@ double LEG::TGetPlateVelocityByT(double t)
 /* 函数：FIVE1 模式计算指定时刻平台速度。 */
 double LEG::FIVE1GetPlateVelocityByT(double t)
 {
-    t = MapProfileTime(t);
     if ((t < 0.0) || (t > profile_.t_acc + profile_.t_const + profile_.t_dec))
         return 0.0;
 
@@ -360,6 +419,9 @@ double LEG::FIVE1GetPlateVelocityByT(double t)
 /* 函数：T 模式返回指定时刻电机目标圈数（float）。 */
 float LEG::TGetMotorRevsByT(double t)
 {
+    const double total_time = profile_.t_acc + profile_.t_const + profile_.t_dec;
+    if (t > total_time)
+        return ReturnMotorPosByT(t - total_time);
     double h = ClampHeight(TGetProfileHeightByT(t));
     return static_cast<float>(GetRevsByH(h));
 }
@@ -367,8 +429,9 @@ float LEG::TGetMotorRevsByT(double t)
 /* 圈数：加速段电机二次，匀速段高度线性，减速段电机二次 */
 float LEG::T2GetMotorRevsByT(double t)
 {
-    t = MapProfileTime(t);
     if (t <= 0.0) return static_cast<float>(profile_.acc_c0 / PI_3);
+    if (t > profile_.t_total)
+        return ReturnMotorPosByT(t - profile_.t_total);
 
     if (t <= profile_.t_acc)
     {
@@ -394,6 +457,9 @@ float LEG::T2GetMotorRevsByT(double t)
 /* 函数：FIVE1 模式返回指定时刻电机目标圈数（float）。 */
 float LEG::FIVE1GetMotorRevsByT(double t)
 {
+    const double total_time = profile_.t_acc + profile_.t_const + profile_.t_dec;
+    if (t > total_time)
+        return ReturnMotorPosByT(t - total_time);
     double h = ClampHeight(FIVE1GetProfileHeightByT(t));
     return static_cast<float>(GetRevsByH(h));
 }
@@ -401,7 +467,9 @@ float LEG::FIVE1GetMotorRevsByT(double t)
 /* 函数：FIVE2 模式返回指定时刻电机目标圈数（float）。 */
 float LEG::FIVE2GetMotorRevsByT(double t)
 {
-    t = MapProfileTime(t);
+    const double total_time = profile_.t_acc + profile_.t_const + profile_.t_dec;
+    if (t > total_time)
+        return ReturnMotorPosByT(t - total_time);
     double theta_rad;
     if (t <= profile_.t_acc)
     {
@@ -440,6 +508,9 @@ float LEG::FIVE2GetMotorRevsByT(double t)
 /* 函数：T 模式返回指定时刻电机目标速度（float）。 */
 float LEG::TGetMotorVelByT(double t)
 {
+    const double total_time = profile_.t_acc + profile_.t_const + profile_.t_dec;
+    if (t > total_time)
+        return ReturnMotorVelByT(t - total_time);
     double plate_velocity = TGetPlateVelocityByT(t);
     if (plate_velocity <= 0.0) return 0.0f;
 
@@ -452,8 +523,9 @@ float LEG::TGetMotorVelByT(double t)
 /* 速度：加速段直线（匀加速），匀速段随 J 波动，减速段直线（匀减速） */
 float LEG::T2GetMotorVelByT(double t)
 {
-    t = MapProfileTime(t);
-    if ((t <= 0.0) || (t > profile_.t_total)) return 0.0f;
+    if (t > profile_.t_total)
+        return ReturnMotorVelByT(t - profile_.t_total);
+    if (t <= 0.0) return 0.0f;
 
     if (t <= profile_.t_acc)
     {
@@ -476,6 +548,9 @@ float LEG::T2GetMotorVelByT(double t)
 /* 函数：FIVE1 模式返回指定时刻电机目标速度（float）。 */
 float LEG::FIVE1GetMotorVelByT(double t)
 {
+    const double total_time = profile_.t_acc + profile_.t_const + profile_.t_dec;
+    if (t > total_time)
+        return ReturnMotorVelByT(t - total_time);
     double plate_velocity = FIVE1GetPlateVelocityByT(t);
     if (plate_velocity <= 0.0) return 0.0f;
 
@@ -489,7 +564,9 @@ float LEG::FIVE1GetMotorVelByT(double t)
 /* 函数：FIVE2 模式返回指定时刻电机目标速度（float）。 */
 float LEG::FIVE2GetMotorVelByT(double t)
 {
-    t = MapProfileTime(t);
+    const double total_time = profile_.t_acc + profile_.t_const + profile_.t_dec;
+    if (t > total_time)
+        return ReturnMotorVelByT(t - total_time);
     if ((t <= 0.0) || (t > profile_.t_total)) return 0.0f;
 
     if (t <= profile_.t_acc)

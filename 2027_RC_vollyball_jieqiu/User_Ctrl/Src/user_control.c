@@ -411,7 +411,8 @@ bool reset_control(void)
         //所有分支都使用静态 reset_stage；切换机器人模式后，某些分支的阶段不会重置。
         //反馈标志可能保留之前的成功状态，开始复位时未主动清零，存在旧状态误判风险
         case LEGPVT://都是腿，顺延用
-       case LEGPOSE:
+        case LEGVEL:
+        case LEGPOSE:
         {
             static uint8_t reset_stage = 0U;
             static uint32_t reset_poll_count = 0U;
@@ -647,15 +648,15 @@ void changeMode()
     if (firstok == 0)
     {
          switch (gRobot.mode)
-         {
-        case LEGPVT:
         {
-            
+            case LEGVEL:
+            {
+                   
 				
-            SetDriverMode(&hfdcan1, PTP_MODE , LEG1 , PVT_MODE ,0);
-            SetDriverMode(&hfdcan1, PTP_MODE , LEG2 , PVT_MODE ,0);
-            SetDriverMode(&hfdcan1, PTP_MODE , LEG3 , PVT_MODE ,0);
-            SetDriverMode(&hfdcan1, PTP_MODE , LEG4 , PVT_MODE ,0);
+            SetDriverMode(&hfdcan1, PTP_MODE , LEG1 , VEL_MODE ,0);
+            SetDriverMode(&hfdcan1, PTP_MODE , LEG2 , VEL_MODE ,0);
+            SetDriverMode(&hfdcan1, PTP_MODE , LEG3 , VEL_MODE ,0);
+            SetDriverMode(&hfdcan1, PTP_MODE , LEG4 , VEL_MODE ,0);
 
             
             SetDriverState(&hfdcan1, PTP_MODE, LEG1, ENABLE);
@@ -679,151 +680,29 @@ void changeMode()
                 firstok = 1;
             }
             break;
-
-        }
-        case LEGPOSE:
-        {
-            
-			
-            SetDriverMode(&hfdcan1, PTP_MODE , LEG1 , POS_MODE ,0);
-            SetDriverMode(&hfdcan1, PTP_MODE , LEG2 , POS_MODE ,0);
-            SetDriverMode(&hfdcan1, PTP_MODE , LEG3 , POS_MODE ,0);
-            SetDriverMode(&hfdcan1, PTP_MODE , LEG4 , POS_MODE ,0);
-
-            
-            SetDriverState(&hfdcan1, PTP_MODE, LEG1, ENABLE);
-            SetDriverState(&hfdcan1, PTP_MODE, LEG2, ENABLE);
-            SetDriverState(&hfdcan1, PTP_MODE, LEG3, ENABLE);
-            SetDriverState(&hfdcan1, PTP_MODE, LEG4, ENABLE);
-				
-			
-			static bool waiting_flag = 0;
-			static uint32_t waiting_cnt = 0;
-			if(!waiting_flag)//不确定必要性
-			{
-				waiting_cnt++;
-				if(waiting_cnt > 100)
-				{
-					waiting_flag = 1;
-				}
-			}
-            else
-            {
-                firstok = 1;
             }
-            break;
-        }
-        case WHEEL:
-        {
-            
-			
-            hsvctrl();
-            ChassisControl();
-				
-			
-            /*如果到位了*/
-            // if ()
-            // {
-                    // firstok = 1;
-            // }
-            break;
-        }
-        case ARM:
-        {
-            DriverControl(&hfdcan3, ARM1, &arm1Tar, &arm1Msg);
-            DriverControl(&hfdcan3, ARM2, &arm2Tar, &arm2Msg);
-            // PosCtrl(&hfdcan3, PTP_MODE, ARM1, arm1Tar.pos,
-                        // 1.2f, -1);
-            // PosCtrl(&hfdcan3, PTP_MODE, ARM2, arm2Tar.pos,
-                        // 1.2f, -1);
-            DEBUG("TARPOS%f %f %f %f %d %d\r\n", arm1Tar.pos, arm2Tar.pos, arm1Msg.pos, arm2Msg.pos, arm1Msg.reset_pos_ok_flag, arm2Msg.reset_pos_ok_flag);
-            static uint32_t waiting_cnt = 0;
-            if (fabs(arm1Msg.pos - arm1Tar.pos) <=
-                0.02f)
+            case LEGPVT:
             {
-                waiting_cnt++;
-                if (waiting_cnt >= 2000)
-                {
-                    waiting_cnt = 2001;
-                    SetBeep(100);
-                    firstok = 1;
-                }
-            }
-            break;
-        }
-        case OSLIDE:
-        {
-            firstok = 1;
-            break;
-        }
-        case OPLATE:
-        {
+                
+                    
+                SetDriverMode(&hfdcan1, PTP_MODE , LEG1 , PVT_MODE ,0);
+                SetDriverMode(&hfdcan1, PTP_MODE , LEG2 , PVT_MODE ,0);
+                SetDriverMode(&hfdcan1, PTP_MODE , LEG3 , PVT_MODE ,0);
+                SetDriverMode(&hfdcan1, PTP_MODE , LEG4 , PVT_MODE ,0);
 
-            static bool waiting_flag = 0;
-			static uint32_t waiting_cnt = 0;
-			if(!waiting_flag)
-			{
-				waiting_cnt++;
-				if(waiting_cnt > 1000)
-				{
-					waiting_flag = 1;
-
-				}
-			}
-            else
-            {
-                firstok = 1;
-                plateTar.mode = 1;
-            }
-            break;
-        }
-        case SERVE:
-        {
-            PosCtrl(&hfdcan3, PTP_MODE, ARM1, arm1Tar.pos,
-                        1.2f, -1);
-            PosCtrl(&hfdcan3, PTP_MODE, ARM2, arm2Tar.pos,
-                        1.2f, -1);
-        
-            static uint32_t waiting_cnt = 0;
-            if (fabs(arm1Msg.pos - arm1Tar.pos) <=
-                0.02f  && fabs(arm2Msg.pos - arm2Tar.pos) <= 0.02f && waiting_cnt != 2001)
-            {
-                waiting_cnt++;
-                if (waiting_cnt >= 2000)
-                {
-                    waiting_cnt = 2001;
-                    SetBeep(100);
-                }
-            }
-            static uint32_t startCount = 0;
-            static uint32_t startok = 0;
-            if (startok == 0)
-            {
-
-                // DEBUG("x %d \r\n",ps_num[3]);
-                if (ps_num[3] == 0)
-                {
-                    startCount++;
-                }
-                else
-                {
-                    startCount = 0;
-                }
-                if (startCount >= 1000)
-                {
-                    startCount = 1001;
-                    SetBeep(400);
-                    startok = 1;
-                }
-            }
-            if (waiting_cnt == 2001  && startok == 1)
-            {
+                
+                SetDriverState(&hfdcan1, PTP_MODE, LEG1, ENABLE);
+                SetDriverState(&hfdcan1, PTP_MODE, LEG2, ENABLE);
+                SetDriverState(&hfdcan1, PTP_MODE, LEG3, ENABLE);
+                SetDriverState(&hfdcan1, PTP_MODE, LEG4, ENABLE);
+                    
+                
                 static bool waiting_flag = 0;
                 static uint32_t waiting_cnt = 0;
                 if(!waiting_flag)//不确定必要性
                 {
                     waiting_cnt++;
-                    if(waiting_cnt > 1000)
+                    if(waiting_cnt > 100)
                     {
                         waiting_flag = 1;
                     }
@@ -832,11 +711,165 @@ void changeMode()
                 {
                     firstok = 1;
                 }
+                break;
+
             }
+            case LEGPOSE:
+            {
+                
+                
+                SetDriverMode(&hfdcan1, PTP_MODE , LEG1 , POS_MODE ,0);
+                SetDriverMode(&hfdcan1, PTP_MODE , LEG2 , POS_MODE ,0);
+                SetDriverMode(&hfdcan1, PTP_MODE , LEG3 , POS_MODE ,0);
+                SetDriverMode(&hfdcan1, PTP_MODE , LEG4 , POS_MODE ,0);
+
+                
+                SetDriverState(&hfdcan1, PTP_MODE, LEG1, ENABLE);
+                SetDriverState(&hfdcan1, PTP_MODE, LEG2, ENABLE);
+                SetDriverState(&hfdcan1, PTP_MODE, LEG3, ENABLE);
+                SetDriverState(&hfdcan1, PTP_MODE, LEG4, ENABLE);
+                    
+                
+                static bool waiting_flag = 0;
+                static uint32_t waiting_cnt = 0;
+                if(!waiting_flag)//不确定必要性
+                {
+                    waiting_cnt++;
+                    if(waiting_cnt > 100)
+                    {
+                        waiting_flag = 1;
+                    }
+                }
+                else
+                {
+                    firstok = 1;
+                }
+                break;
+            }
+            case WHEEL:
+            {
+                
+                
+                hsvctrl();
+                ChassisControl();
+                    
+                
+                /*如果到位了*/
+                // if ()
+                // {
+                        // firstok = 1;
+                // }
+                break;
+            }
+            case ARM:
+            {
+                DriverControl(&hfdcan3, ARM1, &arm1Tar, &arm1Msg);
+                DriverControl(&hfdcan3, ARM2, &arm2Tar, &arm2Msg);
+                // PosCtrl(&hfdcan3, PTP_MODE, ARM1, arm1Tar.pos,
+                            // 1.2f, -1);
+                // PosCtrl(&hfdcan3, PTP_MODE, ARM2, arm2Tar.pos,
+                            // 1.2f, -1);
+                DEBUG("TARPOS%f %f %f %f %d %d\r\n", arm1Tar.pos, arm2Tar.pos, arm1Msg.pos, arm2Msg.pos, arm1Msg.reset_pos_ok_flag, arm2Msg.reset_pos_ok_flag);
+                static uint32_t waiting_cnt = 0;
+                if (fabs(arm1Msg.pos - arm1Tar.pos) <=
+                    0.02f)
+                {
+                    waiting_cnt++;
+                    if (waiting_cnt >= 2000)
+                    {
+                        waiting_cnt = 2001;
+                        SetBeep(100);
+                        firstok = 1;
+                    }
+                }
+                break;
+            }
+            case OSLIDE:
+            {
+                firstok = 1;
+                break;
+            }
+            case OPLATE:
+            {
+
+                static bool waiting_flag = 0;
+                static uint32_t waiting_cnt = 0;
+                if(!waiting_flag)
+                {
+                    waiting_cnt++;
+                    if(waiting_cnt > 1000)
+                    {
+                        waiting_flag = 1;
+
+                    }
+                }
+                else
+                {
+                    firstok = 1;
+                    plateTar.mode = 1;
+                }
+                break;
+            }
+            case SERVE:
+            {
+                PosCtrl(&hfdcan3, PTP_MODE, ARM1, arm1Tar.pos,
+                            1.2f, -1);
+                PosCtrl(&hfdcan3, PTP_MODE, ARM2, arm2Tar.pos,
+                            1.2f, -1);
             
-            break;
+                static uint32_t waiting_cnt = 0;
+                if (fabs(arm1Msg.pos - arm1Tar.pos) <=
+                    0.02f  && fabs(arm2Msg.pos - arm2Tar.pos) <= 0.02f && waiting_cnt != 2001)
+                {
+                    waiting_cnt++;
+                    if (waiting_cnt >= 2000)
+                    {
+                        waiting_cnt = 2001;
+                        SetBeep(100);
+                    }
+                }
+                static uint32_t startCount = 0;
+                static uint32_t startok = 0;
+                if (startok == 0)
+                {
+
+                    // DEBUG("x %d \r\n",ps_num[3]);
+                    if (ps_num[3] == 0)
+                    {
+                        startCount++;
+                    }
+                    else
+                    {
+                        startCount = 0;
+                    }
+                    if (startCount >= 1000)
+                    {
+                        startCount = 1001;
+                        SetBeep(400);
+                        startok = 1;
+                    }
+                }
+                if (waiting_cnt == 2001  && startok == 1)
+                {
+                    static bool waiting_flag = 0;
+                    static uint32_t waiting_cnt = 0;
+                    if(!waiting_flag)//不确定必要性
+                    {
+                        waiting_cnt++;
+                        if(waiting_cnt > 1000)
+                        {
+                            waiting_flag = 1;
+                        }
+                    }
+                    else
+                    {
+                        firstok = 1;
+                    }
+                }
+                
+                break;
+            }
         }
-    }
     }
 
 }
@@ -878,12 +911,34 @@ void MotorControl(void)
         {
             LegPVTCtrl();
         }
+
         case LEGPOSE:
         {
             Leg_PosCtrl();
             // static uint32_t leg_debug_count = 0U;
             
                 DEBUG("LEG_POS,1:pos=%.3f,tar=%.3f,vel=%.3f,cur=%.3f,err=%u;"
+                      "2:pos=%.3f,tar=%.3f,vel=%.3f,cur=%.3f,err=%u;"
+                      "3:pos=%.3f,tar=%.3f,vel=%.3f,cur=%.3f,err=%u;"
+                      "4:pos=%.3f,tar=%.3f,vel=%.3f,cur=%.3f,err=%u\r\n",
+                      (double)leg1Msg.pos, (double)leg1Tar.pos, (double)leg1Msg.vel,
+                      (double)leg1Msg.currQ, (unsigned int)leg1Msg.error,
+                      (double)leg2Msg.pos, (double)leg2Tar.pos, (double)leg2Msg.vel,
+                      (double)leg2Msg.currQ, (unsigned int)leg2Msg.error,
+                      (double)leg3Msg.pos, (double)leg3Tar.pos, (double)leg3Msg.vel,
+                      (double)leg3Msg.currQ, (unsigned int)leg3Msg.error,
+                      (double)leg4Msg.pos, (double)leg4Tar.pos, (double)leg4Msg.vel,
+                      (double)leg4Msg.currQ, (unsigned int)leg4Msg.error);
+            
+            break;
+
+        }
+        case LEGVEL:
+        {
+            Leg_VelCtrl();
+            // static uint32_t leg_debug_count = 0U;
+            
+                DEBUG("LEG_VEL,1:pos=%.3f,tar=%.3f,vel=%.3f,cur=%.3f,err=%u;"
                       "2:pos=%.3f,tar=%.3f,vel=%.3f,cur=%.3f,err=%u;"
                       "3:pos=%.3f,tar=%.3f,vel=%.3f,cur=%.3f,err=%u;"
                       "4:pos=%.3f,tar=%.3f,vel=%.3f,cur=%.3f,err=%u\r\n",
