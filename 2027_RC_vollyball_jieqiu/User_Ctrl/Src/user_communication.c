@@ -584,7 +584,6 @@ void GetPCMsg(const uint8_t *data, uint16_t len)
 	}
 	
 	gRobot.periodCntPC = RX_Data.dataint32[0];//PC运行时间
-
 	leg1Tar.pos = RX_Data.dataf[1];
 	leg1Tar.vel = RX_Data.dataf[2];
 	leg1Tar.tor = RX_Data.dataf[3];
@@ -645,37 +644,36 @@ void GetPCMsg(const uint8_t *data, uint16_t len)
 	wheel4Tar.pos = RX_Data.dataf[50];
 	wheel4Tar.vel = RX_Data.dataf[51];
 
-	// leg1Tar.pos = RX_Data.dataf[52];
-	// leg1Tar.vel = RX_Data.dataf[53];
-	leg1Tar.mit_kd = RX_Data.dataf[54];
-	leg1Tar.mit_kp = RX_Data.dataf[55];
-	leg1Tar.tor = RX_Data.dataf[56];
-
-	// leg2Tar.pos = RX_Data.dataf[57];
-	// leg2Tar.vel = RX_Data.dataf[58];
-	leg2Tar.mit_kd = RX_Data.dataf[59];
-	leg2Tar.mit_kp = RX_Data.dataf[60];
-	leg2Tar.tor = RX_Data.dataf[61];
-
-	// leg3Tar.pos = RX_Data.dataf[62];
-	// leg3Tar.vel = RX_Data.dataf[63];
-	leg3Tar.mit_kd = RX_Data.dataf[64];
-	leg3Tar.mit_kp = RX_Data.dataf[65];
-	leg3Tar.tor = RX_Data.dataf[66];
-
-	// leg4Tar.pos = RX_Data.dataf[67];
-	// leg4Tar.vel = RX_Data.dataf[68];
-	leg4Tar.mit_kd = RX_Data.dataf[69];
-	leg4Tar.mit_kp = RX_Data.dataf[70];
-	leg4Tar.tor = RX_Data.dataf[71];
-
-	
-
-
-//原本是71
-
 	gRobot.mode = RX_Data.dataint[72];
 	gRobot.start = RX_Data.dataint[73];
+
+	// mode == 6 时，用后面这组值覆盖前面的腿数据
+	if (gRobot.mode == 6) 
+	{
+		leg1Tar.pos = RX_Data.dataf[52];
+		leg1Tar.vel = RX_Data.dataf[53];
+		leg1Tar.mit_kd = RX_Data.dataf[54];
+		leg1Tar.mit_kp = RX_Data.dataf[55];
+		leg1Tar.tor = RX_Data.dataf[56];
+
+		leg2Tar.pos = RX_Data.dataf[57];
+		leg2Tar.vel = RX_Data.dataf[58];
+		leg2Tar.mit_kd = RX_Data.dataf[59];
+		leg2Tar.mit_kp = RX_Data.dataf[60];
+		leg2Tar.tor = RX_Data.dataf[61];
+
+		leg3Tar.pos = RX_Data.dataf[62];
+		leg3Tar.vel = RX_Data.dataf[63];
+		leg3Tar.mit_kd = RX_Data.dataf[64];
+		leg3Tar.mit_kp = RX_Data.dataf[65];
+		leg3Tar.tor = RX_Data.dataf[66];
+
+		leg4Tar.pos = RX_Data.dataf[67];
+		leg4Tar.vel = RX_Data.dataf[68];
+		leg4Tar.mit_kd = RX_Data.dataf[69];
+		leg4Tar.mit_kp = RX_Data.dataf[70];
+		leg4Tar.tor = RX_Data.dataf[71];
+	}
 
 	memset(pcdata, 0, sizeof(pcdata));
 }

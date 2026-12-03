@@ -440,6 +440,7 @@ void actionPlannerNode::LoadToCtrlData()
     // ===== 腿 =====
     plannerGoalToCtrl.tarleg1.motor_vel = leg.LegOne.GetTarVel();
     plannerGoalToCtrl.tarleg1.motor_pos = leg.LegOne.GetTarPos();
+    plannerGoalToCtrl.tarleg1.motor_cur = leg.LegOne.GetTarTor();
     plannerGoalToCtrl.tarleg1.motor_pos_kp = leg.LegOne.GetTarPos_Kp();
     plannerGoalToCtrl.tarleg1.motor_pos_kd = leg.LegOne.GetTarPos_Kd();
     plannerGoalToCtrl.tarleg1.motor_vel_kp = leg.LegOne.GetTarVel_Kp();
@@ -447,6 +448,7 @@ void actionPlannerNode::LoadToCtrlData()
 
     plannerGoalToCtrl.tarleg2.motor_vel = leg.LegTwo.GetTarVel();
     plannerGoalToCtrl.tarleg2.motor_pos = leg.LegTwo.GetTarPos();
+    plannerGoalToCtrl.tarleg2.motor_cur = leg.LegTwo.GetTarTor();
     plannerGoalToCtrl.tarleg2.motor_pos_kp = leg.LegTwo.GetTarPos_Kp();
     plannerGoalToCtrl.tarleg2.motor_pos_kd = leg.LegTwo.GetTarPos_Kd();
     plannerGoalToCtrl.tarleg2.motor_vel_kp = leg.LegTwo.GetTarVel_Kp();
@@ -454,6 +456,7 @@ void actionPlannerNode::LoadToCtrlData()
 
     plannerGoalToCtrl.tarleg3.motor_vel = leg.LegThree.GetTarVel();
     plannerGoalToCtrl.tarleg3.motor_pos = leg.LegThree.GetTarPos();
+    plannerGoalToCtrl.tarleg3.motor_cur = leg.LegThree.GetTarTor();
     plannerGoalToCtrl.tarleg3.motor_pos_kp = leg.LegThree.GetTarPos_Kp();
     plannerGoalToCtrl.tarleg3.motor_pos_kd = leg.LegThree.GetTarPos_Kd();
     plannerGoalToCtrl.tarleg3.motor_vel_kp = leg.LegThree.GetTarVel_Kp();
@@ -461,10 +464,13 @@ void actionPlannerNode::LoadToCtrlData()
 
     plannerGoalToCtrl.tarleg4.motor_vel = leg.LegFour.GetTarVel();
     plannerGoalToCtrl.tarleg4.motor_pos = leg.LegFour.GetTarPos();
+    plannerGoalToCtrl.tarleg4.motor_cur = leg.LegFour.GetTarTor();
     plannerGoalToCtrl.tarleg4.motor_pos_kp = leg.LegFour.GetTarPos_Kp();
     plannerGoalToCtrl.tarleg4.motor_pos_kd = leg.LegFour.GetTarPos_Kd();
     plannerGoalToCtrl.tarleg4.motor_vel_kp = leg.LegFour.GetTarVel_Kp();
     plannerGoalToCtrl.tarleg4.motor_vel_ki = leg.LegFour.GetTarVel_Ki();
+
+    this->logger()->info("tarcur1{} tarcur2{} tarcur3{} tarcur4{}", plannerGoalToCtrl.tarleg1.motor_cur, plannerGoalToCtrl.tarleg2.motor_cur, plannerGoalToCtrl.tarleg3.motor_cur, plannerGoalToCtrl.tarleg4.motor_cur);
 
     // ===== sword =====
     plannerGoalToCtrl.tarslide.motor_pos = sword.Slide.GetTarPos();
@@ -473,6 +479,8 @@ void actionPlannerNode::LoadToCtrlData()
     plannerGoalToCtrl.tarplate.motor_cur = sword.Plate.GetTarTor();
     plannerGoalToCtrl.tarplate.motor_vel_kp = sword.Plate.GetTarVel_Kp();
     plannerGoalToCtrl.tarplate.motor_vel_ki = sword.Plate.GetTarVel_Ki();
+
+
 
     plannerGoalToCtrl.tararm1.motor_pos     = sword.Arm1.GetTarPos();
     plannerGoalToCtrl.tararm1.motor_pos_kp  = sword.Arm1.GetTarPos_Kp();

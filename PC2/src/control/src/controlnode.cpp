@@ -289,6 +289,7 @@ void controlnode::LoadDataToMcu()
     // ===== 腿 =====
     dataToMcu.leg1.motor_vel = plannerGoalFromPlanner.tarleg1.motor_vel;
     dataToMcu.leg1.motor_pos = plannerGoalFromPlanner.tarleg1.motor_pos;
+    dataToMcu.leg1.motor_cur = plannerGoalFromPlanner.tarleg1.motor_cur;
     dataToMcu.leg1.motor_pos_kp = plannerGoalFromPlanner.tarleg1.motor_pos_kp;
     dataToMcu.leg1.motor_pos_kd = plannerGoalFromPlanner.tarleg1.motor_pos_kd;
     dataToMcu.leg1.motor_vel_kp = plannerGoalFromPlanner.tarleg1.motor_vel_kp;
@@ -296,6 +297,7 @@ void controlnode::LoadDataToMcu()
 
     dataToMcu.leg2.motor_vel = plannerGoalFromPlanner.tarleg2.motor_vel;
     dataToMcu.leg2.motor_pos = plannerGoalFromPlanner.tarleg2.motor_pos;
+    dataToMcu.leg2.motor_cur = plannerGoalFromPlanner.tarleg2.motor_cur;
     dataToMcu.leg2.motor_pos_kp = plannerGoalFromPlanner.tarleg2.motor_pos_kp;
     dataToMcu.leg2.motor_pos_kd = plannerGoalFromPlanner.tarleg2.motor_pos_kd;
     dataToMcu.leg2.motor_vel_kp = plannerGoalFromPlanner.tarleg2.motor_vel_kp;
@@ -303,6 +305,7 @@ void controlnode::LoadDataToMcu()
 
     dataToMcu.leg3.motor_vel = plannerGoalFromPlanner.tarleg3.motor_vel;
     dataToMcu.leg3.motor_pos = plannerGoalFromPlanner.tarleg3.motor_pos;
+    dataToMcu.leg3.motor_cur = plannerGoalFromPlanner.tarleg3.motor_cur;
     dataToMcu.leg3.motor_pos_kp = plannerGoalFromPlanner.tarleg3.motor_pos_kp;
     dataToMcu.leg3.motor_pos_kd = plannerGoalFromPlanner.tarleg3.motor_pos_kd;
     dataToMcu.leg3.motor_vel_kp = plannerGoalFromPlanner.tarleg3.motor_vel_kp;
@@ -310,11 +313,12 @@ void controlnode::LoadDataToMcu()
 
     dataToMcu.leg4.motor_vel = plannerGoalFromPlanner.tarleg4.motor_vel;
     dataToMcu.leg4.motor_pos = plannerGoalFromPlanner.tarleg4.motor_pos;
+    dataToMcu.leg4.motor_cur = plannerGoalFromPlanner.tarleg4.motor_cur;
     dataToMcu.leg4.motor_pos_kp = plannerGoalFromPlanner.tarleg4.motor_pos_kp;
     dataToMcu.leg4.motor_pos_kd = plannerGoalFromPlanner.tarleg4.motor_pos_kd;
     dataToMcu.leg4.motor_vel_kp = plannerGoalFromPlanner.tarleg4.motor_vel_kp;
     dataToMcu.leg4.motor_vel_ki = plannerGoalFromPlanner.tarleg4.motor_vel_ki;
-
+    logger_->info("tarcur1{} tarcur2{} tarcur3{} tarcur4{}", dataToMcu.leg1.motor_cur, dataToMcu.leg2.motor_cur, dataToMcu.leg3.motor_cur, dataToMcu.leg4.motor_cur);
     // ===== 机械臂 =====
 
     dataToMcu.slide.motor_pos = plannerGoalFromPlanner.tarslide.motor_pos;

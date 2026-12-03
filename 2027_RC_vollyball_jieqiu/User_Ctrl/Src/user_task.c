@@ -462,273 +462,273 @@ void hsvctrl()
 
 }
 
-/* 函数：以梯形速度曲线生成四腿位置目标；当前主任务未调用此旧实现。 */
-void gethit_pos()
-{
-	static int stage = 0;
-	static float tarvel = 1.0f;
-	static float vel = 0;//速度
-	static float dt = 0.005;//周期
-	static float POS = 0;//当前路程
-	static float s1 = 0.33;//加速段路程
-	static float s2 = 0.34;//匀速段路程
-	static float s3 = 0.33;//减速段
-	static float a1 = 0;//加速度
-	static float a2 = 0; //减速度
-	a1 = tarvel * tarvel / 2 / s1;
-	a2 = tarvel * tarvel / 2 / s3;
+// /* 函数：以梯形速度曲线生成四腿位置目标；当前主任务未调用此旧实现。 */
+// void gethit_pos()
+// {
+// 	static int stage = 0;
+// 	static float tarvel = 1.0f;
+// 	static float vel = 0;//速度
+// 	static float dt = 0.005;//周期
+// 	static float POS = 0;//当前路程
+// 	static float s1 = 0.33;//加速段路程
+// 	static float s2 = 0.34;//匀速段路程
+// 	static float s3 = 0.33;//减速段
+// 	static float a1 = 0;//加速度
+// 	static float a2 = 0; //减速度
+// 	a1 = tarvel * tarvel / 2 / s1;
+// 	a2 = tarvel * tarvel / 2 / s3;
 
-	switch(stage)
-	{
-		case 0:
-		{
-			vel += a1 * dt;
-			leg1Tar.pos_kp = 1.5f;
-			leg1Tar.pos_kd = 0.0005f;
-			leg2Tar.pos_kp = 1.5f;
-			leg2Tar.pos_kd = 0.0005f;
-			leg3Tar.pos_kp = 1.5f;
-			leg3Tar.pos_kd = 0.0005f;
-			leg4Tar.pos_kp = 1.5f;
-			leg4Tar.pos_kd = 0.0005f;
+// 	switch(stage)
+// 	{
+// 		case 0:
+// 		{
+// 			vel += a1 * dt;
+// 			leg1Tar.pos_kp = 1.5f;
+// 			leg1Tar.pos_kd = 0.0005f;
+// 			leg2Tar.pos_kp = 1.5f;
+// 			leg2Tar.pos_kd = 0.0005f;
+// 			leg3Tar.pos_kp = 1.5f;
+// 			leg3Tar.pos_kd = 0.0005f;
+// 			leg4Tar.pos_kp = 1.5f;
+// 			leg4Tar.pos_kd = 0.0005f;
 
-			POS += vel * dt;
+// 			POS += vel * dt;
 
-			leg1Tar.pos = -POS - 0.020f;
-			leg2Tar.pos = POS;
-			leg3Tar.pos = -POS;
-			leg4Tar.pos = POS;
-			if(POS >= s1)
-			{
-				vel = tarvel;
-				stage = 1;
-			}
-			break;
-		}
+// 			leg1Tar.pos = -POS - 0.020f;
+// 			leg2Tar.pos = POS;
+// 			leg3Tar.pos = -POS;
+// 			leg4Tar.pos = POS;
+// 			if(POS >= s1)
+// 			{
+// 				vel = tarvel;
+// 				stage = 1;
+// 			}
+// 			break;
+// 		}
 		
-		case 1:
-		{
-			vel = tarvel;
-			leg1Tar.pos_kp = 1.5f;
-			leg1Tar.pos_kd = 0.0005f;
-			leg2Tar.pos_kp = 1.5f;
-			leg2Tar.pos_kd = 0.0005f;
-			leg3Tar.pos_kp = 1.5f;
-			leg3Tar.pos_kd = 0.0005f;
-			leg4Tar.pos_kp = 1.5f;
-			leg4Tar.pos_kd = 0.0005f;
+// 		case 1:
+// 		{
+// 			vel = tarvel;
+// 			leg1Tar.pos_kp = 1.5f;
+// 			leg1Tar.pos_kd = 0.0005f;
+// 			leg2Tar.pos_kp = 1.5f;
+// 			leg2Tar.pos_kd = 0.0005f;
+// 			leg3Tar.pos_kp = 1.5f;
+// 			leg3Tar.pos_kd = 0.0005f;
+// 			leg4Tar.pos_kp = 1.5f;
+// 			leg4Tar.pos_kd = 0.0005f;
 
-			POS += vel * dt;
+// 			POS += vel * dt;
 
-			leg1Tar.pos = -POS - 0.025f;
-			leg2Tar.pos = POS;
-			leg3Tar.pos = -POS - 0.005f;
-			leg4Tar.pos = POS;
-			if(POS >= s1 + s2)
-			{
-				stage = 2;
-			}
-			break;
-		}
-		case 2:
-		{
-			leg1Tar.pos_kp = 1.5f;
-			leg1Tar.pos_kd = 0.0005f;
-			leg2Tar.pos_kp = 1.5f;
-			leg2Tar.pos_kd = 0.0005f;
-			leg3Tar.pos_kp = 1.5f;
-			leg3Tar.pos_kd = 0.0005f;
-			leg4Tar.pos_kp = 1.5f;
-			leg4Tar.pos_kd = 0.0005f;
+// 			leg1Tar.pos = -POS - 0.025f;
+// 			leg2Tar.pos = POS;
+// 			leg3Tar.pos = -POS - 0.005f;
+// 			leg4Tar.pos = POS;
+// 			if(POS >= s1 + s2)
+// 			{
+// 				stage = 2;
+// 			}
+// 			break;
+// 		}
+// 		case 2:
+// 		{
+// 			leg1Tar.pos_kp = 1.5f;
+// 			leg1Tar.pos_kd = 0.0005f;
+// 			leg2Tar.pos_kp = 1.5f;
+// 			leg2Tar.pos_kd = 0.0005f;
+// 			leg3Tar.pos_kp = 1.5f;
+// 			leg3Tar.pos_kd = 0.0005f;
+// 			leg4Tar.pos_kp = 1.5f;
+// 			leg4Tar.pos_kd = 0.0005f;
 
-			POS += vel * dt;
+// 			POS += vel * dt;
 
-			leg1Tar.pos = -POS - 0.030f;
-			leg2Tar.pos = POS;
-			leg3Tar.pos = -POS - 0.010f;
-			leg4Tar.pos = POS;
-			vel -= a2 * dt;
-			if(POS > s1 + s2 + s3)
-			{
-				stage = 3;
-			}
-			break;
-		}
-		default:
-			break;
+// 			leg1Tar.pos = -POS - 0.030f;
+// 			leg2Tar.pos = POS;
+// 			leg3Tar.pos = -POS - 0.010f;
+// 			leg4Tar.pos = POS;
+// 			vel -= a2 * dt;
+// 			if(POS > s1 + s2 + s3)
+// 			{
+// 				stage = 3;
+// 			}
+// 			break;
+// 		}
+// 		default:
+// 			break;
 
-	}
+// 	}
 
-	// pos = pos + 0.005f;
-	// if(pos >= 0.75f)
-	// {
-	// 	pos = 0.75f;
-	// }
-	// return pos;
-}
+// 	// pos = pos + 0.005f;
+// 	// if(pos >= 0.75f)
+// 	// {
+// 	// 	pos = 0.75f;
+// 	// }
+// 	// return pos;
+// }
 
-/* 函数：按角度域规划计算四腿位置与位置增益；当前存在同名重复定义，须由工程维护者确认意图。 */
-void getHitPos()
-{
-	static float pos = 0.0f;
+// /* 函数：按角度域规划计算四腿位置与位置增益；当前存在同名重复定义，须由工程维护者确认意图。 */
+// void getHitPos()
+// {
+// 	static float pos = 0.0f;
 	
-	static double dt = 0.005;//周期
-	static double t = 0.0;
-	static double t_total;
-	static bool initialized = false;
-	if (!initialized)
-    { 
-        // init_motion_profile();
-		init_theta_profile();
-        t_total = tp.t_acc + tp.t_const + tp.t_dec;
-        initialized = true;
-    }
-	// double revs = get_motor_revs_at_time(t);
-	double revs = get_motor_revs_theta_plan(t);
-	if ( t < t_total)
-	{
+// 	static double dt = 0.005;//周期
+// 	static double t = 0.0;
+// 	static double t_total;
+// 	static bool initialized = false;
+// 	if (!initialized)
+//     { 
+//         // init_motion_profile();
+// 		init_theta_profile();
+//         t_total = tp.t_acc + tp.t_const + tp.t_dec;
+//         initialized = true;
+//     }
+// 	// double revs = get_motor_revs_at_time(t);
+// 	double revs = get_motor_revs_theta_plan(t);
+// 	if ( t < t_total)
+// 	{
 		
-		t += dt;
-	}
+// 		t += dt;
+// 	}
 
-	pos = (float) revs;
-	leg1Tar.pos = -pos;
-	leg2Tar.pos = pos;
-	leg3Tar.pos = -pos;
-	leg4Tar.pos = pos;
-	if (t <= tp.t_acc) 
-	{
-        // 加速段 5次多项式
-    	leg1Tar.pos_kp = 12.0f;
-		leg1Tar.pos_kd = 0.0005f;
-		leg2Tar.pos_kp = 11.8f;
-		leg2Tar.pos_kd = 0.0005f;
-		leg3Tar.pos_kp = 10.8f;
-		leg3Tar.pos_kd = 0.0005f;
-		leg4Tar.pos_kp = 11.5f;
-		leg4Tar.pos_kd = 0.0005f;
-    } 
-    else if (t <= tp.t_acc + tp.t_const) 
-	{
-        // 匀速段
-    	leg1Tar.pos_kp = 10.5f;
-		leg1Tar.pos_kd = 0.0005f;
-		leg2Tar.pos_kp = 9.8f;
-		leg2Tar.pos_kd = 0.0005f;
-		leg3Tar.pos_kp = 10.0f;
-		leg3Tar.pos_kd = 0.0005f;
-		leg4Tar.pos_kp = 10.5f;
-		leg4Tar.pos_kd = 0.0005f;
-    } 
-    else if (t <= tp.t_acc + tp.t_const + tp.t_dec) 
-	{
-        // 减速段 5次多项式
-    	leg1Tar.pos_kp = 9.0f;
-		leg1Tar.pos_kd = 0.0005f;
-		leg2Tar.pos_kp = 8.8f;
-		leg2Tar.pos_kd = 0.0005f;
-		leg3Tar.pos_kp = 9.0f;
-		leg3Tar.pos_kd = 0.0005f;
-		leg4Tar.pos_kp = 9.5f;
-		leg4Tar.pos_kd = 0.0005f;
-    } 
-    else 
-	{
-     	leg1Tar.pos_kp = 9.0f;
-		leg1Tar.pos_kd = 0.0005f;
-		leg2Tar.pos_kp = 8.8f;
-		leg2Tar.pos_kd = 0.0005f;
-		leg3Tar.pos_kp = 9.0f;
-		leg3Tar.pos_kd = 0.0005f;
-		leg4Tar.pos_kp = 9.5f;
-		leg4Tar.pos_kd = 0.0005f;
-    }
-}
+// 	pos = (float) revs;
+// 	leg1Tar.pos = -pos;
+// 	leg2Tar.pos = pos;
+// 	leg3Tar.pos = -pos;
+// 	leg4Tar.pos = pos;
+// 	if (t <= tp.t_acc) 
+// 	{
+//         // 加速段 5次多项式
+//     	leg1Tar.pos_kp = 12.0f;
+// 		leg1Tar.pos_kd = 0.0005f;
+// 		leg2Tar.pos_kp = 11.8f;
+// 		leg2Tar.pos_kd = 0.0005f;
+// 		leg3Tar.pos_kp = 10.8f;
+// 		leg3Tar.pos_kd = 0.0005f;
+// 		leg4Tar.pos_kp = 11.5f;
+// 		leg4Tar.pos_kd = 0.0005f;
+//     } 
+//     else if (t <= tp.t_acc + tp.t_const) 
+// 	{
+//         // 匀速段
+//     	leg1Tar.pos_kp = 10.5f;
+// 		leg1Tar.pos_kd = 0.0005f;
+// 		leg2Tar.pos_kp = 9.8f;
+// 		leg2Tar.pos_kd = 0.0005f;
+// 		leg3Tar.pos_kp = 10.0f;
+// 		leg3Tar.pos_kd = 0.0005f;
+// 		leg4Tar.pos_kp = 10.5f;
+// 		leg4Tar.pos_kd = 0.0005f;
+//     } 
+//     else if (t <= tp.t_acc + tp.t_const + tp.t_dec) 
+// 	{
+//         // 减速段 5次多项式
+//     	leg1Tar.pos_kp = 9.0f;
+// 		leg1Tar.pos_kd = 0.0005f;
+// 		leg2Tar.pos_kp = 8.8f;
+// 		leg2Tar.pos_kd = 0.0005f;
+// 		leg3Tar.pos_kp = 9.0f;
+// 		leg3Tar.pos_kd = 0.0005f;
+// 		leg4Tar.pos_kp = 9.5f;
+// 		leg4Tar.pos_kd = 0.0005f;
+//     } 
+//     else 
+// 	{
+//      	leg1Tar.pos_kp = 9.0f;
+// 		leg1Tar.pos_kd = 0.0005f;
+// 		leg2Tar.pos_kp = 8.8f;
+// 		leg2Tar.pos_kd = 0.0005f;
+// 		leg3Tar.pos_kp = 9.0f;
+// 		leg3Tar.pos_kd = 0.0005f;
+// 		leg4Tar.pos_kp = 9.5f;
+// 		leg4Tar.pos_kd = 0.0005f;
+//     }
+// }
 
-/* 函数：按角度域规划计算速度与 MIT 增益；该同名定义与前一函数冲突，当前调用状态不确定。 */
-void getHitPosPVT()
-{
-	static float pos = 0.0f;
-	static float vel = 0.0f;
-	static double dt = 0.005;//周期
-	static double t = 0.0;
-	static double t_total;
-	static bool initialized = false;
-	if (!initialized)
-    { 
-        // init_motion_profile();
-		init_theta_profile();
-        t_total = tp.t_acc + tp.t_const + tp.t_dec;
-        initialized = true;
-    }
-	// double revs = get_motor_revs_at_time(t);
-	double revs = get_motor_revs_theta_plan(t);
-	double vel1 = get_motor_vel_at_time(t);
-	// float tor = 
-	if ( t < t_total)
-	{
+// /* 函数：按角度域规划计算速度与 MIT 增益；该同名定义与前一函数冲突，当前调用状态不确定。 */
+// void getHitPosPVT()
+// {
+// 	static float pos = 0.0f;
+// 	static float vel = 0.0f;
+// 	static double dt = 0.005;//周期
+// 	static double t = 0.0;
+// 	static double t_total;
+// 	static bool initialized = false;
+// 	if (!initialized)
+//     { 
+//         // init_motion_profile();
+// 		init_theta_profile();
+//         t_total = tp.t_acc + tp.t_const + tp.t_dec;
+//         initialized = true;
+//     }
+// 	// double revs = get_motor_revs_at_time(t);
+// 	double revs = get_motor_revs_theta_plan(t);
+// 	double vel1 = get_motor_vel_at_time(t);
+// 	// float tor = 
+// 	if ( t < t_total)
+// 	{
 		
-		t += dt;
-	}
+// 		t += dt;
+// 	}
 
-	pos = (float) revs;
-	leg1Tar.pos = -pos;
-	leg2Tar.pos = pos;
-	leg3Tar.pos = -pos;
-	leg4Tar.pos = pos;
-	vel = (float) vel1;
-	leg1Tar.vel = -vel;
-	leg2Tar.vel = vel;
-	leg3Tar.vel = -vel;
-	leg4Tar.vel = vel;
-	if (t <= tp.t_acc) 
-	{
-        // 加速段 5次多项式
-    	leg1Tar.mit_kp = 1.0f;
-		leg1Tar.mit_kd = 1.0f;
-		leg2Tar.mit_kp = 1.0f;
-		leg2Tar.mit_kd = 1.0f;
-		leg3Tar.mit_kp = 1.0f;
-		leg3Tar.mit_kd = 1.0f;
-		leg4Tar.mit_kp = 1.0f;
-		leg4Tar.mit_kd = 1.0f;
-    } 
-    else if (t <= tp.t_acc + tp.t_const) 
-	{
-        // 匀速段
-    	leg1Tar.mit_kp = 1.0f;
-		leg1Tar.mit_kd = 1.0f;
-		leg2Tar.mit_kp = 1.0f;
-		leg2Tar.mit_kd = 1.0f;
-		leg3Tar.mit_kp = 1.0f;
-		leg3Tar.mit_kd = 1.0f;
-		leg4Tar.mit_kp = 1.0f;
-		leg4Tar.mit_kd = 1.0f;
-    } 
-    else if (t <= tp.t_acc + tp.t_const + tp.t_dec) 
-	{
-        // 减速段 5次多项式
-    	leg1Tar.mit_kp = 1.0f;
-		leg1Tar.mit_kd = 1.0f;
-		leg2Tar.mit_kp = 1.0f;
-		leg2Tar.mit_kd = 1.0f;
-		leg3Tar.mit_kp = 1.0f;
-		leg3Tar.mit_kd = 1.0f;
-		leg4Tar.mit_kp = 1.0f;
-		leg4Tar.mit_kd = 1.0f;
-    } 
-    else 
-	{
-    	leg1Tar.mit_kp = 1.0f;
-		leg1Tar.mit_kd = 1.0f;
-		leg2Tar.mit_kp = 1.0f;
-		leg2Tar.mit_kd = 1.0f;
-		leg3Tar.mit_kp = 1.0f;
-		leg3Tar.mit_kd = 1.0f;
-		leg4Tar.mit_kp = 1.0f;
-		leg4Tar.mit_kd = 1.0f;
-    }
-}
+// 	pos = (float) revs;
+// 	leg1Tar.pos = -pos;
+// 	leg2Tar.pos = pos;
+// 	leg3Tar.pos = -pos;
+// 	leg4Tar.pos = pos;
+// 	vel = (float) vel1;
+// 	leg1Tar.vel = -vel;
+// 	leg2Tar.vel = vel;
+// 	leg3Tar.vel = -vel;
+// 	leg4Tar.vel = vel;
+// 	if (t <= tp.t_acc) 
+// 	{
+//         // 加速段 5次多项式
+//     	leg1Tar.mit_kp = 1.0f;
+// 		leg1Tar.mit_kd = 1.0f;
+// 		leg2Tar.mit_kp = 1.0f;
+// 		leg2Tar.mit_kd = 1.0f;
+// 		leg3Tar.mit_kp = 1.0f;
+// 		leg3Tar.mit_kd = 1.0f;
+// 		leg4Tar.mit_kp = 1.0f;
+// 		leg4Tar.mit_kd = 1.0f;
+//     } 
+//     else if (t <= tp.t_acc + tp.t_const) 
+// 	{
+//         // 匀速段
+//     	leg1Tar.mit_kp = 1.0f;
+// 		leg1Tar.mit_kd = 1.0f;
+// 		leg2Tar.mit_kp = 1.0f;
+// 		leg2Tar.mit_kd = 1.0f;
+// 		leg3Tar.mit_kp = 1.0f;
+// 		leg3Tar.mit_kd = 1.0f;
+// 		leg4Tar.mit_kp = 1.0f;
+// 		leg4Tar.mit_kd = 1.0f;
+//     } 
+//     else if (t <= tp.t_acc + tp.t_const + tp.t_dec) 
+// 	{
+//         // 减速段 5次多项式
+//     	leg1Tar.mit_kp = 1.0f;
+// 		leg1Tar.mit_kd = 1.0f;
+// 		leg2Tar.mit_kp = 1.0f;
+// 		leg2Tar.mit_kd = 1.0f;
+// 		leg3Tar.mit_kp = 1.0f;
+// 		leg3Tar.mit_kd = 1.0f;
+// 		leg4Tar.mit_kp = 1.0f;
+// 		leg4Tar.mit_kd = 1.0f;
+//     } 
+//     else 
+// 	{
+//     	leg1Tar.mit_kp = 1.0f;
+// 		leg1Tar.mit_kd = 1.0f;
+// 		leg2Tar.mit_kp = 1.0f;
+// 		leg2Tar.mit_kd = 1.0f;
+// 		leg3Tar.mit_kp = 1.0f;
+// 		leg3Tar.mit_kd = 1.0f;
+// 		leg4Tar.mit_kp = 1.0f;
+// 		leg4Tar.mit_kd = 1.0f;
+//     }
+// }
 /* 函数：限幅并向四腿下发位置目标；当前主任务调用。 */
 void Leg_PosCtrl(void)
 {

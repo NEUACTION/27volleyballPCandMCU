@@ -444,6 +444,7 @@ void mcuNode::ControlListnerCallback(const base_interfaces::msg::McuTransmit::Sh
     trans_t.dataf[27]    = controlMsg->leg4.motor_vel_kp;
     trans_t.dataf[28]    = controlMsg->leg4.motor_vel_ki;
 
+    this->logger->info("tarcur1{} tarcur2{} tarcur3{} tarcur4{}", controlMsg->leg1.motor_cur, controlMsg->leg2.motor_cur, controlMsg->leg3.motor_cur, controlMsg->leg4.motor_cur);
     trans_t.dataf[29]    = controlMsg->plate.motor_vel;
     trans_t.dataf[30]    = controlMsg->plate.motor_cur;
     trans_t.dataf[31]    = controlMsg->plate.motor_vel_kp;
