@@ -238,13 +238,11 @@ void actionPlannerNode::mainThread()
           last_dataFromZhu = dataFromZhu.data;
           fired = false;
       }
-
-      // 每个 5ms 周期都取当前时间（统一用 us）
       auto now = std::chrono::system_clock::now();
       int64_t now_us = std::chrono::duration_cast<std::chrono::microseconds>(
           now.time_since_epoch()).count();
-        this->logger()->info("zhu: {} my:{}", dataFromZhu.data, now_us);
-
+          this->logger()->info("zhu: {} my:{}", dataFromZhu.data, now_us);
+      zhutxdata.data = 0;
       PublishToZhuTX();
       if(target_us == 0)continue;
 
@@ -254,14 +252,14 @@ void actionPlannerNode::mainThread()
       {
           continue;
       }
-      zhutxdata.data = 1;
-      PublishToZhuTX();
-
+      
       // 到点了，只触发一次
       if (!fired && target_us > 0 && now_us >= target_us)
       {
           fired = true;
+          // t = 0;
       }
+
       // ==================== 区域：等待指定时刻 结束 ====================
       // ==================== 区域：自动控制执行 开始 ====================
       if (plannerNode->ctrlMode == AUTO_MODE) 
@@ -426,9 +424,9 @@ void CopyData()
 void AutoCtl()
 {
   // ==================== 区域：自动控制分发：上层任务与底盘任务 开始 ====================
-  UpperTask();
+  plannerNode->UpperTaskF();
   // 执行上层任务控制
-  // ChassisTask();
+  // plannerNode->ChassisTaskF();
   // 执行底盘任务控制
   // ==================== 区域：自动控制分发：上层任务与底盘任务 结束 ====================
 }

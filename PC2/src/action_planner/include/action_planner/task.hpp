@@ -141,8 +141,7 @@ int MoveToGetGroundKfs(void);
 bool GoToPutSecond(void);
 bool MoveToGetR1KFS(void);
 
-void UpperTask();
-void ChassisTask();
+
 
 void ChallengeTask();
 #endif

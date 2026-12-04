@@ -19,7 +19,7 @@
 
 // 状态参量赋值以及初始化
 
-void UpperTask()
+void actionPlannerNode::UpperTaskF()
 {
     static int t = 0, legok = 0;
     if (!plannerNode->myFlags.only_need_start_flag)
@@ -66,6 +66,28 @@ void UpperTask()
         case leg_pvt:
         case leg_vel:
         {
+                        // 每个 5ms 周期都取当前时间（统一用 us）
+            // auto now = std::chrono::system_clock::now();
+            // int64_t now_us = std::chrono::duration_cast<std::chrono::microseconds>(
+            //     now.time_since_epoch()).count();
+            //     this->logger()->info("zhu: {} my:{}", dataFromZhu.data, now_us);
+            // zhutxdata.data = 0;
+            // PublishToZhuTX();
+            // if(target_us == 0)continue;
+
+            // // continue;
+            // // 还没到点就 continue
+            // if (!fired && target_us > 0 && now_us < target_us)
+            // {
+            //     continue;
+            // }
+            
+            // // 到点了，只触发一次
+            // if (!fired && target_us > 0 && now_us >= target_us)
+            // {
+            //     fired = true;
+            //     t = 0;
+            // }
             float pos = leg.T2GetMotorRevsByT(t1);
             float vel = leg.T2GetMotorVelByT(t1);
             // leg.LegOne.SetTarPara(0, pos, 0);
@@ -110,6 +132,14 @@ void UpperTask()
                     now2.time_since_epoch()).count();
                 plannerNode->logger()->info("my:{}",  now_us2);
             }
+            // if ( t == 1000)
+            // {
+            //     zhutxdata.data = 1;
+            //     PublishToZhuTX();
+            //     zhutxdata.data = 0;
+            // }
+            
+
             break;
         }
         case leg_pos:
@@ -150,7 +180,7 @@ void UpperTask()
     }
 }
 
-void ChassisTask()
+void actionPlannerNode::ChassisTaskF()
 {
     switch (plannerNode->ChassisTask)
     { 

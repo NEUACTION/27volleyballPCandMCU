@@ -124,7 +124,8 @@ public:
     // base_interfaces::msg::Pick dataFromtlrkfs;
     // base_interfaces::msg::D455Posz dataTolxposz;
     // base_interfaces::msg::LidarState dataToLyx;
-
+    void UpperTaskF();
+    void ChassisTaskF();
     void mainThread();
     void LoadToCtrlData();
     void SendToCtrl();
