@@ -72,19 +72,19 @@ void UpperTask()
             // leg.LegTwo.SetTarPara(0, pos, 0);
             // leg.LegThree.SetTarPara(0, pos, 0);
             // leg.LegFour.SetTarPara(0, pos, 0);
-            leg.LegOne.SetTarPara(leg.LegOne.ChangeVel(vel, pos,0.1,0.6, 
-                leg.LegTwo.GetActPos()),0, 10);
-            leg.LegTwo.SetTarPara(leg.LegTwo.ChangeVel(vel, pos,0.1,0.6, 
-                leg.LegOne.GetActPos()),0, 10);
-            leg.LegThree.SetTarPara(leg.LegThree.ChangeVel(vel, pos,0.1,0.6, 
-                leg.LegFour.GetActPos()),0, 10);
-            leg.LegFour.SetTarPara(leg.LegFour.ChangeVel(vel, pos,0.1,0.6, 
-                leg.LegThree.GetActPos()),0, 10);
+            leg.LegOne.SetTarPara(leg.LegOne.ChangeVel(vel, pos,10.f,3.f, 
+                leg.LegTwo.GetActPos()),0, 40.f);
+            leg.LegTwo.SetTarPara(leg.LegTwo.ChangeVel(vel, pos,10.f,3.f, 
+                leg.LegOne.GetActPos()),0, 40.f);
+            leg.LegThree.SetTarPara(leg.LegThree.ChangeVel(vel, pos,10.f,3.f, 
+                leg.LegFour.GetActPos()),0, 40.f);
+            leg.LegFour.SetTarPara(leg.LegFour.ChangeVel(vel, pos,10.f,3.f, 
+                leg.LegThree.GetActPos()),0, 40.f);
 
-            leg.LegOne.SetTarVelKpKi(2.5, 3.2);
-            leg.LegTwo.SetTarVelKpKi(2.5, 3.2);
-            leg.LegThree.SetTarVelKpKi(2.5, 3.2);
-            leg.LegFour.SetTarVelKpKi(2.5, 3.2);
+            leg.LegOne.SetTarVelKpKi(2.f, 2.f);
+            leg.LegTwo.SetTarVelKpKi(2.f, 2.f);
+            leg.LegThree.SetTarVelKpKi(2.f, 2.f);
+            leg.LegFour.SetTarVelKpKi(2.f, 2.f);
 
             // leg.LegOne.SetTarPosKpKd(4, 0.005);
             // leg.LegTwo.SetTarPosKpKd(4, 0.005);

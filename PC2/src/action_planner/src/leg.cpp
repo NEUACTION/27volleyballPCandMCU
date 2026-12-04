@@ -57,82 +57,60 @@ double LEG::ClampHeight(double h)
     return h;
 }
 
-/* 峰值之后以独立梯形轨迹回到起始位置。位置单位为圈，最大速度为 1000 圈/s。 */
+/* 峰值后按电机圈数规划梯形回程：1.0->0.7 加速，0.7->0.4 匀速，余程减速。 */
 float LEG::ReturnMotorPosByT(double t)
 {
-    constexpr double max_velocity = 1000.0;
-    constexpr double acceleration = 1000.0;
+    constexpr double max_velocity = 5.0; // 电机转/秒
     const double start_pos = GetRevsByH(TOTAL_H);
     const double end_pos = GetRevsByH(0.0);
     const double distance = start_pos - end_pos;
     if (distance <= 0.0) return static_cast<float>(end_pos);
-
-    const double ramp_time_limit = max_velocity / acceleration;
-    const double ramp_distance_limit = 0.5 * acceleration * ramp_time_limit * ramp_time_limit;
-    double ramp_time;
-    double cruise_time;
-    double peak_velocity;
-    if (distance <= 2.0 * ramp_distance_limit)
-    {
-        ramp_time = sqrt(distance / acceleration);
-        cruise_time = 0.0;
-        peak_velocity = acceleration * ramp_time;
-    }
-    else
-    {
-        ramp_time = ramp_time_limit;
-        peak_velocity = max_velocity;
-        cruise_time = (distance - 2.0 * ramp_distance_limit) / peak_velocity;
-    }
-    const double ramp_distance = 0.5 * acceleration * ramp_time * ramp_time;
+    const double accel_distance = distance * 0.3;
+    const double cruise_distance = distance * 0.3;
+    const double decel_distance = distance - accel_distance - cruise_distance;
+    const double accel = max_velocity * max_velocity / (2.0 * accel_distance);
+    const double decel = max_velocity * max_velocity / (2.0 * decel_distance);
+    const double accel_time = max_velocity / accel;
+    const double cruise_time = cruise_distance / max_velocity;
+    const double decel_time = max_velocity / decel;
 
     if (t <= 0.0) return static_cast<float>(start_pos);
-    if (t < ramp_time)
-        return static_cast<float>(start_pos - 0.5 * acceleration * t * t);
-    t -= ramp_time;
+    if (t < accel_time)
+        return static_cast<float>(start_pos - 0.5 * accel * t * t);
+    t -= accel_time;
     if (t < cruise_time)
-        return static_cast<float>(start_pos - ramp_distance - peak_velocity * t);
+        return static_cast<float>(start_pos - accel_distance - max_velocity * t);
     t -= cruise_time;
-    if (t < ramp_time)
+    if (t < decel_time)
     {
-        const double decel_distance = peak_velocity * t - 0.5 * acceleration * t * t;
-        return static_cast<float>(start_pos - ramp_distance - peak_velocity * cruise_time - decel_distance);
+        const double traveled = max_velocity * t - 0.5 * decel * t * t;
+        return static_cast<float>(start_pos - accel_distance - cruise_distance - traveled);
     }
     return static_cast<float>(end_pos);
 }
 
 float LEG::ReturnMotorVelByT(double t)
 {
-    constexpr double max_velocity = 1000.0;
-    constexpr double acceleration = 1000.0;
+    constexpr double max_velocity = 5.0; // 电机转/秒
     const double start_pos = GetRevsByH(TOTAL_H);
     const double end_pos = GetRevsByH(0.0);
     const double distance = start_pos - end_pos;
     if (distance <= 0.0 || t < 0.0) return 0.0f;
 
-    const double ramp_time_limit = max_velocity / acceleration;
-    const double ramp_distance_limit = 0.5 * acceleration * ramp_time_limit * ramp_time_limit;
-    double ramp_time;
-    double cruise_time;
-    double peak_velocity;
-    if (distance <= 2.0 * ramp_distance_limit)
-    {
-        ramp_time = sqrt(distance / acceleration);
-        cruise_time = 0.0;
-        peak_velocity = acceleration * ramp_time;
-    }
-    else
-    {
-        ramp_time = ramp_time_limit;
-        peak_velocity = max_velocity;
-        cruise_time = (distance - 2.0 * ramp_distance_limit) / peak_velocity;
-    }
+    const double accel_distance = distance * 0.3;
+    const double cruise_distance = distance * 0.3;
+    const double decel_distance = distance - accel_distance - cruise_distance;
+    const double accel = max_velocity * max_velocity / (2.0 * accel_distance);
+    const double decel = max_velocity * max_velocity / (2.0 * decel_distance);
+    const double accel_time = max_velocity / accel;
+    const double cruise_time = cruise_distance / max_velocity;
+    const double decel_time = max_velocity / decel;
 
-    if (t < ramp_time) return static_cast<float>(-acceleration * t);
-    t -= ramp_time;
-    if (t < cruise_time) return static_cast<float>(-peak_velocity);
+    if (t < accel_time) return static_cast<float>(-accel * t);
+    t -= accel_time;
+    if (t < cruise_time) return static_cast<float>(-max_velocity);
     t -= cruise_time;
-    if (t < ramp_time) return static_cast<float>(-(peak_velocity - acceleration * t));
+    if (t < decel_time) return static_cast<float>(-(max_velocity - decel * t));
     return 0.0f;
 }
 
@@ -161,8 +139,8 @@ void LEG::FindConstHeights(double &h_start, double &h_end)
     // {
     //     if (GetJ(theta) >= threshold) { theta_end = theta; break; }
     // }
-    h_start = 93.0;
-    h_end = 186.0;
+    h_start = 131.0;
+    h_end = 220.0;
     // h_start = GetHByTheta(theta_start);
     // h_end   = GetHByTheta(theta_end);
 }

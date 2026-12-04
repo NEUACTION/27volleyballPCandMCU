@@ -653,17 +653,7 @@ void changeMode()
             {
                    
 				
-            SetDriverMode(&hfdcan1, PTP_MODE , LEG1 , VEL_MODE ,0);
-            SetDriverMode(&hfdcan1, PTP_MODE , LEG2 , VEL_MODE ,0);
-            SetDriverMode(&hfdcan1, PTP_MODE , LEG3 , VEL_MODE ,0);
-            SetDriverMode(&hfdcan1, PTP_MODE , LEG4 , VEL_MODE ,0);
-
             
-            SetDriverState(&hfdcan1, PTP_MODE, LEG1, ENABLE);
-            SetDriverState(&hfdcan1, PTP_MODE, LEG2, ENABLE);
-            SetDriverState(&hfdcan1, PTP_MODE, LEG3, ENABLE);
-            SetDriverState(&hfdcan1, PTP_MODE, LEG4, ENABLE);
-				
 			
 			static bool waiting_flag = 0;
 			static uint32_t waiting_cnt = 0;
@@ -677,6 +667,17 @@ void changeMode()
 			}
             else
             {
+                SetDriverMode(&hfdcan1, PTP_MODE , LEG1 , VEL_MODE ,0);
+                SetDriverMode(&hfdcan1, PTP_MODE , LEG2 , VEL_MODE ,0);
+                SetDriverMode(&hfdcan1, PTP_MODE , LEG3 , VEL_MODE ,0);
+                SetDriverMode(&hfdcan1, PTP_MODE , LEG4 , VEL_MODE ,0);
+
+                
+                SetDriverState(&hfdcan1, PTP_MODE, LEG1, ENABLE);
+                SetDriverState(&hfdcan1, PTP_MODE, LEG2, ENABLE);
+                SetDriverState(&hfdcan1, PTP_MODE, LEG3, ENABLE);
+                SetDriverState(&hfdcan1, PTP_MODE, LEG4, ENABLE);
+				
                 firstok = 1;
             }
             break;
@@ -685,17 +686,7 @@ void changeMode()
             {
                 
                     
-                SetDriverMode(&hfdcan1, PTP_MODE , LEG1 , PVT_MODE ,0);
-                SetDriverMode(&hfdcan1, PTP_MODE , LEG2 , PVT_MODE ,0);
-                SetDriverMode(&hfdcan1, PTP_MODE , LEG3 , PVT_MODE ,0);
-                SetDriverMode(&hfdcan1, PTP_MODE , LEG4 , PVT_MODE ,0);
-
                 
-                SetDriverState(&hfdcan1, PTP_MODE, LEG1, ENABLE);
-                SetDriverState(&hfdcan1, PTP_MODE, LEG2, ENABLE);
-                SetDriverState(&hfdcan1, PTP_MODE, LEG3, ENABLE);
-                SetDriverState(&hfdcan1, PTP_MODE, LEG4, ENABLE);
-                    
                 
                 static bool waiting_flag = 0;
                 static uint32_t waiting_cnt = 0;
@@ -709,6 +700,17 @@ void changeMode()
                 }
                 else
                 {
+                    SetDriverMode(&hfdcan1, PTP_MODE , LEG1 , PVT_MODE ,0);
+                    SetDriverMode(&hfdcan1, PTP_MODE , LEG2 , PVT_MODE ,0);
+                    SetDriverMode(&hfdcan1, PTP_MODE , LEG3 , PVT_MODE ,0);
+                    SetDriverMode(&hfdcan1, PTP_MODE , LEG4 , PVT_MODE ,0);
+
+                    
+                    SetDriverState(&hfdcan1, PTP_MODE, LEG1, ENABLE);
+                    SetDriverState(&hfdcan1, PTP_MODE, LEG2, ENABLE);
+                    SetDriverState(&hfdcan1, PTP_MODE, LEG3, ENABLE);
+                    SetDriverState(&hfdcan1, PTP_MODE, LEG4, ENABLE);
+                  
                     firstok = 1;
                 }
                 break;
@@ -718,17 +720,7 @@ void changeMode()
             {
                 
                 
-                SetDriverMode(&hfdcan1, PTP_MODE , LEG1 , POS_MODE ,0);
-                SetDriverMode(&hfdcan1, PTP_MODE , LEG2 , POS_MODE ,0);
-                SetDriverMode(&hfdcan1, PTP_MODE , LEG3 , POS_MODE ,0);
-                SetDriverMode(&hfdcan1, PTP_MODE , LEG4 , POS_MODE ,0);
-
                 
-                SetDriverState(&hfdcan1, PTP_MODE, LEG1, ENABLE);
-                SetDriverState(&hfdcan1, PTP_MODE, LEG2, ENABLE);
-                SetDriverState(&hfdcan1, PTP_MODE, LEG3, ENABLE);
-                SetDriverState(&hfdcan1, PTP_MODE, LEG4, ENABLE);
-                    
                 
                 static bool waiting_flag = 0;
                 static uint32_t waiting_cnt = 0;
@@ -742,6 +734,17 @@ void changeMode()
                 }
                 else
                 {
+                    SetDriverMode(&hfdcan1, PTP_MODE , LEG1 , POS_MODE ,0);
+                    SetDriverMode(&hfdcan1, PTP_MODE , LEG2 , POS_MODE ,0);
+                    SetDriverMode(&hfdcan1, PTP_MODE , LEG3 , POS_MODE ,0);
+                    SetDriverMode(&hfdcan1, PTP_MODE , LEG4 , POS_MODE ,0);
+
+                    
+                    SetDriverState(&hfdcan1, PTP_MODE, LEG1, ENABLE);
+                    SetDriverState(&hfdcan1, PTP_MODE, LEG2, ENABLE);
+                    SetDriverState(&hfdcan1, PTP_MODE, LEG3, ENABLE);
+                    SetDriverState(&hfdcan1, PTP_MODE, LEG4, ENABLE);
+                    
                     firstok = 1;
                 }
                 break;

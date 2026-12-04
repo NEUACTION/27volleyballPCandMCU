@@ -90,7 +90,7 @@ private:
     static constexpr double OFFSET_RADIUS = 20.0;
     static constexpr double HEIGHT_OFFSET = 59.46128;
     static constexpr double TOTAL_H       = 277.13;
-    static constexpr double V_CONST       = 500.0;
+    static constexpr double V_CONST       = 2500.0;
 
     PlanProfile profile_;   // 规划参数（唯一一份）
 
