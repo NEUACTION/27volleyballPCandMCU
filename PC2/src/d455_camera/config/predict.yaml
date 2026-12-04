@@ -3,10 +3,10 @@
 
 tti_thresh_z    : 2.0
 tti_plate_z     : 0.25205
-tti_window_ms   : 180
+tti_window_ms   : 190
 tti_min_pts     : 8
 tti_jerk_alpha  : 0.01
 tti_min_ms      : 10.0
-tti_max_ms      : 2000.0
+tti_max_ms      : 300.0
 tti_fit_mad_max : 0.030
-tti_remind_ms   : 100.0
+tti_remind_ms   : 200.0

@@ -135,7 +135,9 @@ CenterData point_fun(DepthData data)
 
 Empty predict_fun(CenterData data)
 {
-    if (data.x > -9000.0f && data.y > -9000.0f && data.z > -9000.0f && data.z < 2.5)
+    // auto now2 = buffer::Timestamp::now();
+    // tti_node->publish_plate(now2);
+    if (data.x > -9000.0f && data.y > -9000.0f && data.z > -9000.0f && data.z < 3.25)
     {
         if (tti_node && tti_node->consume_reload_request())
         {
@@ -145,8 +147,11 @@ Empty predict_fun(CenterData data)
         const bool active = tti.predict(data);
         if (active)
         {
-            if (tti_node)
+            if (tti_node && tti.can_output())
+            {
+                // std::cout << "[TTI] t_plate_us=" << tti.t_plate_us() << std::endl;
                 tti_node->publish_plate(tti.t_plate_us());   // 持续发布预测击盘时刻 (Unix us)
+            }
             // fout2 << "[TTI] ts=" << data.timestamp
             //           << " can_output=" << tti.can_output()
             //           << " tti=" << tti.tti_ms() << "ms, "

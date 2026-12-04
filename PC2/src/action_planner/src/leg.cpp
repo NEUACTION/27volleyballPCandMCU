@@ -140,7 +140,7 @@ void LEG::FindConstHeights(double &h_start, double &h_end)
     //     if (GetJ(theta) >= threshold) { theta_end = theta; break; }
     // }
     h_start = 131.0;
-    h_end = 220.0;
+    h_end = 186.0;
     // h_start = GetHByTheta(theta_start);
     // h_end   = GetHByTheta(theta_end);
 }

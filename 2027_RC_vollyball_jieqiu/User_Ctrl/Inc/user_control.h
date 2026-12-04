@@ -42,6 +42,7 @@ extern "C" {
 #define LEGPVT    	(6)
 #define LEGPOSE   	(7)
 #define LEGVEL    	(8)
+#define LEGRESTART  (9)
 
 // 电机期望
 /* 结构体：单个电机目标参数；mode/目标值由控制逻辑写入，控制函数读取。 */

@@ -910,6 +910,21 @@ void MotorControl(void)
 {
     switch (gRobot.mode)
     {
+        case LEGRESTART:
+        {
+            SetDriverState(&hfdcan1, PTP_MODE, LEG1, DISABLE);
+            SetDriverState(&hfdcan1, PTP_MODE, LEG2, DISABLE);
+            SetDriverState(&hfdcan1, PTP_MODE, LEG3, DISABLE);
+            SetDriverState(&hfdcan1, PTP_MODE, LEG4, DISABLE);
+            static uint32_t restart_count = 0U;
+            if ((++restart_count % 200U) == 0U)
+            {
+                SetDriverState(&hfdcan1, PTP_MODE, LEG1, ENABLE);
+                SetDriverState(&hfdcan1, PTP_MODE, LEG2, ENABLE);
+                SetDriverState(&hfdcan1, PTP_MODE, LEG3, ENABLE);
+                SetDriverState(&hfdcan1, PTP_MODE, LEG4, ENABLE);
+            }
+        }
         case LEGPVT:
         {
             LegPVTCtrl();
@@ -942,18 +957,20 @@ void MotorControl(void)
             // static uint32_t leg_debug_count = 0U;
 
             DEBUG("LEG_VEL,1:pos=%.3f,tar=%.3f,vel=%.3f,tor=%.3f,err=%u;"
-                  "2:pos=%.3f,tar=%.3f,vel=%.3f,tor=%.3f,err=%u;"
-                  "3:pos=%.3f,tar=%.3f,vel=%.3f,tor=%.3f,err=%u;"
-                  "4:pos=%.3f,tar=%.3f,vel=%.3f,tor=%.3f,err=%u\r\n",
-                  (double)leg1Msg.pos, (double)leg1Tar.vel, (double)leg1Msg.vel,
-                  (double)leg1Tar.tor, (unsigned int)leg1Msg.error,
-                  (double)leg2Msg.pos, (double)leg2Tar.vel, (double)leg2Msg.vel,
-                  (double)leg2Tar.tor, (unsigned int)leg2Msg.error,
-                  (double)leg3Msg.pos, (double)leg3Tar.vel, (double)leg3Msg.vel,
-                  (double)leg3Tar.tor, (unsigned int)leg3Msg.error,
-                  (double)leg4Msg.pos, (double)leg4Tar.vel, (double)leg4Msg.vel,
-                  (double)leg4Tar.tor, (unsigned int)leg4Msg.error);
-            break;
+            "2:pos=%.3f,tar=%.3f,vel=%.3f,tor=%.3f,err=%u;"
+            "3:pos=%.3f,tar=%.3f,vel=%.3f,tor=%.3f,err=%u;"
+            "4:pos=%.3f,tar=%.3f,vel=%.3f,tor=%.3f,err=%u;"
+            "tarPos=%.3f\r\n",
+            (double)leg1Msg.pos, (double)leg1Tar.vel, (double)leg1Msg.vel,
+            (double)leg1Tar.tor, (unsigned int)leg1Msg.error,
+            (double)leg2Msg.pos, (double)leg2Tar.vel, (double)leg2Msg.vel,
+            (double)leg2Tar.tor, (unsigned int)leg2Msg.error,
+            (double)leg3Msg.pos, (double)leg3Tar.vel, (double)leg3Msg.vel,
+            (double)leg3Tar.tor, (unsigned int)leg3Msg.error,
+            (double)leg4Msg.pos, (double)leg4Tar.vel, (double)leg4Msg.vel,
+            (double)leg4Tar.tor, (unsigned int)leg4Msg.error,
+            (double)leg1Tar.pos);
+       break;
 
         }
         case WHEEL:

@@ -72,14 +72,22 @@ void UpperTask()
             // leg.LegTwo.SetTarPara(0, pos, 0);
             // leg.LegThree.SetTarPara(0, pos, 0);
             // leg.LegFour.SetTarPara(0, pos, 0);
-            leg.LegOne.SetTarPara(leg.LegOne.ChangeVel(vel, pos,10.f,3.f, 
-                leg.LegTwo.GetActPos()),0, 40.f);
-            leg.LegTwo.SetTarPara(leg.LegTwo.ChangeVel(vel, pos,10.f,3.f, 
-                leg.LegOne.GetActPos()),0, 40.f);
-            leg.LegThree.SetTarPara(leg.LegThree.ChangeVel(vel, pos,10.f,3.f, 
-                leg.LegFour.GetActPos()),0, 40.f);
-            leg.LegFour.SetTarPara(leg.LegFour.ChangeVel(vel, pos,10.f,3.f, 
-                leg.LegThree.GetActPos()),0, 40.f);
+            // leg.LegOne.SetTarPara(leg.LegOne.ChangeVel(vel, pos,40.f,3.f, 
+            //     leg.LegTwo.GetActPos()),pos, 40.f);
+            // leg.LegTwo.SetTarPara(leg.LegTwo.ChangeVel(vel, pos,40.f,3.f, 
+            //     leg.LegOne.GetActPos()),pos, 40.f);
+            // leg.LegThree.SetTarPara(leg.LegThree.ChangeVel(vel, pos,40.f,3.f, 
+            //     leg.LegFour.GetActPos()),pos, 40.f);
+            // leg.LegFour.SetTarPara(leg.LegFour.ChangeVel(vel, pos,40.f,3.f, 
+            //     leg.LegThree.GetActPos()),pos, 40.f);
+            leg.LegOne.SetTarPara(leg.LegOne.ChangeVel(vel, pos,20.f,3.f, 
+                leg.LegTwo.GetActPos()),pos, 40.f);
+            leg.LegTwo.SetTarPara(leg.LegTwo.ChangeVel(vel, pos,20.f,3.f, 
+                leg.LegOne.GetActPos()),pos, 40.f);
+            leg.LegThree.SetTarPara(leg.LegThree.ChangeVel(vel, pos,20.f,3.f, 
+                leg.LegFour.GetActPos()),pos, 40.f);
+            leg.LegFour.SetTarPara(leg.LegFour.ChangeVel(vel, pos,20.f,3.f, 
+                leg.LegThree.GetActPos()),pos, 40.f);
 
             leg.LegOne.SetTarVelKpKi(2.f, 2.f);
             leg.LegTwo.SetTarVelKpKi(2.f, 2.f);
@@ -90,10 +98,17 @@ void UpperTask()
             // leg.LegTwo.SetTarPosKpKd(4, 0.005);
             // leg.LegThree.SetTarPosKpKd(4, 0.005);
             // leg.LegFour.SetTarPosKpKd(4, 0.005);
-            plannerNode->logger()->info("now{}",leg.GetHByTheta((double)leg.LegOne.GetActPos()*3/3.1415));
+            plannerNode->logger()->info("now1:{} 2:{} 3:{} 4:{} tar:{}",
+                leg.GetHByTheta((double)leg.LegOne.GetActPos()*3.1415/3), leg.GetHByTheta((double)leg.LegTwo.GetActPos()*3.1415/3) ,
+                leg.GetHByTheta((double)leg.LegThree.GetActPos()*3.1415/3) ,leg.GetHByTheta((double)leg.LegFour.GetActPos()*3.1415/3), 
+                leg.GetHByTheta((double)pos*3.1415/3));
             if(leg.GetHByTheta((double)leg.LegOne.GetActPos()) >= 147.05 && legok == 0)
             {
                 plannerNode->logger()->info("t{} {}", t1, t);
+                auto now2 = std::chrono::system_clock::now();
+                int64_t now_us2 = std::chrono::duration_cast<std::chrono::microseconds>(
+                    now2.time_since_epoch()).count();
+                plannerNode->logger()->info("my:{}",  now_us2);
             }
             break;
         }

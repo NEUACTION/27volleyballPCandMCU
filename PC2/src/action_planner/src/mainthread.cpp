@@ -14,6 +14,7 @@
 // 标准输入输出头文件
 #include <chrono>
 // C++ 时间库，用于休眠和时间相关操作
+#include <cstdint>
 #include <thread>
 // 线程库，用于当前线程休眠
 #include "action_planner/action_planner_node.hpp"
@@ -84,6 +85,7 @@ void actionPlannerNode::mainThread()
     // // 腿部步骤设为全腿放下
     start = 0;
   }
+
   // ==================== 区域：按运行模式初始化任务状态：run 结束 ====================
  if (plannerNode->UpperTask == slide)SetMode(3);
  if (plannerNode->UpperTask == plate)SetMode(4);
@@ -224,7 +226,43 @@ void actionPlannerNode::mainThread()
         // 等待下一周期
       }
       // ==================== 区域：等待 reset 就绪 结束 ====================
+            // ==================== 区域：等待指定时刻 开始 ====================
+      static int64_t target_us = 0;
+      static int64_t last_dataFromZhu = -1;
+      static bool fired = false;
 
+      // 收到新的 dataFromZhu 时，设定目标时刻（统一用 us）
+      if (dataFromZhu.data > 0 && dataFromZhu.data != last_dataFromZhu)
+      {
+          target_us = dataFromZhu.data - 200000;   // 200ms 补偿，单位 us
+          last_dataFromZhu = dataFromZhu.data;
+          fired = false;
+      }
+
+      // 每个 5ms 周期都取当前时间（统一用 us）
+      auto now = std::chrono::system_clock::now();
+      int64_t now_us = std::chrono::duration_cast<std::chrono::microseconds>(
+          now.time_since_epoch()).count();
+        this->logger()->info("zhu: {} my:{}", dataFromZhu.data, now_us);
+
+      PublishToZhuTX();
+      if(target_us == 0)continue;
+
+      // continue;
+      // 还没到点就 continue
+      if (!fired && target_us > 0 && now_us < target_us)
+      {
+          continue;
+      }
+      zhutxdata.data = 1;
+      PublishToZhuTX();
+
+      // 到点了，只触发一次
+      if (!fired && target_us > 0 && now_us >= target_us)
+      {
+          fired = true;
+      }
+      // ==================== 区域：等待指定时刻 结束 ====================
       // ==================== 区域：自动控制执行 开始 ====================
       if (plannerNode->ctrlMode == AUTO_MODE) 
       // 如果控制模式为自动模式
