@@ -385,12 +385,14 @@ void User_Task(void *argument)
 		/* 机器人控制 */
 		// gRobot.reset_flag = 1;
 		// Start_Info();
+		DEBUG("restart2 pos%f vel%f \r\n", leg1Tar.pos, leg1Tar.vel);
+
 		if (gRobot.start == 1)
 		{
 		    MotorControl();//说是电机，其实舵轮也在里面
 	
 		}
-
+		
 		// if ((cnt % 200U) == 0U)
 		// {
 		// 	DEBUG("RESET_STATE,done=%u,plate_reset_ok=%u,mode=%u,firstok=%u,reported_reset=%u,start=%u,motorcontrol=%u,plate_mode=%u,plate_vel=%.3f,logdrop=%lu\r\n",

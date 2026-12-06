@@ -187,7 +187,35 @@ void RecordData(){
   string time_str = std::to_string((int)time.seconds()) + "." + std::to_string((int)((time.seconds() - (int)time.seconds()) * 1e6));
   RECORD(time_str, time);
   RECORD(plannerNode->cnt, cnt);
-  // RECORD(plannerNode->myFlags.RB_flag, RB_flag);
+
+  RECORD(leg.LegOne.GetTarPos(), LegOneTarPos);
+  RECORD(leg.LegOne.GetTarVel(), LegOneTarVel);
+  RECORD(leg.LegOne.GetActVel(), LegOneActVel);
+  RECORD(leg.LegOne.GetActPos(), LegOneActPos);
+  RECORD(leg.LegOne.GetActTor(), LegOneActTor);
+
+
+  RECORD(leg.LegTwo.GetTarPos(), LegTwoTarPos);
+  RECORD(leg.LegTwo.GetTarVel(), LegTwoTarVel);
+  RECORD(leg.LegTwo.GetActVel(), LegTwoActVel);
+  RECORD(leg.LegTwo.GetActPos(), LegTwoActPos);
+  RECORD(leg.LegTwo.GetActTor(), LegTwoActTor);
+
+    RECORD(leg.LegThree.GetTarPos(), LegThreeTarPos);
+    RECORD(leg.LegThree.GetTarVel(), LegThreeTarVel);
+    RECORD(leg.LegThree.GetActVel(), LegThreeActVel);
+    RECORD(leg.LegThree.GetActPos(), LegThreeActPos);
+    RECORD(leg.LegThree.GetActTor(), LegThreeActTor);
+
+    RECORD(leg.LegFour.GetTarPos(), LegFourTarPos);
+    RECORD(leg.LegFour.GetTarVel(), LegFourTarVel);
+    RECORD(leg.LegFour.GetActVel(), LegFourActVel);
+    RECORD(leg.LegFour.GetActPos(), LegFourActPos);
+    RECORD(leg.LegFour.GetActTor(), LegFourActTor);
+
+
+
+  // REClegORD(plannerNode->myFlags.RB_flag, RB_flag);
 
 
   recorder1.PrintToFile();

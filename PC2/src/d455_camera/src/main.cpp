@@ -151,14 +151,15 @@ Empty predict_fun(CenterData data)
             {
                 // std::cout << "[TTI] t_plate_us=" << tti.t_plate_us() << std::endl;
                 tti_node->publish_plate(tti.t_plate_us());   // 持续发布预测击盘时刻 (Unix us)
+                fout << data.timestamp << " " << tti.t_plate_us() << std::endl;
             }
-            // fout2 << "[TTI] ts=" << data.timestamp
-            //           << " can_output=" << tti.can_output()
-            //           << " tti=" << tti.tti_ms() << "ms, "
-            //           << "px=" << tti.land_x_mm() << "mm, py=" << tti.land_y_mm() << "mm, "
-            //           << "F=" << tti.last_F() << "/" << tti.last_F_crit()
-            //           << (tti.cubic_used() ? " (cubic)" : " (quad)") << std::endl;
-            // fout2.flush();
+            fout2 << "[TTI] ts=" << data.timestamp
+                      << " can_output=" << tti.can_output()
+                      << " tti=" << tti.tti_ms() << "ms, "
+                      << "px=" << tti.land_x_mm() << "mm, py=" << tti.land_y_mm() << "mm, "
+                      << "F=" << tti.last_F() << "/" << tti.last_F_crit()
+                      << (tti.cubic_used() ? " (cubic)" : " (quad)") << std::endl;
+            fout2.flush();
 
             // if (tti.can_output() && sender_node)
             // {

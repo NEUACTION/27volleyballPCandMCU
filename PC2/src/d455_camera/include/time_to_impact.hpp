@@ -45,6 +45,7 @@ private:
     double thresh_z_    = 0.6;
     double plate_z_     = 0.0;
     double remind_ms_   = 100.0;
+    double freeze_tolerence_ms_ = 10.0;
 
     std::deque<uint64_t>      ts_;
     std::deque<Eigen::Vector3d> xyz_;

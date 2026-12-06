@@ -91,7 +91,7 @@ float LEG::ReturnMotorPosByT(double t)
 
 float LEG::ReturnMotorVelByT(double t)
 {
-    constexpr double max_velocity = 5.0; // 电机转/秒
+    constexpr double max_velocity = 4.0; // 电机转/秒
     const double start_pos = GetRevsByH(TOTAL_H);
     const double end_pos = GetRevsByH(0.0);
     const double distance = start_pos - end_pos;
@@ -408,8 +408,8 @@ float LEG::TGetMotorRevsByT(double t)
 float LEG::T2GetMotorRevsByT(double t)
 {
     if (t <= 0.0) return static_cast<float>(profile_.acc_c0 / PI_3);
-    if (t > profile_.t_total)
-        return ReturnMotorPosByT(t - profile_.t_total);
+    if (t > profile_.t_total + 1)
+        return ReturnMotorPosByT(t - profile_.t_total - 1);
 
     if (t <= profile_.t_acc)
     {
@@ -501,9 +501,9 @@ float LEG::TGetMotorVelByT(double t)
 /* 速度：加速段直线（匀加速），匀速段随 J 波动，减速段直线（匀减速） */
 float LEG::T2GetMotorVelByT(double t)
 {
-    if (t > profile_.t_total)
-        return ReturnMotorVelByT(t - profile_.t_total);
-    if (t <= 0.0) return 0.0f;
+    if (t > profile_.t_total + 1)
+        return ReturnMotorVelByT(t - profile_.t_total - 1);
+    if (t <= 0.0 || (t > profile_.t_total && t <= profile_.t_total + 1)) return 0.0f;
 
     if (t <= profile_.t_acc)
     {

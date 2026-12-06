@@ -55,6 +55,7 @@ public:
     MotorData tarData;           //期望参数
     float first_pos;
     float all_time;
+    float TarVelSave;
 
 public:
     //构造函数，参数:减速比，最大力矩
@@ -62,6 +63,7 @@ public:
     :tarData({0.0f, 0.0f, 0.0f, 0.0f, 3.0f, 0.6f, 0.5, 0.6, 0, 2}){}
     
     //设置期望PVT参数
+
     void SetTarPara(float tarvel, float tarpos, float tartor);//设置电机各项期望
     void SetTarPosKpKd(float pos_kp, float pos_kd);
     void SetTarVelKpKi(float vel_kp, float vel_ki);
@@ -106,7 +108,11 @@ public:
     static void Solve5thCoeffs(double d_theta, double v1, double a1,
                                double duration,
                                double &c3, double &c4, double &c5);
-    //zlr
+    
+    void SetTarVelOld(float vel);
+
+    float GetTarVelOld();                         
+     //zlr
 };
 
 //腿电机类

@@ -4,6 +4,7 @@
 #include "chassis_driver.h"
 #include "user_task.h"
 
+
 #include <math.h>
 
 /* 全局变量：设备心跳计数；接收回调清零，周期逻辑递增。 */
@@ -43,6 +44,7 @@ DriverMsgsSnapshot_t driverMsgs;
 
 /* 全局机器人状态：供各控制任务共享机器人模式与状态；当前启用。 */
 gRobot_t gRobot;
+float legTarVel = 0;
 volatile bool firstok = 0;
 // volatile bool  armok = 0;
 // volatile bool plateok = 0;
@@ -354,25 +356,25 @@ void DriverControl(FDCAN_HandleTypeDef *hfdcan, uint32_t driverNum, motorTarget_
 		{
 			UserFDCAN_TxStats_t fd3_stats = {0};
 			User_FDCAN_GetTxStats(&fd3_stats);
-			DEBUG("PLATE_CTRL,act=%u,tx=%d,robot=%u,start=%u,firstok=%u,mode=%u/%u,en=%u,fbmode=%u,enerr=%u,vel=%.3f,cmd=%ld,fbpos=%ld,fbvel=%ld,kp=%.3f,ki=%.3f,lastkp=%.3f,lastki=%.3f,err=%u,fd3q=%lu,qdrop=%lu,halok=%lu,halerr=%lu,halcode=0x%08lx,state=%lu,busoff=%lu,txfree=%lu,tec=%lu,rec=%lu,recpass=%lu,lec=%lu,dlec=%lu,actv=%lu,warn=%lu,protooff=%lu,failid=0x%03lx\r\n",
-				  (unsigned int)debug_action, (int)debug_tx_status,
-				  (unsigned int)gRobot.mode, (unsigned int)gRobot.start, (unsigned int)firstok,
-				  (unsigned int)driverTarget->mode, (unsigned int)driverTarget->last_mode,
-				  (unsigned int)driverMsg->enableState, (unsigned int)driverMsg->driverMode,
-				  (unsigned int)driverMsg->enable_error, (double)driverTarget->vel,
-				  (long)((int32_t)(driverTarget->vel * 4096.f)), (long)((int32_t)driverMsg->pos),
-				  (long)((int32_t)driverMsg->vel), (double)driverTarget->vel_kp,
-				  (double)driverTarget->vel_ki, (double)driverTarget->last_vel_kp,
-				  (double)driverTarget->last_vel_ki, (unsigned int)driverMsg->error,
-				  (unsigned long)fd3_stats.queued, (unsigned long)fd3_stats.queue_dropped,
-				  (unsigned long)fd3_stats.hal_ok, (unsigned long)fd3_stats.hal_failed,
-				  (unsigned long)fd3_stats.hal_error, (unsigned long)fd3_stats.hal_state,
-				  (unsigned long)fd3_stats.bus_off_events, (unsigned long)fd3_stats.tx_fifo_free,
-				  (unsigned long)fd3_stats.tx_error_count, (unsigned long)fd3_stats.rx_error_count,
-				  (unsigned long)fd3_stats.rx_error_passive, (unsigned long)fd3_stats.last_protocol_error,
-				  (unsigned long)fd3_stats.data_protocol_error, (unsigned long)fd3_stats.protocol_activity,
-				  (unsigned long)fd3_stats.protocol_warning, (unsigned long)fd3_stats.protocol_bus_off,
-				  (unsigned long)fd3_stats.last_failed_std_id);
+			// DEBUG("PLATE_CTRL,act=%u,tx=%d,robot=%u,start=%u,firstok=%u,mode=%u/%u,en=%u,fbmode=%u,enerr=%u,vel=%.3f,cmd=%ld,fbpos=%ld,fbvel=%ld,kp=%.3f,ki=%.3f,lastkp=%.3f,lastki=%.3f,err=%u,fd3q=%lu,qdrop=%lu,halok=%lu,halerr=%lu,halcode=0x%08lx,state=%lu,busoff=%lu,txfree=%lu,tec=%lu,rec=%lu,recpass=%lu,lec=%lu,dlec=%lu,actv=%lu,warn=%lu,protooff=%lu,failid=0x%03lx\r\n",
+			// 	  (unsigned int)debug_action, (int)debug_tx_status,
+			// 	  (unsigned int)gRobot.mode, (unsigned int)gRobot.start, (unsigned int)firstok,
+			// 	  (unsigned int)driverTarget->mode, (unsigned int)driverTarget->last_mode,
+			// 	  (unsigned int)driverMsg->enableState, (unsigned int)driverMsg->driverMode,
+			// 	  (unsigned int)driverMsg->enable_error, (double)driverTarget->vel,
+			// 	  (long)((int32_t)(driverTarget->vel * 4096.f)), (long)((int32_t)driverMsg->pos),
+			// 	  (long)((int32_t)driverMsg->vel), (double)driverTarget->vel_kp,
+			// 	  (double)driverTarget->vel_ki, (double)driverTarget->last_vel_kp,
+			// 	  (double)driverTarget->last_vel_ki, (unsigned int)driverMsg->error,
+			// 	  (unsigned long)fd3_stats.queued, (unsigned long)fd3_stats.queue_dropped,
+			// 	  (unsigned long)fd3_stats.hal_ok, (unsigned long)fd3_stats.hal_failed,
+			// 	  (unsigned long)fd3_stats.hal_error, (unsigned long)fd3_stats.hal_state,
+			// 	  (unsigned long)fd3_stats.bus_off_events, (unsigned long)fd3_stats.tx_fifo_free,
+			// 	  (unsigned long)fd3_stats.tx_error_count, (unsigned long)fd3_stats.rx_error_count,
+			// 	  (unsigned long)fd3_stats.rx_error_passive, (unsigned long)fd3_stats.last_protocol_error,
+			// 	  (unsigned long)fd3_stats.data_protocol_error, (unsigned long)fd3_stats.protocol_activity,
+			// 	  (unsigned long)fd3_stats.protocol_warning, (unsigned long)fd3_stats.protocol_bus_off,
+			// 	  (unsigned long)fd3_stats.last_failed_std_id);
 		}
 	}
 }
@@ -435,6 +437,7 @@ bool reset_control(void)
                 reset_query_status3 = IfResetOkFlag(&hfdcan1,PTP_MODE,LEG3);
                 reset_query_status4 = IfResetOkFlag(&hfdcan1,PTP_MODE,LEG4);
             }
+
             
             if ((++reset_poll_count % 20U) == 0U)
             {
@@ -908,26 +911,79 @@ void EscControl(void)
 // }
 void MotorControl(void)
 {
+    static bool disableflag = 0;
+    if ( gRobot.mode != 9)
+    {
+        disableflag = 0;
+    }
     switch (gRobot.mode)
     {
         case LEGRESTART:
         {
-            SetDriverState(&hfdcan1, PTP_MODE, LEG1, DISABLE);
-            SetDriverState(&hfdcan1, PTP_MODE, LEG2, DISABLE);
-            SetDriverState(&hfdcan1, PTP_MODE, LEG3, DISABLE);
-            SetDriverState(&hfdcan1, PTP_MODE, LEG4, DISABLE);
-            static uint32_t restart_count = 0U;
-            if ((++restart_count % 200U) == 0U)
+            
+            if ( disableflag == 0)
+            {
+                leg1Tar.vel = leg2Tar.vel = leg3Tar.vel = leg4Tar.vel = 0.0f;
+                DriverControl(&hfdcan1, LEG1, &leg1Tar, &leg1Msg);
+                DriverControl(&hfdcan1, LEG2, &leg2Tar, &leg2Msg);
+                DriverControl(&hfdcan1, LEG3, &leg3Tar, &leg3Msg);
+                DriverControl(&hfdcan1, LEG4, &leg4Tar, &leg4Msg);
+                SetDriverState(&hfdcan1, PTP_MODE, LEG1, DISABLE);
+                SetDriverState(&hfdcan1, PTP_MODE, LEG2, DISABLE);
+                SetDriverState(&hfdcan1, PTP_MODE, LEG3, DISABLE);
+                SetDriverState(&hfdcan1, PTP_MODE, LEG4, DISABLE);
+                disableflag = 1;
+            }
+
+           
+            static uint32_t restart_count = 0;
+            
+            if ( restart_count <= 200)
+            {
+                restart_count++;
+            }
+            else 
             {
                 SetDriverState(&hfdcan1, PTP_MODE, LEG1, ENABLE);
                 SetDriverState(&hfdcan1, PTP_MODE, LEG2, ENABLE);
                 SetDriverState(&hfdcan1, PTP_MODE, LEG3, ENABLE);
                 SetDriverState(&hfdcan1, PTP_MODE, LEG4, ENABLE);
+
+                SetDriverMode(&hfdcan1, PTP_MODE , LEG1 , VEL_MODE ,0);
+                SetDriverMode(&hfdcan1, PTP_MODE , LEG2 , VEL_MODE ,0);
+                SetDriverMode(&hfdcan1, PTP_MODE , LEG3 , VEL_MODE ,0);
+                SetDriverMode(&hfdcan1, PTP_MODE , LEG4 , VEL_MODE ,0);
             }
+            bool beep1 = beep2 = beep3 = beep4 = 0;
+            if (fabs(leg1Tar.pos - 0.0f) <= 0.02f && beep1 == 0)
+            {
+                SetBeep(100);
+                beep1 = 1;
+            }
+            if (fabs(leg2Tar.pos - 0.0f) <= 0.02f && beep2 == 0)
+            {
+                SetBeep(100);
+                beep2 = 1;
+            }
+            if (fabs(leg3Tar.pos - 0.0f) <= 0.02f && beep3 == 0)
+            {
+                SetBeep(100);
+                beep3 = 1;
+            }
+            if (fabs(leg4Tar.pos - 0.0f) <= 0.02f && beep4 == 0)
+            {
+                SetBeep(100);
+                beep4 = 1;
+                // disableflag = 0;
+            }
+            // DEBUG("restart pos%f vel%f \r\n", leg1Tar.pos, leg1Tar.vel);
+            break;
         }
         case LEGPVT:
         {
             LegPVTCtrl();
+            break;
+
         }
 
         case LEGPOSE:
@@ -935,18 +991,18 @@ void MotorControl(void)
             Leg_PosCtrl();
             // static uint32_t leg_debug_count = 0U;
             
-                DEBUG("LEG_POS,1:pos=%.3f,tar=%.3f,vel=%.3f,tcur=%.3f,err=%u;"
-                      "2:pos=%.3f,tar=%.3f,vel=%.3f,tarcur=%.3f,err=%u;"
-                      "3:pos=%.3f,tar=%.3f,vel=%.3f,tarcur=%.3f,err=%u;"
-                      "4:pos=%.3f,tar=%.3f,vel=%.3f,tarcur=%.3f,err=%u\r\n",
-                      (double)leg1Msg.pos, (double)leg1Tar.pos, (double)leg1Msg.vel,
-                      (double)leg1Tar.tor, (unsigned int)leg1Msg.error,
-                      (double)leg2Msg.pos, (double)leg2Tar.pos, (double)leg2Msg.vel,
-                      (double)leg2Tar.tor, (unsigned int)leg2Msg.error,
-                      (double)leg3Msg.pos, (double)leg3Tar.pos, (double)leg3Msg.vel,
-                      (double)leg3Tar.tor, (unsigned int)leg3Msg.error,
-                      (double)leg4Msg.pos, (double)leg4Tar.pos, (double)leg4Msg.vel,
-                      (double)leg4Tar.tor, (unsigned int)leg4Msg.error);
+                // DEBUG("LEG_POS,1:pos=%.3f,tar=%.3f,vel=%.3f,tcur=%.3f,err=%u;"
+                //       "2:pos=%.3f,tar=%.3f,vel=%.3f,tarcur=%.3f,err=%u;"
+                //       "3:pos=%.3f,tar=%.3f,vel=%.3f,tarcur=%.3f,err=%u;"
+                //       "4:pos=%.3f,tar=%.3f,vel=%.3f,tarcur=%.3f,err=%u\r\n",
+                //       (double)leg1Msg.pos, (double)leg1Tar.pos, (double)leg1Msg.vel,
+                //       (double)leg1Tar.tor, (unsigned int)leg1Msg.error,
+                //       (double)leg2Msg.pos, (double)leg2Tar.pos, (double)leg2Msg.vel,
+                //       (double)leg2Tar.tor, (unsigned int)leg2Msg.error,
+                //       (double)leg3Msg.pos, (double)leg3Tar.pos, (double)leg3Msg.vel,
+                //       (double)leg3Tar.tor, (unsigned int)leg3Msg.error,
+                //       (double)leg4Msg.pos, (double)leg4Tar.pos, (double)leg4Msg.vel,
+                //       (double)leg4Tar.tor, (unsigned int)leg4Msg.error);
             
             break;
 
@@ -956,20 +1012,20 @@ void MotorControl(void)
             Leg_VelCtrl();
             // static uint32_t leg_debug_count = 0U;
 
-            DEBUG("LEG_VEL,1:pos=%.3f,tar=%.3f,vel=%.3f,tor=%.3f,err=%u;"
-            "2:pos=%.3f,tar=%.3f,vel=%.3f,tor=%.3f,err=%u;"
-            "3:pos=%.3f,tar=%.3f,vel=%.3f,tor=%.3f,err=%u;"
-            "4:pos=%.3f,tar=%.3f,vel=%.3f,tor=%.3f,err=%u;"
-            "tarPos=%.3f\r\n",
-            (double)leg1Msg.pos, (double)leg1Tar.vel, (double)leg1Msg.vel,
-            (double)leg1Tar.tor, (unsigned int)leg1Msg.error,
-            (double)leg2Msg.pos, (double)leg2Tar.vel, (double)leg2Msg.vel,
-            (double)leg2Tar.tor, (unsigned int)leg2Msg.error,
-            (double)leg3Msg.pos, (double)leg3Tar.vel, (double)leg3Msg.vel,
-            (double)leg3Tar.tor, (unsigned int)leg3Msg.error,
-            (double)leg4Msg.pos, (double)leg4Tar.vel, (double)leg4Msg.vel,
-            (double)leg4Tar.tor, (unsigned int)leg4Msg.error,
-            (double)leg1Tar.pos);
+            // DEBUG("LEG_VEL,1:pos=%.3f,tar=%.3f,vel=%.3f,tor=%.3f,err=%u;"
+            // "2:pos=%.3f,tar=%.3f,vel=%.3f,tor=%.3f,err=%u;"
+            // "3:pos=%.3f,tar=%.3f,vel=%.3f,tor=%.3f,err=%u;"
+            // "4:pos=%.3f,tar=%.3f,vel=%.3f,tor=%.3f,err=%u;"
+            // "tarPos=%.3f;tarVEl=%.3f\r\n",
+            // (double)leg1Msg.pos, (double)leg1Tar.vel, (double)leg1Msg.vel,
+            // (double)leg1Tar.tor, (unsigned int)leg1Msg.error,
+            // (double)leg2Msg.pos, (double)leg2Tar.vel, (double)leg2Msg.vel,
+            // (double)leg2Tar.tor, (unsigned int)leg2Msg.error,
+            // (double)leg3Msg.pos, (double)leg3Tar.vel, (double)leg3Msg.vel,
+            // (double)leg3Tar.tor, (unsigned int)leg3Msg.error,
+            // (double)leg4Msg.pos, (double)leg4Tar.vel, (double)leg4Msg.vel,
+            // (double)leg4Tar.tor, (unsigned int)leg4Msg.error,
+            // (double)leg1Tar.pos,  (double)legTarVel);
        break;
 
         }

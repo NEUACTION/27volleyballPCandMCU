@@ -1,6 +1,7 @@
 # Goal: 目标位置
 geometry_msgs/Pose target_pose
 geometry_msgs/Twist target_vel  # 当前速度
+float32 legtarvel
 Motor tarleg1
 Motor tarleg2
 Motor tarleg3

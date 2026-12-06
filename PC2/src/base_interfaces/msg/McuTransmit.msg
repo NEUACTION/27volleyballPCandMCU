@@ -1,7 +1,7 @@
 #主控发给mcu的数，根据需要改
 #判断主控断了
 Flag pcflag
-
+float32 legtarvel
 int32 period_cnt_pc
 int32 mode
 bool start

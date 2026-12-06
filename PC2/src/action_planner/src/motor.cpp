@@ -323,3 +323,13 @@ float BASE_MOTOR::ChangeVel(float vel, float pos , float kw, float kc, float pos
     }
     return velchanged;
 }
+
+void BASE_MOTOR::SetTarVelOld(float vel)
+{
+    TarVelSave = vel;
+}
+
+float BASE_MOTOR::GetTarVelOld(void)
+{
+    return TarVelSave;
+}

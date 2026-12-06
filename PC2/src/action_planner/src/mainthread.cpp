@@ -227,38 +227,38 @@ void actionPlannerNode::mainThread()
       }
       // ==================== 区域：等待 reset 就绪 结束 ====================
             // ==================== 区域：等待指定时刻 开始 ====================
-      static int64_t target_us = 0;
-      static int64_t last_dataFromZhu = -1;
-      static bool fired = false;
+      // static int64_t target_us = 0;
+      // static int64_t last_dataFromZhu = -1;
+      // static bool fired = false;
 
-      // 收到新的 dataFromZhu 时，设定目标时刻（统一用 us）
-      if (dataFromZhu.data > 0 && dataFromZhu.data != last_dataFromZhu)
-      {
-          target_us = dataFromZhu.data - 200000;   // 200ms 补偿，单位 us
-          last_dataFromZhu = dataFromZhu.data;
-          fired = false;
-      }
-      auto now = std::chrono::system_clock::now();
-      int64_t now_us = std::chrono::duration_cast<std::chrono::microseconds>(
-          now.time_since_epoch()).count();
-          this->logger()->info("zhu: {} my:{}", dataFromZhu.data, now_us);
-      zhutxdata.data = 0;
-      PublishToZhuTX();
-      if(target_us == 0)continue;
+      // // 收到新的 dataFromZhu 时，设定目标时刻（统一用 us）
+      // if (dataFromZhu.data > 0 && dataFromZhu.data != last_dataFromZhu)
+      // {
+      //     target_us = dataFromZhu.data - 200000;   // 200ms 补偿，单位 us
+      //     last_dataFromZhu = dataFromZhu.data;
+      //     fired = false;
+      // }
+      // auto now = std::chrono::system_clock::now();
+      // int64_t now_us = std::chrono::duration_cast<std::chrono::microseconds>(
+      //     now.time_since_epoch()).count();
+      //     this->logger()->info("zhu: {} my:{}", dataFromZhu.data, now_us);
+      // zhutxdata.data = 0;
+      // PublishToZhuTX();
+      // if(target_us == 0)continue;
 
-      // continue;
-      // 还没到点就 continue
-      if (!fired && target_us > 0 && now_us < target_us)
-      {
-          continue;
-      }
+      // // continue;
+      // // 还没到点就 continue
+      // if (!fired && target_us > 0 && now_us < target_us)
+      // {
+      //     continue;
+      // }
       
-      // 到点了，只触发一次
-      if (!fired && target_us > 0 && now_us >= target_us)
-      {
-          fired = true;
-          // t = 0;
-      }
+      // // 到点了，只触发一次
+      // if (!fired && target_us > 0 && now_us >= target_us)
+      // {
+      //     fired = true;
+      //     // t = 0;
+      // }
 
       // ==================== 区域：等待指定时刻 结束 ====================
       // ==================== 区域：自动控制执行 开始 ====================
@@ -271,7 +271,7 @@ void actionPlannerNode::mainThread()
         
       }
       // ==================== 区域：自动控制执行 结束 ====================
-
+      plannerNode->logger()->info("mode={}", GetMode());
 
     }
     else

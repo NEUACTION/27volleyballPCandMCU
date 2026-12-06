@@ -470,6 +470,7 @@ void actionPlannerNode::LoadToCtrlData()
     plannerGoalToCtrl.tarleg4.motor_vel_kp = leg.LegFour.GetTarVel_Kp();
     plannerGoalToCtrl.tarleg4.motor_vel_ki = leg.LegFour.GetTarVel_Ki();
 
+    plannerGoalToCtrl.legtarvel = leg.LegOne.GetTarVelOld();
     this->logger()->info("tarcur1{} tarcur2{} tarcur3{} tarcur4{}", plannerGoalToCtrl.tarleg1.motor_cur, plannerGoalToCtrl.tarleg2.motor_cur, plannerGoalToCtrl.tarleg3.motor_cur, plannerGoalToCtrl.tarleg4.motor_cur);
 
     // ===== sword =====

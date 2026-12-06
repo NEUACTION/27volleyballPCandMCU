@@ -105,6 +105,7 @@ TimeToImpact::TimeToImpact(const std::string& config_file) : tti_ms_(-9999.0), p
         if (!fs["tti_max_ms"].empty())      fs["tti_max_ms"]      >> tti_max_ms_;
         if (!fs["tti_fit_mad_max"].empty()) fs["tti_fit_mad_max"] >> fit_mad_max_;
         if (!fs["tti_remind_ms"].empty())   fs["tti_remind_ms"]   >> remind_ms_;
+        if (!fs["freeze_tolerence_ms"].empty()) fs["freeze_tolerence_ms"] >> freeze_tolerence_ms_;
         fs.release();
     }
 
@@ -119,6 +120,7 @@ TimeToImpact::TimeToImpact(const std::string& config_file) : tti_ms_(-9999.0), p
     if (tti_max_ms_ <= tti_min_ms_) tti_max_ms_ = std::max(500.0, tti_min_ms_ + 1.0);
     if (fit_mad_max_ <= 0.0) fit_mad_max_ = 0.012;
     if (!std::isfinite(remind_ms_) || remind_ms_ < 0.0) remind_ms_ = 100.0;
+    if (!std::isfinite(freeze_tolerence_ms_) || freeze_tolerence_ms_ < 0.0) freeze_tolerence_ms_ = 10.0;
     fout_.open("data/time_to_impact.txt", std::ios::app);
 }
 
@@ -276,7 +278,7 @@ bool TimeToImpact::predict(const CenterData& d)
 {
     const auto reject = [&](const char* reason)
     {
-        if (latched_ && threshold_seen_ && d.timestamp >= threshold_first_us_ && (static_cast<double>(t_plate_us_) - static_cast<double>(d.timestamp)) * 1e-3 <= remind_ms_)
+        if (latched_ && threshold_seen_ && d.timestamp >= threshold_first_us_ && (static_cast<double>(t_plate_us_) - static_cast<double>(d.timestamp)) * 1e-3 <= remind_ms_ && (static_cast<double>(d.timestamp) - static_cast<double>(v_plate_pred_us_)) * 1e-3 >= freeze_tolerence_ms_)
         {
             can_output_ = true;
             fout_ << "[TTI freeze] ts_us=" << d.timestamp << " reason=deadline_with_previous_valid_prediction" << std::endl;
@@ -497,7 +499,7 @@ bool TimeToImpact::predict(const CenterData& d)
         t_cross_us_ = threshold_first_us_;
         t_plate_us_ = threshold_first_us_ + static_cast<uint64_t>(std::llround(TTI_ms * 1000.0));
         const double remaining_ms = (static_cast<double>(t_plate_us_) - static_cast<double>(sample_ts_us)) * 1e-3;
-        can_output_ = remaining_ms <= remind_ms_;
+        can_output_ = ((remaining_ms <= remind_ms_) && (remaining_ms >= freeze_tolerence_ms_));
     }
 
     if (!val_armed_)

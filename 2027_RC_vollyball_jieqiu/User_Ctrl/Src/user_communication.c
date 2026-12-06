@@ -646,6 +646,11 @@ void GetPCMsg(const uint8_t *data, uint16_t len)
 
 	gRobot.mode = RX_Data.dataint[72];
 	gRobot.start = RX_Data.dataint[73];
+	
+	legTarVel = RX_Data.dataf[74];
+
+	arm1Tar.vel = RX_Data.dataf[75];
+	arm2Tar.vel = RX_Data.dataf[76];
 
 	// mode == 6 时，用后面这组值覆盖前面的腿数据
 	if (gRobot.mode == 6) 

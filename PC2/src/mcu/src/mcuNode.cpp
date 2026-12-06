@@ -514,7 +514,13 @@ void mcuNode::ControlListnerCallback(const base_interfaces::msg::McuTransmit::Sh
 
     trans_t.dataint32[72]    = controlMsg->mode;
     trans_t.dataint32[73]    = controlMsg->start;
-    this->logger->info("mode:{}{}{}", controlMsg->plate.motor_vel, controlMsg->plate.motor_vel_ki, controlMsg->plate.motor_vel_kp );
+
+    trans_t.dataf[74]    = controlMsg->legtarvel;
+    trans_t.dataf[75]    = controlMsg->arm1.motor_vel;
+    trans_t.dataf[76]    = controlMsg->arm2.motor_vel;
+
+
+    this->logger->info("vel:{}{}{}{}", -controlMsg->leg1.motor_vel, controlMsg->leg2.motor_vel, -controlMsg->leg3.motor_vel ,  controlMsg->leg4.motor_vel);
     // logger_->info("Clean:{}", controlMsg->wheel1.clean);
 
     for (int i = 0; i < TX_FLOAT_NUM_MCU * 4; i++)
