@@ -1,0 +1,18 @@
+# Author: 澜汐善溟渊(Hafilsave)
+%YAML:1.0
+---
+
+# 相机配置文件
+# camera_type和path查询方法: v4l2-ctl --list-devices 查询相机id，根据id查询v4l2-ctl -d /dev/video<id> --info 2>/dev/null找camera_type和usb path
+name: "slope"
+path: "usb-0000:00:14.0-3"
+camera_type: "LRCP"
+width: 1280
+height: 720
+fps: 120
+exposure: 50
+gain: 50
+wb_temperature: 4000
+max_failures: 3
+if_camera: 1 # true=连接实时相机; false=回放 video_path 指定的视频文件
+video_path: "" # if_camera=false 时生效, 例如 "/home/hafilsave/recordings/test.mp4"
