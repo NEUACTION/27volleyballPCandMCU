@@ -106,6 +106,9 @@ void actionPlannerNode::UpperTaskF()
             
             float pos = leg.T2GetMotorRevsByT(t1);
             float vel = leg.T2GetMotorVelByT(t1);
+            float cur = leg.PartPara(t1, 40, 40, 0, 0, 0);
+            float kp = leg.PartPara(t1, 2.3, 1, 2, 0, 1);
+            float ki = leg.PartPara(t1, 1, 2.3, 1, 0, 1);
             leg.LegOne.SetTarVelOld(vel);
             float leg1vel = leg.LegOne.ChangeVel(vel, pos,20.f,3.f, 
                 leg.LegTwo.GetActPos());
@@ -119,29 +122,39 @@ void actionPlannerNode::UpperTaskF()
             // leg.LegTwo.SetTarPara(0, pos, 0);
             // leg.LegThree.SetTarPara(0, pos, 0);
             // leg.LegFour.SetTarPara(0, pos, 0);
-            leg.LegOne.SetTarPara(leg1vel, pos, 40.f);
-            leg.LegTwo.SetTarPara(leg2vel, pos, 40.f);
-            leg.LegThree.SetTarPara(leg3vel, pos, 40.f);
-            leg.LegFour.SetTarPara(leg4vel, pos, 40.f);
+            leg.LegOne.SetTarPara(leg1vel, pos, cur);
+            leg.LegTwo.SetTarPara(leg2vel, pos, cur);
+            leg.LegThree.SetTarPara(leg3vel, pos, cur);
+            leg.LegFour.SetTarPara(leg4vel, pos, cur);
 
-            leg.LegOne.SetTarVelKpKi(2.f, 2.f);
-            leg.LegTwo.SetTarVelKpKi(2.f, 2.f);
-            leg.LegThree.SetTarVelKpKi(2.f, 2.f);
-            leg.LegFour.SetTarVelKpKi(2.f, 2.f);
+            leg.LegOne.SetTarVelKpKi(kp, ki);
+            leg.LegTwo.SetTarVelKpKi(kp, ki);
+            leg.LegThree.SetTarVelKpKi(kp, ki);
+            leg.LegFour.SetTarVelKpKi(kp, ki);
 
             // leg.LegOne.SetTarPosKpKd(4, 0.005);
             // leg.LegTwo.SetTarPosKpKd(4, 0.005);
             // leg.LegThree.SetTarPosKpKd(4, 0.005);
             // leg.LegFour.SetTarPosKpKd(4, 0.005);
-            plannerNode->logger()->info("nowposplate1:{} 2:{} 3:{} 4:{} tar:{};"
+            /*隔周期匹配*/
+            static float last1platepos = 0;
+            static float last2platepos = 0;
+            static float last3platepos = 0;
+            
+            plannerNode->logger()->info("nowposplate1:{} 2:{} 3:{} 4:{} nowtar:{} last1{} last2{} last3{};"
                 "nowposmotor1:{} 2:{} 3:{} 4:{} tar:{};"
                 "nowvel1:{} 2:{} 3:{} 4:{} tar1:{} tar2:{}",
                 leg.GetHByTheta((double)leg.LegOne.GetActPos()*3.1415/3), leg.GetHByTheta((double)leg.LegTwo.GetActPos()*3.1415/3) ,
                 leg.GetHByTheta((double)leg.LegThree.GetActPos()*3.1415/3) ,leg.GetHByTheta((double)leg.LegFour.GetActPos()*3.1415/3), 
-                leg.GetHByTheta((double)pos*3.1415/3),
+                leg.GetHByTheta((double)pos*3.1415/3), last1platepos, last2platepos, last3platepos,
                 leg.LegOne.GetActPos(), leg.LegTwo.GetActPos(), leg.LegThree.GetActPos(), leg.LegFour.GetActPos(), pos,
                 leg.LegOne.GetActVel(), leg.LegTwo.GetActVel(), leg.LegThree.GetActVel(), leg.LegFour.GetActVel(), vel, leg.LegFour.ChangeVel(vel, pos,20.f,3.f, 
                 leg.LegThree.GetActPos()));
+            
+            last3platepos = last2platepos;
+            last2platepos = last1platepos;
+            last1platepos = leg.GetHByTheta((double)pos*3.1415/3);
+            
             if(leg.GetHByTheta((double)leg.LegOne.GetActPos()) >= 147.05 && legok == 0)
             {
                 plannerNode->logger()->info("t{} {}", t1, t);

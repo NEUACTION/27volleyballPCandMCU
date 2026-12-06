@@ -571,3 +571,30 @@ float LEG::FIVE2GetMotorVelByT(double t)
           + 4.0 * profile_.dec_c4 * pow(tau, 3.0)
           + 5.0 * profile_.dec_c5 * pow(tau, 4.0)) / PI_3);
 }
+float LEG::PartPara(double t, double para1 ,double para2, double para3,double para4,double para5)
+{
+    if (t > profile_.t_total + 1)
+        return para5;
+    if (t <= 0.0 || (t > profile_.t_total && t <= profile_.t_total + 1)) return para4;
+
+    if (t <= profile_.t_acc)
+    {
+        return para1;
+    }
+    if (t <= profile_.t_acc + profile_.t_const)
+    {
+        return para2;
+    }
+    else
+    {
+        return para3;
+    }  
+}
+// float LEG::PartKp(double t, double kp1, double kp2, double kp3)
+// {
+
+// }
+// float LEG::PartKi(double t, double ki1, double ki2, double ki3)
+// {
+
+// }

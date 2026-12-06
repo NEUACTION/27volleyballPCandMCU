@@ -345,8 +345,16 @@ void User_Task(void *argument)
 		// GetPSNum();
 		// if(gRobot.runSucceedFlag)
 		// {
-		
-		
+		// wheel1Tar.vel = wheel2Tar.vel = wheel3Tar.vel = wheel4Tar.vel = 0.f;
+		// wheel1Tar.pos = wheel2Tar.pos = wheel3Tar.pos = wheel4Tar.pos = 0.f;
+
+		// {
+			
+		// 	SteeringWheelCtrl(&hfdcan1, WHEEL1, wheel1Tar.vel, wheel1Tar.pos, wheel1Tar.hsv);
+		// 	SteeringWheelCtrl(&hfdcan1, WHEEL2, wheel3Tar.vel, wheel3Tar.pos, wheel3Tar.hsv);
+		// 	SteeringWheelCtrl(&hfdcan3, WHEEL3, wheel2Tar.vel, wheel2Tar.pos, wheel2Tar.hsv); 
+		// 	SteeringWheelCtrl(&hfdcan3, WHEEL4, wheel4Tar.vel, wheel4Tar.pos, wheel4Tar.hsv);
+		// }
 /*阶段0复位*/
 		// DEBUG("mode%d",gRobot.mode);
 		if(!reset_flag)
