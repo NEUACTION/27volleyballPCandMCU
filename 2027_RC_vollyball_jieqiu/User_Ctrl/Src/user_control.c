@@ -654,43 +654,35 @@ void changeMode()
         {
             case LEGVEL:
             {
-                   
-				
-            
-			
-			static bool waiting_flag = 0;
-			static uint32_t waiting_cnt = 0;
-			if(!waiting_flag)//不确定必要性
-			{
-				waiting_cnt++;
-				if(waiting_cnt > 100)
-				{
-					waiting_flag = 1;
-				}
-			}
-            else
-            {
-                SetDriverMode(&hfdcan1, PTP_MODE , LEG1 , VEL_MODE ,0);
-                SetDriverMode(&hfdcan1, PTP_MODE , LEG2 , VEL_MODE ,0);
-                SetDriverMode(&hfdcan1, PTP_MODE , LEG3 , VEL_MODE ,0);
-                SetDriverMode(&hfdcan1, PTP_MODE , LEG4 , VEL_MODE ,0);
+                static bool waiting_flag = 0;
+                static uint32_t waiting_cnt = 0;
+                if(!waiting_flag)//不确定必要性
+                {
+                    waiting_cnt++;
+                    if(waiting_cnt > 100)
+                    {
+                        waiting_flag = 1;
+                    }
+                }
+                else
+                {
+                    SetDriverMode(&hfdcan1, PTP_MODE , LEG1 , VEL_MODE ,0);
+                    SetDriverMode(&hfdcan1, PTP_MODE , LEG2 , VEL_MODE ,0);
+                    SetDriverMode(&hfdcan1, PTP_MODE , LEG3 , VEL_MODE ,0);
+                    SetDriverMode(&hfdcan1, PTP_MODE , LEG4 , VEL_MODE ,0);
 
-                
-                SetDriverState(&hfdcan1, PTP_MODE, LEG1, ENABLE);
-                SetDriverState(&hfdcan1, PTP_MODE, LEG2, ENABLE);
-                SetDriverState(&hfdcan1, PTP_MODE, LEG3, ENABLE);
-                SetDriverState(&hfdcan1, PTP_MODE, LEG4, ENABLE);
-				
-                firstok = 1;
-            }
-            break;
+                    
+                    SetDriverState(&hfdcan1, PTP_MODE, LEG1, ENABLE);
+                    SetDriverState(&hfdcan1, PTP_MODE, LEG2, ENABLE);
+                    SetDriverState(&hfdcan1, PTP_MODE, LEG3, ENABLE);
+                    SetDriverState(&hfdcan1, PTP_MODE, LEG4, ENABLE);
+                    
+                    firstok = 1;
+                }
+                break;
             }
             case LEGPVT:
             {
-                
-                    
-                
-                
                 static bool waiting_flag = 0;
                 static uint32_t waiting_cnt = 0;
                 if(!waiting_flag)//不确定必要性
@@ -721,10 +713,6 @@ void changeMode()
             }
             case LEGPOSE:
             {
-                
-                
-                
-                
                 static bool waiting_flag = 0;
                 static uint32_t waiting_cnt = 0;
                 if(!waiting_flag)//不确定必要性
@@ -758,7 +746,6 @@ void changeMode()
                 
                 hsvctrl();
                 ChassisControl();
-                    
                 
                 /*如果到位了*/
                 // if ()
@@ -769,13 +756,13 @@ void changeMode()
             }
             case ARM:
             {
-                DriverControl(&hfdcan3, ARM1, &arm1Tar, &arm1Msg);
-                DriverControl(&hfdcan3, ARM2, &arm2Tar, &arm2Msg);
-                // PosCtrl(&hfdcan3, PTP_MODE, ARM1, arm1Tar.pos,
-                            // 1.2f, -1);
-                // PosCtrl(&hfdcan3, PTP_MODE, ARM2, arm2Tar.pos,
-                            // 1.2f, -1);
-                DEBUG("TARPOS%f %f %f %f %d %d\r\n", arm1Tar.pos, arm2Tar.pos, arm1Msg.pos, arm2Msg.pos, arm1Msg.reset_pos_ok_flag, arm2Msg.reset_pos_ok_flag);
+                // DriverControl(&hfdcan3, ARM1, &arm1Tar, &arm1Msg);
+                // DriverControl(&hfdcan3, ARM2, &arm2Tar, &arm2Msg);
+                PosCtrl(&hfdcan3, PTP_MODE, ARM1, arm1Tar.pos,
+                            1.2f, -1);
+                PosCtrl(&hfdcan3, PTP_MODE, ARM2, arm2Tar.pos,
+                            1.2f, -1);
+                // DEBUG("TARPOS%f %f %f %f %d %d\r\n", arm1Tar.pos, arm2Tar.pos, arm1Msg.pos, arm2Msg.pos, arm1Msg.reset_pos_ok_flag, arm2Msg.reset_pos_ok_flag);
                 static uint32_t waiting_cnt = 0;
                 if (fabs(arm1Msg.pos - arm1Tar.pos) <=
                     0.02f)
@@ -785,6 +772,8 @@ void changeMode()
                     {
                         waiting_cnt = 2001;
                         SetBeep(100);
+                        arm1Tar.mode = 1;
+                        arm2Tar.mode = 1;
                         firstok = 1;
                     }
                 }
@@ -869,10 +858,16 @@ void changeMode()
                     }
                     else
                     {
+                        arm1Tar.mode = 1;
+                        arm2Tar.mode = 1;
                         firstok = 1;
                     }
                 }
                 
+                break;
+            }
+            default:
+            {
                 break;
             }
         }
@@ -880,35 +875,6 @@ void changeMode()
 
 }
 
-/**
- * @brief 电调控制
- */
-/* 函数：将全局 esc 值写入 TIM8 通道 4；当前启用。 */
-void EscControl(void)
-{
-	__HAL_TIM_SET_COMPARE(&htim8, TIM_CHANNEL_4, esc);
-}
-
-/**
- * @brief 电机控制
- */
-// void MotorControl(void)
-// {
-//     DriverControl(&FDCAN_WL, WHEEL1, &wheel1Tar, &wheel1Msg);
-//     DriverControl(&FDCAN_TK, WHEEL2, &wheel2Tar, &wheel2Msg);
-//     DriverControl(&FDCAN_WL, WHEEL3, &wheel3Tar, &wheel3Msg);
-//     DriverControl(&FDCAN_WL, WHEEL4, &wheel4Tar, &wheel4Msg);
-
-//     DriverControl(&FDCAN_WL, LEG1, &leg1Tar, &leg1Msg);
-//     DriverControl(&FDCAN_TK, LEG2, &leg2Tar, &leg2Msg);
-//     DriverControl(&FDCAN_WL, LEG3, &leg3Tar, &leg3Msg);
-//     DriverControl(&FDCAN_WL, LEG4, &leg4Tar, &leg4Msg);
-
-//     DriverControl(&FDCAN_TK, slide, &slideTar, &slideMsg);
-//     DMControl(&FDCAN_TK, arm1, &arm1Tar);
-//     DMControl(&FDCAN_TK, arm2, &arm2Tar);
-//     DMControl(&FDCAN_TK, plate, &plateTar);
-// }
 void MotorControl(void)
 {
     static bool disableflag = 0;
@@ -954,7 +920,7 @@ void MotorControl(void)
                 SetDriverMode(&hfdcan1, PTP_MODE , LEG3 , VEL_MODE ,0);
                 SetDriverMode(&hfdcan1, PTP_MODE , LEG4 , VEL_MODE ,0);
             }
-            bool beep1 = beep2 = beep3 = beep4 = 0;
+            static bool beep1 = false, beep2 = false, beep3 = false, beep4 = false;
             if (fabs(leg1Tar.pos - 0.0f) <= 0.02f && beep1 == 0)
             {
                 SetBeep(100);
@@ -974,9 +940,7 @@ void MotorControl(void)
             {
                 SetBeep(100);
                 beep4 = 1;
-                // disableflag = 0;
             }
-            // DEBUG("restart pos%f vel%f \r\n", leg1Tar.pos, leg1Tar.vel);
             break;
         }
         case LEGPVT:
@@ -989,64 +953,31 @@ void MotorControl(void)
         case LEGPOSE:
         {
             Leg_PosCtrl();
-            // static uint32_t leg_debug_count = 0U;
-            
-                // DEBUG("LEG_POS,1:pos=%.3f,tar=%.3f,vel=%.3f,tcur=%.3f,err=%u;"
-                //       "2:pos=%.3f,tar=%.3f,vel=%.3f,tarcur=%.3f,err=%u;"
-                //       "3:pos=%.3f,tar=%.3f,vel=%.3f,tarcur=%.3f,err=%u;"
-                //       "4:pos=%.3f,tar=%.3f,vel=%.3f,tarcur=%.3f,err=%u\r\n",
-                //       (double)leg1Msg.pos, (double)leg1Tar.pos, (double)leg1Msg.vel,
-                //       (double)leg1Tar.tor, (unsigned int)leg1Msg.error,
-                //       (double)leg2Msg.pos, (double)leg2Tar.pos, (double)leg2Msg.vel,
-                //       (double)leg2Tar.tor, (unsigned int)leg2Msg.error,
-                //       (double)leg3Msg.pos, (double)leg3Tar.pos, (double)leg3Msg.vel,
-                //       (double)leg3Tar.tor, (unsigned int)leg3Msg.error,
-                //       (double)leg4Msg.pos, (double)leg4Tar.pos, (double)leg4Msg.vel,
-                //       (double)leg4Tar.tor, (unsigned int)leg4Msg.error);
-            
             break;
 
         }
          case LEGVEL:
         {
             Leg_VelCtrl();
-            // static uint32_t leg_debug_count = 0U;
-
-            // DEBUG("LEG_VEL,1:pos=%.3f,tar=%.3f,vel=%.3f,tor=%.3f,err=%u;"
-            // "2:pos=%.3f,tar=%.3f,vel=%.3f,tor=%.3f,err=%u;"
-            // "3:pos=%.3f,tar=%.3f,vel=%.3f,tor=%.3f,err=%u;"
-            // "4:pos=%.3f,tar=%.3f,vel=%.3f,tor=%.3f,err=%u;"
-            // "tarPos=%.3f;tarVEl=%.3f\r\n",
-            // (double)leg1Msg.pos, (double)leg1Tar.vel, (double)leg1Msg.vel,
-            // (double)leg1Tar.tor, (unsigned int)leg1Msg.error,
-            // (double)leg2Msg.pos, (double)leg2Tar.vel, (double)leg2Msg.vel,
-            // (double)leg2Tar.tor, (unsigned int)leg2Msg.error,
-            // (double)leg3Msg.pos, (double)leg3Tar.vel, (double)leg3Msg.vel,
-            // (double)leg3Tar.tor, (unsigned int)leg3Msg.error,
-            // (double)leg4Msg.pos, (double)leg4Tar.vel, (double)leg4Msg.vel,
-            // (double)leg4Tar.tor, (unsigned int)leg4Msg.error,
-            // (double)leg1Tar.pos,  (double)legTarVel);
-       break;
-
+            break;
         }
         case WHEEL:
         {
             hsvctrl();
-		
             ChassisControl();
             break;
         }
         case ARM:
         {
-        
-            PosCtrl(&hfdcan3, PTP_MODE, ARM1, arm1Tar.pos, arm1Tar.pos_kp, arm1Tar.pos_kd);
-            PosCtrl(&hfdcan3, PTP_MODE, ARM2, arm2Tar.pos, arm2Tar.pos_kp, arm2Tar.pos_kd);
+            // PosCtrl(&hfdcan3, PTP_MODE, ARM1, arm1Tar.pos, arm1Tar.pos_kp, arm1Tar.pos_kd);
+            // PosCtrl(&hfdcan3, PTP_MODE, ARM2, arm2Tar.pos, arm2Tar.pos_kp, arm2Tar.pos_kd);
+            DriverControl(&hfdcan3, ARM1, &arm1Tar, &arm1Msg);
+            DriverControl(&hfdcan3, ARM2, &arm2Tar, &arm2Msg);
             break;
         }
         case OSLIDE:
         {
             PosCtrl(&hfdcan3, PTP_MODE, SLIDE, slideTar.pos, 1.f, 0.005f);
-            // DEBUG("%f %f %d", slideTar.pos, slideMsg.pos, slideMsg.error);
             break;
         }
         case OPLATE:
@@ -1057,8 +988,15 @@ void MotorControl(void)
         case SERVE:
         {
             DriverControl(&hfdcan3, PLATE, &plateTar, &plateMsg);
-            PosCtrl(&hfdcan3, PTP_MODE, ARM1, arm1Tar.pos, arm1Tar.pos_kp, arm1Tar.pos_kd);
-            PosCtrl(&hfdcan3, PTP_MODE, ARM2, arm2Tar.pos, arm2Tar.pos_kp, arm2Tar.pos_kd);   break;
+            // PosCtrl(&hfdcan3, PTP_MODE, ARM1, arm1Tar.pos, arm1Tar.pos_kp, arm1Tar.pos_kd);
+            // PosCtrl(&hfdcan3, PTP_MODE, ARM2, arm2Tar.pos, arm2Tar.pos_kp, arm2Tar.pos_kd); 
+            DriverControl(&hfdcan3, ARM1, &arm1Tar, &arm1Msg);
+            DriverControl(&hfdcan3, ARM2, &arm2Tar, &arm2Msg);
+            break;
+        }
+        default:
+        {
+            break;
         }
     }
 }
