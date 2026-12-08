@@ -439,19 +439,19 @@ bool reset_control(void)
             }
 
             
-            if ((++reset_poll_count % 20U) == 0U)
-            {
-                DEBUG("LEGPOSE_RESET_TX,count=%lu,stage=%u,can=0x%03X,en1_tx=%d,en2_tx=%d,en3_tx=%d,en4_tx=%d,query1_tx=%d,query2_tx=%d,query3_tx=%d,query4_tx=%d,fb1=%u,fb2=%u,fb3=%u,fb4=%u\r\n",
-                    (unsigned long)reset_poll_count,
-                    (unsigned int)reset_stage,
-                    (unsigned int)0x301U,          /* 请按实际 LEG 对应的 CAN ID 修改 */
-                    (int)reset_enable_status1, (int)reset_enable_status2, (int)reset_enable_status3, (int)reset_enable_status4,
-                    (int)reset_query_status1, (int)reset_query_status2, (int)reset_query_status3, (int)reset_query_status4,
-                    (unsigned int)leg1Msg.reset_pos_ok_flag,
-                    (unsigned int)leg2Msg.reset_pos_ok_flag,
-                    (unsigned int)leg3Msg.reset_pos_ok_flag,
-                    (unsigned int)leg4Msg.reset_pos_ok_flag);
-            }
+            // if ((++reset_poll_count % 20U) == 0U)
+            // {
+            //     DEBUG("LEGPOSE_RESET_TX,count=%lu,stage=%u,can=0x%03X,en1_tx=%d,en2_tx=%d,en3_tx=%d,en4_tx=%d,query1_tx=%d,query2_tx=%d,query3_tx=%d,query4_tx=%d,fb1=%u,fb2=%u,fb3=%u,fb4=%u\r\n",
+            //         (unsigned long)reset_poll_count,
+            //         (unsigned int)reset_stage,
+            //         (unsigned int)0x301U,          /* 请按实际 LEG 对应的 CAN ID 修改 */
+            //         (int)reset_enable_status1, (int)reset_enable_status2, (int)reset_enable_status3, (int)reset_enable_status4,
+            //         (int)reset_query_status1, (int)reset_query_status2, (int)reset_query_status3, (int)reset_query_status4,
+            //         (unsigned int)leg1Msg.reset_pos_ok_flag,
+            //         (unsigned int)leg2Msg.reset_pos_ok_flag,
+            //         (unsigned int)leg3Msg.reset_pos_ok_flag,
+            //         (unsigned int)leg4Msg.reset_pos_ok_flag);
+            // }
             
             if(leg1Msg.reset_pos_ok_flag && leg2Msg.reset_pos_ok_flag && leg3Msg.reset_pos_ok_flag && leg4Msg.reset_pos_ok_flag)
             {
