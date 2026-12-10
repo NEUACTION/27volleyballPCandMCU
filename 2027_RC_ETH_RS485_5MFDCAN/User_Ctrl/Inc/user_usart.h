@@ -6,6 +6,7 @@ extern "C" {
 #endif
 
 #include "common.h"
+#include "usart.h"
 
 // DEBUG 发数用
 #define DEBUG_UART_HANDLER             (huart8)          
@@ -21,16 +22,13 @@ extern uint8_t debug_buffer[DEBUG_BUFFER_SIZE];
     }\
 }
 
-#define VALVE_UART		huart7
-#define VALVE_TX_LEN	19
-extern uint8_t valve_num[VALVE_TX_LEN - 4];
 
-#define PS_UART			huart9
-#define PS_RX_LEN 	    16
-#define PS_TX_LEN       16
-extern uint8_t ps_num[PS_RX_LEN - 4];
-extern uint8_t ps_rxbuffer[PS_RX_LEN];
-extern uint8_t ps_txbuffer[PS_TX_LEN];
+// #define PS_UART			huart9
+// #define PS_RX_LEN 	    16
+// #define PS_TX_LEN       16
+// extern uint8_t ps_num[PS_RX_LEN - 4];
+// extern uint8_t ps_rxbuffer[PS_RX_LEN];
+// extern uint8_t ps_txbuffer[PS_TX_LEN];
 
 /*
  * UART8 RX via DMA (ReceiveToIdle)

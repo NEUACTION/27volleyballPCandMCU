@@ -1,6 +1,4 @@
-/*
-*
-*/
+
 #include "user_usart.h"
 #include "user_control.h"
 

@@ -10,10 +10,12 @@ extern "C" {
 
 extern osThreadId_t user_task;
 extern TaskHandle_t user_task_handle;
+extern volatile bool firstok;
 
 void User_Task_Init(void);
 void User_Task(void *argument);
-
+void hsvctrl(void);
+void SetBeep(uint32_t time);
 #ifdef __cplusplus
 }
 #endif

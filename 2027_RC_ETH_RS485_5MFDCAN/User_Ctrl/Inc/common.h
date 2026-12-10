@@ -30,8 +30,11 @@ extern "C" {
     #define PI 3.14159265358979323846
 #endif
 
-#define BEEP_ON  ((void)0)
-#define BEEP_OFF ((void)0)
+/* 宏：将蜂鸣器 GPIO 置高，当前用于开启蜂鸣器；定义后可供控制模块调用。 */
+#define BEEP_ON  HAL_GPIO_WritePin(BUZZER_GPIO_Port, BUZZER_Pin, GPIO_PIN_SET)
+/* 宏：将蜂鸣器 GPIO 置低，当前用于关闭蜂鸣器；定义后可供控制模块调用。 */
+#define BEEP_OFF HAL_GPIO_WritePin(BUZZER_GPIO_Port, BUZZER_Pin, GPIO_PIN_RESET)
+
 
 TickType_t ms_to_ticks(uint32_t timeout_ms);
 

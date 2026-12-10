@@ -7,6 +7,8 @@
 
 #include "FreeRTOS.h"
 #include "stream_buffer.h"
+#include "queue.h"
+#include <stdarg.h>
 
 /* DMA RX 缓冲区：对齐 32B 方便 DCache 操作 */
 #define UART8_RX_DMA_BUF_SIZE          (1024U)
@@ -19,17 +21,17 @@ static StaticStreamBuffer_t s_uart8_stream_static;
 static uint8_t s_uart8_stream_storage[UART8_RX_STREAM_BUF_SIZE];
 static StreamBufferHandle_t s_uart8_rx_stream = NULL;
 
-uint8_t ps_rxbuffer[PS_RX_LEN] = {1};
-uint8_t ps_txbuffer[PS_RX_LEN] = {1};
-uint8_t ps_num[PS_RX_LEN - 4] = {1};
+// uint8_t ps_rxbuffer[PS_RX_LEN] = {1};
+// uint8_t ps_txbuffer[PS_RX_LEN] = {1};
+// uint8_t ps_num[PS_RX_LEN - 4] = {1};
 
-uint8_t valve_txbuffer[VALVE_TX_LEN] = {};
-uint8_t valve_num[VALVE_TX_LEN - 4] = {0};
+// uint8_t valve_txbuffer[VALVE_TX_LEN] = {};
+// uint8_t valve_num[VALVE_TX_LEN - 4] = {0};
 
 /* PS(UART5) RX：用队列把“完整帧”从 ISR 投递到任务，避免在回调里做解析/写共享数据 */
 #define PS_RX_QUEUE_LEN               (4U)
 static StaticQueue_t s_ps_rx_queue_static;
-static uint8_t s_ps_rx_queue_storage[PS_RX_QUEUE_LEN * PS_RX_LEN];
+// static uint8_t s_ps_rx_queue_storage[PS_RX_QUEUE_LEN * PS_RX_LEN];
 static QueueHandle_t s_ps_rx_queue = NULL;
 
 static TickType_t UartMsToTicks(uint32_t timeout_ms)
@@ -129,30 +131,30 @@ void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart)
 
 static void PS_RxQueueEnsureInit(void)
 {
-	if (s_ps_rx_queue != NULL)
-	{
-		return;
-	}
-	s_ps_rx_queue = xQueueCreateStatic(
-			PS_RX_QUEUE_LEN,
-			PS_RX_LEN,
-			s_ps_rx_queue_storage,
-			&s_ps_rx_queue_static);
+	// if (s_ps_rx_queue != NULL)
+	// {
+	// 	return;
+	// }
+	// s_ps_rx_queue = xQueueCreateStatic(
+	// 		PS_RX_QUEUE_LEN,
+	// 		PS_RX_LEN,
+	// 		s_ps_rx_queue_storage,
+	// 		&s_ps_rx_queue_static);
 }
 
 void SendValve(void)
 {
-	valve_txbuffer[0] = 'Q';
-	valve_txbuffer[1] = 'F';
-	valve_txbuffer[VALVE_TX_LEN - 2] = '\r';
-	valve_txbuffer[VALVE_TX_LEN - 1] = '\n';
+	// valve_txbuffer[0] = 'Q';
+	// valve_txbuffer[1] = 'F';
+	// valve_txbuffer[VALVE_TX_LEN - 2] = '\r';
+	// valve_txbuffer[VALVE_TX_LEN - 1] = '\n';
 	
-	for (int i = 0; i < VALVE_TX_LEN - 4; i++)
-	{
-		valve_txbuffer[i + 2] = valve_num[i];
-	}
+	// for (int i = 0; i < VALVE_TX_LEN - 4; i++)
+	// {
+	// 	valve_txbuffer[i + 2] = valve_num[i];
+	// }
 	
-	HAL_UART_Transmit_IT(&VALVE_UART, (uint8_t *)valve_txbuffer, VALVE_TX_LEN);
+	// HAL_UART_Transmit_IT(&VALVE_UART, (uint8_t *)valve_txbuffer, VALVE_TX_LEN);
 }
 
 // void SendValve(void)
@@ -187,85 +189,85 @@ void SendValve(void)
 
 void SendPs(void)
 {
-	ps_txbuffer[0] = 'I';
-	ps_txbuffer[1] = 'O';
-	ps_txbuffer[14] = '\r';
-	ps_txbuffer[15] = '\n';
+	// ps_txbuffer[0] = 'I';
+	// ps_txbuffer[1] = 'O';
+	// ps_txbuffer[14] = '\r';
+	// ps_txbuffer[15] = '\n';
 	
-	HAL_UART_Transmit_IT(&PS_UART, (uint8_t *)ps_txbuffer, PS_TX_LEN);
+	// HAL_UART_Transmit_IT(&PS_UART, (uint8_t *)ps_txbuffer, PS_TX_LEN);
 }
 
 void GetPSNum(void)
 {
-	if (s_ps_rx_queue == NULL)
-	{
-		return;
-	}
+	// if (s_ps_rx_queue == NULL)
+	// {
+	// 	return;
+	// }
 
-	uint8_t frame[PS_RX_LEN];
-	while (xQueueReceive(s_ps_rx_queue, frame, 0U) == pdPASS)
-	{
-		if ((frame[0] == 'I') && (frame[1] == 'O') &&
-			(frame[PS_RX_LEN - 2] == '\r') && (frame[PS_RX_LEN - 1] == '\n'))
-		{
-			uint8_t num[PS_RX_LEN - 4];
-			for (int i = 0; i < (PS_RX_LEN - 4); i++)
-			{
-				num[i] = frame[i + 2];
-			}
+	// uint8_t frame[PS_RX_LEN];
+	// while (xQueueReceive(s_ps_rx_queue, frame, 0U) == pdPASS)
+	// {
+	// 	if ((frame[0] == 'I') && (frame[1] == 'O') &&
+	// 		(frame[PS_RX_LEN - 2] == '\r') && (frame[PS_RX_LEN - 1] == '\n'))
+	// 	{
+	// 		uint8_t num[PS_RX_LEN - 4];
+	// 		for (int i = 0; i < (PS_RX_LEN - 4); i++)
+	// 		{
+	// 			num[i] = frame[i + 2];
+	// 		}
 
-			/* 一次性更新共享数据，避免读到“半更新” */
-			taskENTER_CRITICAL();
-			{
-				memcpy(ps_num, num, (size_t)(PS_RX_LEN - 4));
-			}
-			taskEXIT_CRITICAL();
-		}
-	}
+	// 		/* 一次性更新共享数据，避免读到“半更新” */
+	// 		taskENTER_CRITICAL();
+	// 		{
+	// 			memcpy(ps_num, num, (size_t)(PS_RX_LEN - 4));
+	// 		}
+	// 		taskEXIT_CRITICAL();
+	// 	}
+	// }
 }
 
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
-	if ((huart != NULL) && (huart == &PS_UART))
-	{
-		BaseType_t xHigherPriorityTaskWoken = pdFALSE;
-		if (s_ps_rx_queue != NULL)
-		{
-			/* 队列按 item_size 拷贝整帧，避免续收覆盖 */
-			(void)xQueueSendFromISR(s_ps_rx_queue, ps_rxbuffer, &xHigherPriorityTaskWoken);
-		}
-		/* 立刻续收：避免接收间隙造成溢出/丢包 */
-		(void)HAL_UART_Receive_IT(huart, ps_rxbuffer, PS_RX_LEN);
-		portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
-	}
+	// if ((huart != NULL) && (huart == &PS_UART))
+	// {
+	// 	BaseType_t xHigherPriorityTaskWoken = pdFALSE;
+	// 	if (s_ps_rx_queue != NULL)
+	// 	{
+	// 		/* 队列按 item_size 拷贝整帧，避免续收覆盖 */
+	// 		(void)xQueueSendFromISR(s_ps_rx_queue, ps_rxbuffer, &xHigherPriorityTaskWoken);
+	// 	}
+	// 	/* 立刻续收：避免接收间隙造成溢出/丢包 */
+	// 	(void)HAL_UART_Receive_IT(huart, ps_rxbuffer, PS_RX_LEN);
+	// 	portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
+	// }
 }
 
 void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
 {
-	if (huart == NULL)
-	{
-		return;
-	}
+// 	if (huart == NULL)
+// 	{
+// 		return;
+// 	}
 
-	if (huart->Instance == USART3)
-	{
-		User_RS485_OnErrorFromISR();
-		return;
-	}
+// 	if (huart->Instance == USART3)
+// 	{
+// 		User_RS485_OnErrorFromISR();
+// 		return;
+// 	}
 
-	if (huart != &PS_UART)
-	{
-		return;
-	}
+// 	if (huart != &PS_UART)
+// 	{
+// 		return;
+// 	}
 
-	/* 出错后重启接收，避免串口卡死在错误状态 */
-	(void)HAL_UART_AbortReceive_IT(huart);
-	(void)HAL_UART_Receive_IT(huart, ps_rxbuffer, PS_RX_LEN);
+// 	/* 出错后重启接收，避免串口卡死在错误状态 */
+// 	(void)HAL_UART_AbortReceive_IT(huart);
+// 	(void)HAL_UART_Receive_IT(huart, ps_rxbuffer, PS_RX_LEN);
 }
 
 void USART_ENABLE(void)
 {	
-	PS_RxQueueEnsureInit();
-	HAL_UART_Receive_IT(&PS_UART, (uint8_t *)ps_rxbuffer, PS_RX_LEN);//开启串口接收中断
+	// PS_RxQueueEnsureInit();
+	// HAL_UART_Receive_IT(&PS_UART, (uint8_t *)ps_rxbuffer, PS_RX_LEN);//开启串口接收中断
 }
 

@@ -6,6 +6,9 @@
 #include "user_usart.h"
 #include <string.h>
 
+trans_t TX_Data;		
+trans_r RX_Data;
+
 #if (TCP_TX_LENGTH != 205U) || (TCP_RX_LENGTH != 322U)
 #error "Application protocol requires 205-byte TX and 322-byte RX payloads"
 #endif
@@ -72,14 +75,15 @@ static void DecodeCommand(const uint8_t *data)
 {
     taskENTER_CRITICAL();
     	/* 帧格式：2 字节帧头 + USB_RX_UINT8_NUM 字节控制 + payload + 2 字节帧尾 */
-	const uint32_t ctrlBase = 2U;
+	// const uint32_t ctrlBase = 2U;
+    const uint32_t ctrlBase = 0U;
 	HB.PC = 0;//心跳包归零表示收到
 
-	gRobot.runSucceedFlag = (pcdata[ctrlBase] >> 0) & 0x01;
+	gRobot.runSucceedFlag = (data[ctrlBase] >> 0) & 0x01;
 	//联合体接收
 	for(uint16_t i = USB_RX_UINT8_NUM + ctrlBase; i < USB_RX_LEN - 2; i++)
 	{
-		RX_Data.datac[i - (USB_RX_UINT8_NUM + ctrlBase)] = pcdata[i];
+		RX_Data.datac[i - (USB_RX_UINT8_NUM + ctrlBase)] = data[i];
 	}
 	
 	gRobot.periodCntPC = RX_Data.dataint32[0];//PC运行时间
@@ -146,7 +150,7 @@ static void DecodeCommand(const uint8_t *data)
 	gRobot.mode = RX_Data.dataint[72];
 	gRobot.start = RX_Data.dataint[73];
 	
-	legTarVel = RX_Data.dataf[74];
+	// legTarVel = RX_Data.dataf[74];
 
 	arm1Tar.vel = RX_Data.dataf[75];
 	arm2Tar.vel = RX_Data.dataf[76];
@@ -236,75 +240,170 @@ static void DecodeCommand(const uint8_t *data)
 //     wheel4Tar.clean = (ReadLe32(&data[10U + 71U * sizeof(uint32_t)]) != 0U);
 //     taskEXIT_CRITICAL();
 // }
+// /*标准*/
+// static void BuildFeedback(uint8_t *data)
+// {
+//     DriverMsgsSnapshot_t snapshot;
+//     const driverMsg_t *motors[11];
+//     uint8_t *heartbeats = data;
+//     float feedback[43] = {0.0f};
 
+//     memset(data, 0, APP_TX_BUSINESS_LENGTH);
+//     User_Control_GetDriverMsgsSnapshot(&snapshot);
+//     motors[0] = &snapshot.leg1Msg;
+//     motors[1] = &snapshot.leg2Msg;
+//     motors[2] = &snapshot.leg3Msg;
+//     motors[3] = &snapshot.leg4Msg;
+//     motors[4] = &snapshot.wheel1Msg;
+//     motors[5] = &snapshot.wheel2Msg;
+//     motors[6] = &snapshot.wheel3Msg;
+//     motors[7] = &snapshot.wheel4Msg;
+//     motors[8] = &snapshot.shoulderMsg;
+//     motors[9] = &snapshot.elbowMsg;
+//     motors[10] = &snapshot.wristMsg;
+
+//     heartbeats[0] = HB.PC;
+//     heartbeats[1] = HB.leg1;
+//     heartbeats[2] = HB.leg2;
+//     heartbeats[3] = HB.leg3;
+//     heartbeats[4] = HB.leg4;
+//     heartbeats[5] = HB.wheel1;
+//     heartbeats[6] = HB.wheel2;
+//     heartbeats[7] = HB.wheel3;
+//     heartbeats[8] = HB.wheel4;
+//     heartbeats[9] = HB.shoulder;
+//     heartbeats[10] = HB.elbow;
+//     heartbeats[11] = HB.wrist;
+//     heartbeats[12] = ps_num[0];
+//     heartbeats[13] = ps_num[1];
+//     heartbeats[14] = ps_num[2];
+
+//     heartbeats[16] = (uint8_t)(snapshot.leg1Msg.encoderErr | snapshot.leg1Msg.hardFault);
+//     heartbeats[17] = (uint8_t)(snapshot.leg2Msg.encoderErr | snapshot.leg2Msg.hardFault);
+//     heartbeats[18] = (uint8_t)(snapshot.leg3Msg.encoderErr | snapshot.leg3Msg.hardFault);
+//     heartbeats[19] = (uint8_t)(snapshot.leg4Msg.encoderErr | snapshot.leg4Msg.hardFault);
+//     heartbeats[20] = (uint8_t)(snapshot.wheel1Msg.encoderErr | snapshot.wheel1Msg.hardFault);
+//     heartbeats[21] = (uint8_t)(snapshot.wheel2Msg.encoderErr | snapshot.wheel2Msg.hardFault);
+//     heartbeats[22] = (uint8_t)(snapshot.wheel3Msg.encoderErr | snapshot.wheel3Msg.hardFault);
+//     heartbeats[23] = (uint8_t)(snapshot.wheel4Msg.encoderErr | snapshot.wheel4Msg.hardFault);
+//     heartbeats[24] = (uint8_t)(snapshot.shoulderMsg.encoderErr | snapshot.shoulderMsg.hardFault);
+//     heartbeats[25] = snapshot.leg1Msg.enableState;
+//     heartbeats[26] = snapshot.leg2Msg.enableState;
+//     heartbeats[27] = snapshot.leg3Msg.enableState;
+//     heartbeats[28] = snapshot.leg4Msg.enableState;
+
+//     for (size_t i = 0U; i < 9U; ++i)
+//     {
+//         feedback[1U + i * 3U] = (float)motors[i]->pos;
+//         feedback[2U + i * 3U] = (float)motors[i]->vel;
+//         feedback[3U + i * 3U] = (float)motors[i]->currQ;
+//     }
+//     feedback[28] = (float)motors[9]->pos / (2.0f * PI);
+//     feedback[29] = (float)motors[9]->vel / (2.0f * PI);
+//     feedback[30] = (float)motors[10]->pos / (2.0f * PI);
+//     feedback[31] = (float)motors[10]->vel / (2.0f * PI);
+
+//     for (size_t i = 0U; i < 43U; ++i)
+//     {
+//         WriteFloatLe(&data[29U + i * sizeof(float)], feedback[i]);
+//     }
+// }
 static void BuildFeedback(uint8_t *data)
 {
-    DriverMsgsSnapshot_t snapshot;
-    const driverMsg_t *motors[11];
-    uint8_t *heartbeats = data;
-    float feedback[43] = {0.0f};
-
+    User_Control_GetDriverMsgsSnapshot(&driverMsgs);
     memset(data, 0, APP_TX_BUSINESS_LENGTH);
-    User_Control_GetDriverMsgsSnapshot(&snapshot);
-    motors[0] = &snapshot.leg1Msg;
-    motors[1] = &snapshot.leg2Msg;
-    motors[2] = &snapshot.leg3Msg;
-    motors[3] = &snapshot.leg4Msg;
-    motors[4] = &snapshot.wheel1Msg;
-    motors[5] = &snapshot.wheel2Msg;
-    motors[6] = &snapshot.wheel3Msg;
-    motors[7] = &snapshot.wheel4Msg;
-    motors[8] = &snapshot.shoulderMsg;
-    motors[9] = &snapshot.elbowMsg;
-    motors[10] = &snapshot.wristMsg;
 
-    heartbeats[0] = HB.PC;
-    heartbeats[1] = HB.leg1;
-    heartbeats[2] = HB.leg2;
-    heartbeats[3] = HB.leg3;
-    heartbeats[4] = HB.leg4;
-    heartbeats[5] = HB.wheel1;
-    heartbeats[6] = HB.wheel2;
-    heartbeats[7] = HB.wheel3;
-    heartbeats[8] = HB.wheel4;
-    heartbeats[9] = HB.shoulder;
-    heartbeats[10] = HB.elbow;
-    heartbeats[11] = HB.wrist;
-    heartbeats[12] = ps_num[0];
-    heartbeats[13] = ps_num[1];
-    heartbeats[14] = ps_num[2];
+    // 心跳包
+    data[0] = HB.PC;
+    data[1] = HB.leg1;
+    data[2] = HB.leg2;
+    data[3] = HB.leg3;
+    data[4] = HB.leg4;
+    data[5] = HB.wheel1;
+    data[6] = HB.wheel2;
+    data[7] = HB.wheel3;
+    data[8] = HB.wheel4;
+    data[9] = HB.plate;
+    data[10] = HB.slide;
+    data[11] = HB.arm1;
+    data[12] = HB.arm2;
 
-    heartbeats[16] = (uint8_t)(snapshot.leg1Msg.encoderErr | snapshot.leg1Msg.hardFault);
-    heartbeats[17] = (uint8_t)(snapshot.leg2Msg.encoderErr | snapshot.leg2Msg.hardFault);
-    heartbeats[18] = (uint8_t)(snapshot.leg3Msg.encoderErr | snapshot.leg3Msg.hardFault);
-    heartbeats[19] = (uint8_t)(snapshot.leg4Msg.encoderErr | snapshot.leg4Msg.hardFault);
-    heartbeats[20] = (uint8_t)(snapshot.wheel1Msg.encoderErr | snapshot.wheel1Msg.hardFault);
-    heartbeats[21] = (uint8_t)(snapshot.wheel2Msg.encoderErr | snapshot.wheel2Msg.hardFault);
-    heartbeats[22] = (uint8_t)(snapshot.wheel3Msg.encoderErr | snapshot.wheel3Msg.hardFault);
-    heartbeats[23] = (uint8_t)(snapshot.wheel4Msg.encoderErr | snapshot.wheel4Msg.hardFault);
-    heartbeats[24] = (uint8_t)(snapshot.shoulderMsg.encoderErr | snapshot.shoulderMsg.hardFault);
-    heartbeats[25] = snapshot.leg1Msg.enableState;
-    heartbeats[26] = snapshot.leg2Msg.enableState;
-    heartbeats[27] = snapshot.leg3Msg.enableState;
-    heartbeats[28] = snapshot.leg4Msg.enableState;
+    // data[13] = (ps_num[0] & 0x01) << 0 | (ps_num[1] & 0x01) << 1 |
+    //         (ps_num[2] & 0x01) << 2 | (ps_num[3] & 0x01) << 3 |
+    //         (ps_num[4] & 0x01) << 4 | (ps_num[5] & 0x01) << 5;
 
-    for (size_t i = 0U; i < 9U; ++i)
-    {
-        feedback[1U + i * 3U] = (float)motors[i]->pos;
-        feedback[2U + i * 3U] = (float)motors[i]->vel;
-        feedback[3U + i * 3U] = (float)motors[i]->currQ;
-    }
-    feedback[28] = (float)motors[9]->pos / (2.0f * PI);
-    feedback[29] = (float)motors[9]->vel / (2.0f * PI);
-    feedback[30] = (float)motors[10]->pos / (2.0f * PI);
-    feedback[31] = (float)motors[10]->vel / (2.0f * PI);
+    data[14] = gRobot.reset_flag;
+    // data[14] = 1;
 
-    for (size_t i = 0U; i < 43U; ++i)
-    {
-        WriteFloatLe(&data[29U + i * sizeof(float)], feedback[i]);
-    }
+    data[15] = leg1Msg.error;
+    data[16] = leg2Msg.error;
+    data[17] = leg3Msg.error;
+    data[18] = leg4Msg.error;
+
+    data[19] = plateMsg.error;
+    data[20] = slideMsg.error;
+    data[21] = arm1Msg.error;
+    data[22] = arm2Msg.error;
+
+    // data[23] = firstok;  // 哎其实没啥用，但也好吧
+    TX_Data.data_float[1] = leg1Msg.pos;
+    TX_Data.data_float[2] = leg1Msg.vel;
+    TX_Data.data_float[3] = leg1Msg.currQ;
+
+    TX_Data.data_float[4] = leg2Msg.pos;
+    TX_Data.data_float[5] = leg2Msg.vel;
+    TX_Data.data_float[6] = leg2Msg.currQ;
+
+    TX_Data.data_float[7] = leg3Msg.pos;
+    TX_Data.data_float[8] = leg3Msg.vel;
+    TX_Data.data_float[9] = leg3Msg.currQ;
+
+    TX_Data.data_float[10] = leg4Msg.pos;
+    TX_Data.data_float[11] = leg4Msg.vel;
+    TX_Data.data_float[12] = leg4Msg.currQ;
+
+    TX_Data.data_float[13] = wheel1Msg.pos;
+    TX_Data.data_float[14] = wheel1Msg.vel;
+    TX_Data.data_float[15] = wheel1Msg.pos_cur;
+    TX_Data.data_float[16] = wheel1Msg.vel_cur;
+
+    TX_Data.data_float[17] = wheel2Msg.pos;
+    TX_Data.data_float[18] = wheel2Msg.vel;
+    TX_Data.data_float[19] = wheel2Msg.pos_cur;
+    TX_Data.data_float[20] = wheel2Msg.vel_cur;
+
+    TX_Data.data_float[21] = wheel3Msg.pos;
+    TX_Data.data_float[22] = wheel3Msg.vel;
+    TX_Data.data_float[23] = wheel3Msg.pos_cur;
+    TX_Data.data_float[24] = wheel3Msg.vel_cur;
+
+    TX_Data.data_float[25] = wheel4Msg.pos;
+    TX_Data.data_float[26] = wheel4Msg.vel;
+    TX_Data.data_float[27] = wheel4Msg.pos_cur;
+    TX_Data.data_float[28] = wheel4Msg.vel_cur;
+
+    TX_Data.data_float[29] = plateMsg.pos;
+    TX_Data.data_float[30] = plateMsg.vel;
+    TX_Data.data_float[31] = plateMsg.currQ;
+
+    TX_Data.data_float[32] = slideMsg.pos;
+    TX_Data.data_float[33] = slideMsg.vel;
+    TX_Data.data_float[34] = slideMsg.currQ;
+
+    TX_Data.data_float[35] = arm1Msg.pos;
+    TX_Data.data_float[36] = arm1Msg.vel;
+    TX_Data.data_float[37] = arm1Msg.currQ;
+
+    TX_Data.data_float[38] = arm2Msg.pos;
+    TX_Data.data_float[39] = arm2Msg.vel;
+    TX_Data.data_float[40] = arm2Msg.currQ;
+//31
+	//联合体发送
+	for(uint16_t i = (uint16_t)(2 + USB_TX_UINT8_NUM); i < (uint16_t)(USB_TX_LEN - 2); i++)
+	{
+		data[i] = (uint8_t)TX_Data.datac[i - (uint16_t)(2 + USB_TX_UINT8_NUM)];
+	}
 }
-
 /* 根据应用层确认控制回复，只保留最新待回送请求。 */
 void MainLoop(void)
 {

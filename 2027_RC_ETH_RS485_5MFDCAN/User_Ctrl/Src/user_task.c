@@ -6,25 +6,10 @@
 #include "user_rs485.h"
 #include "vofa.h"
 
+/* 回调：在 FDCAN 接收任务上下文解析腿部反馈；当前仅 FDCAN_WL 的 LEG1-LEG4 分支启用，轮和 FDCAN_TK 解析保持屏蔽。 */
 /* 驱动器回报帧 StdId 规则：StdId = 0x280 + DriverNum */
-// static int Fdcan_ReportStdIdToDriverNum(uint32_t stdId, uint8_t *outDriverNum)
-// {
-// 	if (outDriverNum == NULL)
-// 	{
-// 		return -1;
-// 	}
-// 	if (stdId <= DRIVER_CLIENT_BASE_ID)
-// 	{
-// 		return -1;
-// 	}
-// 	const uint32_t dn = stdId - DRIVER_CLIENT_BASE_ID;
-// 	if ((dn < 1U) || (dn > 64U))
-// 	{
-// 		return -1;
-// 	}
-// 	*outDriverNum = (uint8_t)dn;
-// 	return 0;
-// }
+/* 函数：将反馈帧标准 ID 转换为驱动器编号；肘腕直接取 ID，其余按基址偏移，非法范围返回错误。 */
+
 static int Fdcan_ReportStdIdToDriverNum(uint32_t stdId, uint8_t *outDriverNum)
 {
 	if (outDriverNum == NULL)
@@ -42,6 +27,7 @@ static int Fdcan_ReportStdIdToDriverNum(uint32_t stdId, uint8_t *outDriverNum)
 	
 }
 /* RXtask 上下文解析：FDCAN1 / FDCAN3 解析函数不同也没问题，在这里分发即可 */
+/* 回调：在 FDCAN 接收任务上下文解析腿部反馈；当前仅 FDCAN_WL 的 LEG1-LEG4 分支启用，轮和 FDCAN_TK 解析保持屏蔽。 */
 static void User_FDCAN_RxTaskParse(const UserFDCAN_RxMsg_t *msg)
 {
 	if ((msg == NULL) || (msg->bus == NULL))
@@ -61,6 +47,23 @@ static void User_FDCAN_RxTaskParse(const UserFDCAN_RxMsg_t *msg)
 	for (int i = 0; i < frame_num; i++)
 	{
 		const uint8_t *msg_data = msg->data + i * 8;
+		// if ((msg->bus == &hfdcan3) && (dn == PLATE) &&
+		// 	(msg_data[0] == (IDENTIFIER_READ_RESET + IDENTIFIER_READ_OFFSET)))
+		// {
+		// 	static uint32_t plate_reset_rx_count = 0U;
+		// 	if ((++plate_reset_rx_count % 20U) == 0U)
+		// 	{
+		// 		DEBUG("PLATE_RESET_RX,count=%lu,can=0x%03lx,len=%u,id=0x%02x,b1=0x%02x,b2=0x%02x,b3=0x%02x,b4=0x%02x,b5=0x%02x,b6=0x%02x,b7=0x%02x,flag=%u\r\n",
+		// 			  (unsigned long)plate_reset_rx_count,
+		// 			  (unsigned long)msg->header.Identifier,
+		// 			  (unsigned int)msg->data_len,
+		// 			  (unsigned int)msg_data[0], (unsigned int)msg_data[1],
+		// 			  (unsigned int)msg_data[2], (unsigned int)msg_data[3],
+		// 			  (unsigned int)msg_data[4], (unsigned int)msg_data[5],
+		// 			  (unsigned int)msg_data[6], (unsigned int)msg_data[7],
+		// 			  (unsigned int)(msg_data[1] & 0x0FU));
+		// 	}
+		// }
 		/* FDCAN1: 上层 CAN（UP_FDCAN）解析：TURN/ROLLER */
 		if (msg->bus == &hfdcan1)
 		{
@@ -209,7 +212,26 @@ uint8_t Beep(uint32_t time)
 	}
 	return 0;
 }
-
+/* 全局变量：待执行蜂鸣的剩余节拍计数；Beep_Control 每次调用递减。 */
+uint32_t Beep_Time = 0;
+/* 函数：设置蜂鸣剩余节拍数；调用后由周期任务执行 Beep_Control 消耗。 */
+void SetBeep(uint32_t time)
+{
+    Beep_Time = time;
+}
+/* 函数：根据 Beep_Time 控制蜂鸣器 GPIO；当前由用户任务周期调用。 */
+void Beep_Control(void)
+{
+    if(Beep_Time > 0)
+    {
+        BEEP_ON;
+        Beep_Time --;
+    }
+    else
+    {
+        BEEP_OFF;
+    }
+}
 void Start_Info(void)
 {
 	static uint8_t i = 0;
@@ -271,7 +293,10 @@ void User_Task(void *argument)
 
 	uint32_t cnt = 0;
 	uint32_t colorcnt = 0;
-
+	gRobot.start = 0;//初始化保险
+	// reset_flag = 0;
+	gRobot.reset_flag = 0;
+	firstok = 0;
 	static bool reset_flag = false;
 
 	for (;;)
@@ -281,6 +306,7 @@ void User_Task(void *argument)
 
 		// 心跳包自增
 		HB_Add();
+		Beep_Control();
 		
 
 		User_Control_GetDriverMsgsSnapshot(&driverMsgs);
@@ -292,13 +318,10 @@ void User_Task(void *argument)
 			// continue;
 			
 		} // 复位完成后才执行正常控制逻辑
-		/*一阶段，成功返回ok,舵轮到常位，腿使能和控制模式，臂抬起且等完，放好球，按下开关*/
-		if (reset_flag)
-		{
-			changeMode();
-		}
-		
 		gRobot.reset_flag = reset_flag && firstok;
+		/*一阶段，成功返回ok,舵轮到常位，腿使能和控制模式，臂抬起且等完，放好球，按下开关*/
+	
+	
 		if (gRobot.start == 1)
 		{
 		    MotorControl();//说是电机，其实舵轮也在里面
@@ -312,4 +335,51 @@ void User_Task(void *argument)
 		cnt %= 200;
 		colorcnt %= 1800;
 	}
+}
+void hsvctrl()
+{
+	//0：绿色  60：红色  80：黄色  147:浅蓝
+	int h,s,v;
+	h = 0;
+	s = 0;
+	v = 0;
+	//主控——小电脑断通信（黄色)
+	if(HB.PC > 20){
+		h = 80;
+		s = 255;
+		v = 255;
+		wheel1Tar.vel = 0;
+		wheel2Tar.vel = 0;
+		wheel3Tar.vel = 0;
+		wheel4Tar.vel = 0;
+	}
+	//有轮似了，全体亮鲜绿色
+	if(HB.wheel1 > 20 || HB.wheel2 > 20 || HB.wheel3 > 20){
+		h = 60;
+		s = 255;
+		v = 255;
+		//顺手把车停了
+		wheel1Tar.vel = 0;
+		wheel2Tar.vel = 0;
+		wheel3Tar.vel = 0;
+		wheel4Tar.vel = 0;
+	}
+
+	// static uint32_t cnt = 0;
+	// cnt++;
+	// cnt %= 1800;
+
+	wheel1Tar.hsv.h = h;
+	wheel1Tar.hsv.s = s;
+	wheel1Tar.hsv.v = v;
+	wheel2Tar.hsv.h = h;
+	wheel2Tar.hsv.s = s;
+	wheel2Tar.hsv.v = v;
+	wheel3Tar.hsv.h = h;
+	wheel3Tar.hsv.s = s;
+	wheel3Tar.hsv.v = v;
+	wheel4Tar.hsv.h = h;
+	wheel4Tar.hsv.s = s;
+	wheel4Tar.hsv.v = v;
+
 }

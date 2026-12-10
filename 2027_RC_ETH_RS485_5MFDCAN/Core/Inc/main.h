@@ -59,6 +59,8 @@ void Error_Handler(void);
 /* Private defines -----------------------------------------------------------*/
 #define ETH_RESET_Pin GPIO_PIN_10
 #define ETH_RESET_GPIO_Port GPIOB
+#define BUZZER_Pin GPIO_PIN_6
+#define BUZZER_GPIO_Port GPIOC
 
 /* USER CODE BEGIN Private defines */
 

@@ -250,13 +250,13 @@ HAL_StatusTypeDef SetDriverMode(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode
 }
 
 
-/**
-* @brief  电机速度控制
+/* @brief  电机速度控制和前馈电流
 * @param  vel: 速度(脉冲/秒)，范围：-1024*4096 ~ 1024*4096
 * @param  kp/ki: 速度环参数（不想设置就给 -1）
 */
+/* 函数：下发普通驱动器速度目标及力矩约束；DriverControl 的速度模式调用。 */
 HAL_StatusTypeDef VelCtrl(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode, uint8_t DriverNum,
-        int32_t vel, float kp, float ki)
+        int32_t vel, float curr, bool clean)
 {
     uint32_t canId    = DRIVER_SERVER_BASE_ID + CMDmode + DriverNum;
     uint8_t  data[32] = {0};
@@ -266,36 +266,83 @@ HAL_StatusTypeDef VelCtrl(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode, uint
     data[0] = IDENTIFIER_SET_VEL;
     memcpy(&data[1], &vel, sizeof(vel));   // data[1..4] = int32 vel
 
-    // kp
-    if (kp < 0.0f)
+    if (fabs(curr) > 50.0f)
     {
         data[8] = IDENTIFIER_SILENCE;
     }
     else
     {
-        data[8] = IDENTIFIER_SET_SPD_KP;
-        float kp_send = kp * 1000.0f;
-        memcpy(&data[9], &kp_send, sizeof(kp_send)); // data[9..12] = float
-    }
+        data[8] = IDENTIFIER_SET_FEEDFORWARD_CURR;
+        float curr_send = curr * 1000.0f;
+        memcpy(&data[9], &curr_send, sizeof(curr_send)); // data[9..12] = float
+    }   
 
-    // ki
-    if (ki < 0.0f)
+    // 最后问一下实际
+    data[16] = IDENTIFIER_READ_OFFSET + IDENTIFIER_RETURN_MSG;
+
+    if (clean)
     {
-        data[16] = IDENTIFIER_SILENCE;
+        data[24] = IDENTIFIER_SILENCE;
+        // data[24] = IDENTIFIER_SET_INTEGRAL_CLEARED;
     }
     else
     {
-        data[16] = IDENTIFIER_SET_SPD_KI;
-        float ki_send = ki * 1000.0f;
-        memcpy(&data[17], &ki_send, sizeof(ki_send)); // data[17..20] = float
+        data[24] = IDENTIFIER_SILENCE;
     }
-
-    // 最后问一下实际
-    data[24] = IDENTIFIER_READ_OFFSET + IDENTIFIER_READ_VEL;
 
     return User_FDCAN_SendMsg(hfdcan, data, 32, canId, 0);
 }
 
+/**
+* @brief  电机速度模式调节参数
+* @param  kp/ki: 速度环参数（不想设置就给 -1）
+*/
+/* 函数：更新普通驱动器速度环 KP/KI 参数；参数目标变化时由 DriverControl 调用。 */
+HAL_StatusTypeDef SetVelKpKi(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode, uint8_t DriverNum,
+        float kp, float ki, bool i)
+{
+    uint32_t canId    = DRIVER_SERVER_BASE_ID + CMDmode + DriverNum;
+    uint8_t  data[32] = {0};
+
+        if (kp < 0.0f)
+        {
+            data[0] = IDENTIFIER_SILENCE;
+        }
+        else
+        {
+            data[0] = IDENTIFIER_SET_SPD_KP;
+            float kp_send = kp * 1000.0f;
+            memcpy(&data[1], &kp_send, sizeof(kp_send)); // data[9..12] = float
+        }
+
+        // ki
+        if (ki < 0.0f)
+        {
+            data[8] = IDENTIFIER_SILENCE;
+        }
+        else
+        {
+            data[8] = IDENTIFIER_SET_SPD_KI;
+            float ki_send = ki * 1000.0f;
+            memcpy(&data[9], &ki_send, sizeof(ki_send)); // data[17..20] = float
+        }
+
+
+    // 最后问一下实际
+    data[16] = IDENTIFIER_READ_OFFSET + IDENTIFIER_RETURN_MSG;
+
+    if (i)
+    {
+        // data[24] = IDENTIFIER_SET_INTEGRAL_CLEARED;
+        data[24] = IDENTIFIER_SILENCE; // 不清除积分项
+    }
+    else
+    {
+        data[24] = IDENTIFIER_SILENCE;
+    }
+
+    return User_FDCAN_SendMsg(hfdcan, data, 32, canId, 0);
+}
 
 /**
 * @brief  电机位置控制
@@ -538,5 +585,31 @@ HAL_StatusTypeDef ReadDriverStatus(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDm
     data[16] = IDENTIFIER_READ_OFFSET + IDENTIFIER_READ_CURR_Q;
     data[24] = IDENTIFIER_READ_OFFSET + IDENTIFIER_READ_CURR_D;
     
+    return User_FDCAN_SendMsg(hfdcan, data, 32, canId, 0);
+}
+HAL_StatusTypeDef SetDriverZero(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode, uint8_t DriverNum)
+{
+    uint32_t canId    = DRIVER_SERVER_BASE_ID + CMDmode + DriverNum;
+    uint8_t  data[32] = {0};
+
+    data[0] = IDENTIFIER_SET_ZERO;
+    // 空闲位
+    data[8]  = IDENTIFIER_READ_OFFSET + IDENTIFIER_RETURN_MSG;
+    data[16] = IDENTIFIER_SILENCE;
+    data[24] = IDENTIFIER_SILENCE;
+
+    return User_FDCAN_SendMsg(hfdcan, data, 32, canId, 0);
+}
+HAL_StatusTypeDef SILENCE(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode, uint8_t DriverNum)
+{
+    uint32_t canId    = DRIVER_SERVER_BASE_ID + CMDmode + DriverNum;
+    uint8_t  data[32] = {0};
+
+    data[0] = IDENTIFIER_SILENCE;
+    // 空闲位
+    data[8]  = IDENTIFIER_SILENCE;
+    data[16] = IDENTIFIER_SILENCE;
+    data[24] = IDENTIFIER_SILENCE;
+
     return User_FDCAN_SendMsg(hfdcan, data, 32, canId, 0);
 }

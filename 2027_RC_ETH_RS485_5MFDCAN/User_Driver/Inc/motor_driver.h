@@ -51,7 +51,9 @@ extern "C" {
 #define IDENTIFIER_READ_CURR_G                  (0x10)
 #define IDENTIFIER_READ_RESET                   (0x11)
 #define IDENTIFIER_RETURN_MSG                   (0x12)
-
+/* 宏：设置前馈电流命令标识。 */
+#define IDENTIFIER_SET_FEEDFORWARD_CURR         (0x16)
+#define IDENTIFIER_SET_ZERO                     (0x17)
 /*驱动器控制模式*/
 #define VEL_MODE                                (0x01)
 #define POS_MODE                                (0x02)
@@ -93,6 +95,7 @@ typedef struct
     uint8_t driverMode;
     uint8_t encoderErr;
     uint8_t hardFault;
+    uint8_t error;
 }driverMsg_t;
 
 void GetDriverMsg(driverMsg_t *driverMsg, const uint8_t *data8);
@@ -104,12 +107,17 @@ HAL_StatusTypeDef IfResetOkFlag(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode
 HAL_StatusTypeDef EmptyDriverDistance(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode, uint8_t DriverNum);
 HAL_StatusTypeDef SetDriverState(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode, uint8_t DriverNum, FunctionalState state);
 HAL_StatusTypeDef SetDriverMode(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode, uint8_t DriverNum, uint8_t CtlMode);
-HAL_StatusTypeDef VelCtrl(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode, uint8_t DriverNum, int32_t vel, float kp, float ki);
+/* 函数声明：设置速度环 KP/KI 增益及积分清除标志；返回 HAL 发送状态。 */
+HAL_StatusTypeDef SetVelKpKi(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode, uint8_t DriverNum, float kp, float ki, bool i);
+/* 函数声明：下发速度、电流前馈及积分清除控制量；返回 HAL 发送状态。 */
+HAL_StatusTypeDef VelCtrl(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode, uint8_t DriverNum, int32_t vel, float curr, bool clean);
+// HAL_StatusTypeDef VelCtrl(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode, uint8_t DriverNum, int32_t vel, float kp, float ki);
 HAL_StatusTypeDef PosCtrl(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode, uint8_t DriverNum, int32_t pos, float kp, float kd);
 HAL_StatusTypeDef SetLimits(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode, uint8_t DriverNum, int32_t VelLimit, int32_t TrqLimit, float CurLimit);
 HAL_StatusTypeDef SetVelAcc(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode, uint8_t DriverNum, int32_t AccLimit, int32_t DecLimit);
 HAL_StatusTypeDef PVTCtrl(FDCAN_HandleTypeDef *hfdcan, uint8_t DriverNum, float pos, float vel, float kp, float kd, float t);
-
+HAL_StatusTypeDef SetDriverZero(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode, uint8_t DriverNum);
+HAL_StatusTypeDef SILENCE(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode, uint8_t DriverNum);
 /*----------------------------------------------------------------------*/
 
 HAL_StatusTypeDef ReadPVT(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode, uint8_t DriverNum);
