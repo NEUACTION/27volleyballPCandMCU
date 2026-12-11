@@ -67,14 +67,7 @@ void actionPlannerNode::mainThread()
   {
     plannerNode->ctrlMode = AUTO_MODE;
     // 设置控制模式为自动模式
-    // plannerNode->UpperTask = plate;
-    // plannerNode->UpperTask = slide;
-    // plannerNode->UpperTask = arm ;
-    // plannerNode->UpperTask = serve;
-    // plannerNode->UpperTask = leg_pos ;
-    plannerNode->UpperTask = leg_vel ;
-
-    // 上层任务设为无上层任务
+    // 上层任务由启动参数 upper_task 统一选择
     // plannerNode->ChassisTask = chassis_test;
     // // 底盘任务设为cs
     // plannerNode->upperwork = noupperwork;
@@ -87,12 +80,11 @@ void actionPlannerNode::mainThread()
   }
 
   // ==================== 区域：按运行模式初始化任务状态：run 结束 ====================
- if (plannerNode->UpperTask == slide)SetMode(3);
- if (plannerNode->UpperTask == plate)SetMode(4);
- if (plannerNode->UpperTask == arm)SetMode(2);
- if (plannerNode->UpperTask == leg_pos)SetMode(7);
- if (plannerNode->UpperTask == leg_pvt)SetMode(6);
-  if (plannerNode->UpperTask == leg_vel)SetMode(8);
+  SetMode(CtrlModeForUpperTask(plannerNode->UpperTask));
+  plannerNode->logger()->info(
+      "upper_task={} ctrl_mode={}",
+      plannerNode->upper_task_param_,
+      GetMode());
 
 
   // ==================== 区域：腿控制模式与 PID 参数初始化 开始 ====================
@@ -200,7 +192,7 @@ void actionPlannerNode::mainThread()
       if (!plannerNode->myFlags.reset_flag)
       // 如果 reset 就绪标志无效
       {
-        if (plannerNode->UpperTask == arm || plannerNode->UpperTask == serve)
+        if (plannerNode->UpperTask == arm)
         {
             sword.Arm1.SetTarPosKpKd(3, 0.0005);
             sword.Arm2.SetTarPosKpKd(3, 0.0005);
@@ -409,6 +401,9 @@ void CopyData()
 
   // 拷贝 reset 就绪标志
   plannerNode->myFlags.only_need_start_flag = plannerNode->feedBackFromCtrl.mcuflag.only_need_start_flag;
+  plannerNode->myFlags.serve_button_flag = plannerNode->feedBackFromCtrl.mcuflag.serve_button_flag;
+  plannerNode->myFlags.serve_state = plannerNode->feedBackFromCtrl.mcuflag.serve_state;
+  plannerNode->myFlags.serve_error = plannerNode->feedBackFromCtrl.mcuflag.serve_error;
   // ==================== 区域：拷贝 PPS 姿态与 reset 就绪标志 结束 ====================
 
   // ==================== 区域：解析 PS_Num 位状态 开始 ====================

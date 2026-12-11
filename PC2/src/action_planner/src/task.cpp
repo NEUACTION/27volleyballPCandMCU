@@ -274,6 +274,256 @@ void actionPlannerNode::RunArmControl(int serve_mode)
 
 // 状态参量赋值以及初始化
 
+void actionPlannerNode::RunPlateControl(int serve_mode)
+{
+    static uint32_t plate_log_count = 0;
+
+    float r = sword.Plate.GetActPos() / 4096.0f;
+    if (r <= 0.0f)
+    {
+        r = 0.0f;
+    }
+
+    const float tarvel = 10.0f;
+    float tarvel2 = 0.0f;
+    float a1 = 0.0f;
+    bool valid_mode = true;
+
+    switch (serve_mode)
+    {
+        case 1:  // HIGH
+            tarvel2 = 31.8f;
+            a1 = 1500.0f;
+            break;
+        case 2:  // HIGHDOWN
+            tarvel2 = 31.8f;
+            a1 = 1500.0f;
+            break;
+        case 3:  // LOW
+            tarvel2 = 11.2f;
+            a1 = 1500.0f;
+            break;
+        case 4:  // LOWUP
+            tarvel2 = 11.2f;
+            a1 = 200.0f;
+            break;
+        default:
+            valid_mode = false;
+            break;
+    }
+
+    if (!valid_mode)
+    {
+        sword.Plate.SetTarPara(0.0f, 0.0f, 0.0f);
+        return;
+    }
+
+    const float a2 = a1;
+    const float target = 6.5f;
+    const float decel_dis = tarvel * tarvel / (2.0f * a2);
+    const float decel_start = target - decel_dis;
+
+    float kp = 1.0f;
+    float ki = 1.0f;
+    float vel = 0.0f;
+
+    if (r <= 1.60f)
+    {
+        kp = 1.8f;
+        ki = 0.4f;
+
+        if (r >= 1.13f && r < 1.33f)
+        {
+            kp = 1.6f;
+            ki = 0.4f;
+        }
+
+        if (r >= 1.33f && r <= 1.53f)
+        {
+            kp = 0.9f;
+            ki = 0.2f;
+        }
+
+        const float accel_velocity = sqrtf(2.0f * r * a1);
+        if (accel_velocity < 0.3f)
+        {
+            vel = 0.3f;
+        }
+        else if (accel_velocity < tarvel2)
+        {
+            vel = accel_velocity;
+        }
+        else
+        {
+            vel = tarvel2;
+        }
+    }
+    else if (r > 1.53f && r <= 4.0f)
+    {
+        kp = 1.65f;
+        ki = 0.4f;
+        vel = tarvel;
+    }
+    else if (r > 4.0f && r < decel_start)
+    {
+        kp = 2.0f;
+        ki = 0.2f;
+        vel = tarvel;
+    }
+    else if (r >= decel_start && r <= target)
+    {
+        kp = 0.6f;
+        ki = 0.4f;
+        const float decel_velocity = sqrtf(2.0f * a2 * (target - r));
+        vel = (decel_velocity < 0.01f) ? 0.0f : decel_velocity;
+    }
+    else
+    {
+        kp = 0.6f;
+        ki = 0.4f;
+        vel = 0.0f;
+    }
+
+    sword.Plate.SetTarVelKpKi(kp, ki);
+    sword.Plate.SetTarPara(vel, 0.0f, 0.0f);
+    if (++plate_log_count % 200U == 0U)
+    {
+        logger()->info("plate mode={} pos={} vel={}", serve_mode, r, vel);
+    }
+}
+
+void actionPlannerNode::RunArmControl(int serve_mode)
+{
+    float tarvel = 0.0f;
+    float start_pos = 0.0f;
+    float direction = 0.0f;
+    float s1 = 0.0f;
+    float s2 = 0.0f;
+    bool valid_mode = true;
+
+    switch (serve_mode)
+    {
+        case 1:  // HIGH
+            tarvel = 40.0f;
+            start_pos = -1.75f;
+            direction = 1.0f;
+            s1 = 4.0f;
+            s2 = 2.0f;
+            break;
+        case 2:  // HIGHDOWN
+            tarvel = 60.0f;
+            start_pos = -2.0f;
+            direction = 1.0f;
+            s1 = 4.0f;
+            s2 = 2.0f;
+            break;
+        case 3:  // LOW
+            tarvel = 60.0f;
+            start_pos = 1.5f;
+            direction = -1.0f;
+            s1 = 4.0f;
+            s2 = 2.0f;
+            break;
+        case 4:  // LOWUP
+            tarvel = 60.0f;
+            start_pos = 1.75f;
+            direction = -1.0f;
+            s1 = 4.0f;
+            s2 = 2.0f;
+            break;
+        default:
+            valid_mode = false;
+            break;
+    }
+
+    if (!valid_mode)
+    {
+        sword.Arm1.SetTarPara(0.0f, 0.0f, 0.0f);
+        sword.Arm2.SetTarPara(0.0f, 0.0f, 0.0f);
+        return;
+    }
+
+    const float dt = 0.005f;
+    const float accel_time = 2.0f * s1 / tarvel;
+    const float accel = (tarvel / accel_time) * 1.234f;
+    const float pre_tt = 3.0f * dt;
+    const float s_end = s1 + s2;
+    const float kw = 5.0f;
+    const float kc = 5.0f;
+
+    static float s_ref = 0.0f;
+    static float vel = 0.0f;
+    static int stage = 0;
+    static float vel_ff = 0.0f;
+    static bool change_flag = false;
+
+    if ((stage == 0) && (s_ref == 0.0f) && (vel == 0.0f))
+    {
+        sword.Arm1.SetTarVelKpKi(4.0f, 0.012f);
+        sword.Arm2.SetTarVelKpKi(3.7f, 0.012f);
+    }
+
+    const float arm1_pos = sword.Arm1.GetActPos() / 4096.0f;
+    const float arm2_pos = sword.Arm2.GetActPos() / 4096.0f;
+    const float ds1 = start_pos + direction * s_ref - arm1_pos;
+    const float ds2 = -start_pos - direction * s_ref - arm2_pos;
+    const float ds = arm1_pos + arm2_pos;
+
+    switch (stage)
+    {
+        case 0:
+            vel += accel * dt;
+            if (vel >= tarvel)
+            {
+                vel = tarvel;
+                stage = 1;
+            }
+            break;
+
+        case 1:
+            if (!change_flag)
+            {
+                sword.Arm1.SetTarVelKpKi(2.0f, 0.01f);
+                sword.Arm2.SetTarVelKpKi(1.8f, 0.01f);
+                change_flag = true;
+            }
+            vel = tarvel;
+            if (s_ref >= s_end)
+            {
+                stage = 2;
+            }
+            break;
+
+        case 2:
+            vel = 0.0f;
+            sword.Arm1.SetTarPara(0.0f, 0.0f, 0.0f);
+            sword.Arm2.SetTarPara(0.0f, 0.0f, 0.0f);
+            return;
+
+        default:
+            break;
+    }
+
+    const float vel_ff_target = (stage == 0) ? (pre_tt * accel) : 0.0f;
+    vel_ff += 0.2f * (vel_ff_target - vel_ff);
+
+    float arm1_vel = direction * (vel + vel_ff) + kw * ds1 - kc * ds;
+    float arm2_vel = -direction * (vel + vel_ff) + kw * ds2 - kc * ds;
+    arm1_vel = fmaxf(-tarvel - 0.5f, fminf(arm1_vel, tarvel + 0.5f));
+    arm2_vel = fmaxf(-tarvel - 0.5f, fminf(arm2_vel, tarvel + 0.5f));
+
+    sword.Arm1.SetTarPara(arm1_vel, 0.0f, 0.0f);
+    sword.Arm2.SetTarPara(arm2_vel, 0.0f, 0.0f);
+
+    if (stage < 2)
+    {
+        s_ref += vel * dt;
+    }
+    if ((stage == 1) && (s_ref >= s_end))
+    {
+        stage = 2;
+    }
+}
 
 void actionPlannerNode::UpperTaskF()
 {
@@ -281,7 +531,6 @@ void actionPlannerNode::UpperTaskF()
     if (!plannerNode->myFlags.only_need_start_flag)
     {
         t = 0;
-        
         return;
     }
 
@@ -354,9 +603,11 @@ void actionPlannerNode::UpperTaskF()
             RunArmControl(serve_mode);
             break;
         }
+
         case serve:
         {
-            
+            /* 模式 5 的轨迹、保护、PC7 等待和失能全部由主控执行。 */
+            break;
         }
         case leg_pvt:
         case leg_vel:
