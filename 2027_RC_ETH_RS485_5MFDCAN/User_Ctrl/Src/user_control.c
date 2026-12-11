@@ -737,6 +737,7 @@ void MotorControl(void)
             if ( restart_count <= 200)
             {
                 restart_count++;
+                Silence();
             }
             else 
             {

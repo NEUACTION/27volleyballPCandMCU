@@ -212,6 +212,23 @@ void RecordData(){
     RECORD(leg.LegFour.GetActVel(), LegFourActVel);
     RECORD(leg.LegFour.GetActPos(), LegFourActPos);
     RECORD(leg.LegFour.GetActTor(), LegFourActTor);
+    RECORD(plannerNode->heartBags.leg1_hb, HeartBagLeg1Hb);
+RECORD(plannerNode->heartBags.leg2_hb, HeartBagLeg2Hb);
+RECORD(plannerNode->heartBags.leg3_hb, HeartBagLeg3Hb);
+RECORD(plannerNode->heartBags.leg4_hb, HeartBagLeg4Hb);
+
+RECORD(plannerNode->heartBags.slide_hb, HeartBagSlideHb);
+RECORD(plannerNode->heartBags.plate_hb, HeartBagPlateHb);
+RECORD(plannerNode->heartBags.arm1_hb,  HeartBagArm1Hb);
+RECORD(plannerNode->heartBags.arm2_hb,  HeartBagArm2Hb);
+
+RECORD(plannerNode->heartBags.wheel1_hb, HeartBagWheel1Hb);
+RECORD(plannerNode->heartBags.wheel2_hb, HeartBagWheel2Hb);
+RECORD(plannerNode->heartBags.wheel3_hb, HeartBagWheel3Hb);
+RECORD(plannerNode->heartBags.wheel4_hb, HeartBagWheel4Hb);
+
+RECORD(plannerNode->heartBags.mcu_hb,       HeartBagMcuHb);
+RECORD(plannerNode->heartBags.mcu_to_pc_hb, HeartBagMcuToPcHb);
 
 
 

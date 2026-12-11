@@ -14,6 +14,7 @@
 #include <atomic>
 #include <mutex>
 #include <string>
+#include <cstdint>
 
 #include <tf2/LinearMath/Quaternion.h>
 #include <tf2/LinearMath/Matrix3x3.h>
@@ -106,6 +107,11 @@ public:
 
     std::string mode;
 
+    std::string mode;
+    std::string upper_task_param_;
+    std::string serve_mode_param_;
+    uint8_t serve_mode_code_ = 0;
+    uint32_t period_cnt_pc_ = 0;
     base_interfaces::action::ActionPlan::Goal plannerGoalToCtrl;
     base_interfaces::msg::ActionPlanState feedBackFromCtrl;
     // base_interfaces::msg::Camera dataFromLx;
@@ -198,7 +204,12 @@ private:
     void PublishToLyx();
     int32_t GetMode(void);
     void SetMode(int32_t mode);
-    int32_t modesafe;
+
+    static upper_task UpperTaskFromName(const std::string& name);
+    static int32_t CtrlModeForUpperTask(upper_task task);
+    int32_t modesafe = 0;//改为等于0
+    void RunPlateControl(int serve_mode);
+    void RunArmControl(int serve_mode);
     void goal_response_callback(const rclcpp_action::ClientGoalHandle<base_interfaces::action::ActionPlan>::SharedPtr& goal_handle);
     void feedback_callback(const rclcpp_action::ClientGoalHandle<base_interfaces::action::ActionPlan>::SharedPtr& goal_handle,
                            const std::shared_ptr<const base_interfaces::action::ActionPlan::Feedback> feedback);

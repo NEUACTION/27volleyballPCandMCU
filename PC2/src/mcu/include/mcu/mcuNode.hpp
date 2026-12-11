@@ -3,10 +3,7 @@
 #define _MCU_NODE_H_
 
 #include <chrono>
-#include <array>
-#include <cstdint>
 #include <memory>
-#include <string>
 #include <thread>
 #include <atomic>
 #include <mutex>
@@ -26,11 +23,6 @@
 #define TX_FLOAT_NUM_MCU (77)//77
 #define RX_UINT8_NUM_MCU (25)
 #define RX_FLOAT_NUM_MCU (41)//43
-
-// #define TX_UINT8_NUM_MCU (7)
-// #define TX_FLOAT_NUM_MCU (57)
-// #define RX_UINT8_NUM_MCU (17)
-// #define RX_FLOAT_NUM_MCU (32)
 
 #define TX_UINT8_NUM_STAR (0)
 #define TX_FLOAT_NUM_STAR (2)
@@ -63,6 +55,7 @@ public:
     explicit mcuCom();
     ~mcuCom();
 
+    Serial*  mcuComSerial = nullptr;
     Serial*  starComSerial = nullptr;
 
     uint8_t  txDataMcu[TX_DATA_LEN_MCU]{};
@@ -87,8 +80,10 @@ public:
     const char frame_tail_write1   = '\r';
     const char frame_tail_write2   = '\n';
 
+    int Send2MCU();
     bool Send2R1();
     bool CheckRxData(int len);
+    bool PopRxFrame(int &len);
     bool CheckStarRxData(int len);
 
     std::mutex tx_mutex;
@@ -123,15 +118,8 @@ public:
 private:
     std::thread mcu_rx_thread_;
     std::thread star_rx_thread_;
-    bool enable_star_{false};
     std::atomic<bool> running_{false};
     std::mutex data_mutex_;
-    std::mutex latest_tx_mutex_;
-    std::array<uint8_t, TX_DATA_LEN_MCU> latest_tx_frame_{};
-    bool have_tx_frame_{false};
-    std::string mcu_ip_;
-    uint16_t mcu_port_{5000};
-    std::chrono::milliseconds reconnect_delay_{1000};
 
     void mcuRxLoop();
     void starRxLoop();

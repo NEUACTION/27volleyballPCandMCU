@@ -60,7 +60,7 @@ double LEG::ClampHeight(double h)
 /* 峰值后按电机圈数规划梯形回程：1.0->0.7 加速，0.7->0.4 匀速，余程减速。 */
 float LEG::ReturnMotorPosByT(double t)
 {
-    constexpr double max_velocity = 5.0; // 电机转/秒
+    constexpr double max_velocity = 3.0; // 电机转/秒
     const double start_pos = GetRevsByH(TOTAL_H);
     const double end_pos = GetRevsByH(0.0);
     const double distance = start_pos - end_pos;
@@ -91,7 +91,7 @@ float LEG::ReturnMotorPosByT(double t)
 
 float LEG::ReturnMotorVelByT(double t)
 {
-    constexpr double max_velocity = 4.0; // 电机转/秒
+    constexpr double max_velocity = 3.0; // 电机转/秒
     const double start_pos = GetRevsByH(TOTAL_H);
     const double end_pos = GetRevsByH(0.0);
     const double distance = start_pos - end_pos;
@@ -140,7 +140,7 @@ void LEG::FindConstHeights(double &h_start, double &h_end)
     //     if (GetJ(theta) >= threshold) { theta_end = theta; break; }
     // }
     h_start = 131.0;
-    h_end = 186.0;
+    h_end = 156.0;
     // h_start = GetHByTheta(theta_start);
     // h_end   = GetHByTheta(theta_end);
 }
@@ -410,7 +410,7 @@ float LEG::T2GetMotorRevsByT(double t)
     if (t <= 0.0) return static_cast<float>(profile_.acc_c0 / PI_3);
     if (t > profile_.t_total + 1)
         return ReturnMotorPosByT(t - profile_.t_total - 1);
-
+    if (t <= 0.0 || (t > profile_.t_total && t <= (profile_.t_total + 1))) return 1.0f;
     if (t <= profile_.t_acc)
     {
         double theta = profile_.acc_c0 + profile_.acc_c2 * t * t;
@@ -501,9 +501,9 @@ float LEG::TGetMotorVelByT(double t)
 /* 速度：加速段直线（匀加速），匀速段随 J 波动，减速段直线（匀减速） */
 float LEG::T2GetMotorVelByT(double t)
 {
-    if (t > profile_.t_total + 1)
+    if (t > (profile_.t_total + 1))
         return ReturnMotorVelByT(t - profile_.t_total - 1);
-    if (t <= 0.0 || (t > profile_.t_total && t <= profile_.t_total + 1)) return 0.0f;
+    if (t <= 0.0 || (t > profile_.t_total && t <= (profile_.t_total + 1))) return 0.0f;
 
     if (t <= profile_.t_acc)
     {

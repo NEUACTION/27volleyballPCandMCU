@@ -246,7 +246,7 @@ HAL_StatusTypeDef SetDriverZero(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode
 HAL_StatusTypeDef ReadPVT(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode, uint8_t DriverNum);
 /* 函数声明：请求读取驱动器状态反馈；返回 HAL 发送状态。 */
 HAL_StatusTypeDef ReadDriverStatus(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode, uint8_t DriverNum);
-
+HAL_StatusTypeDef SILENCE(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode, uint8_t DriverNum);
 
 #ifdef __cplusplus
 }

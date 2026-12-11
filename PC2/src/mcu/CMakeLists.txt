@@ -29,7 +29,7 @@ set (dependencies
 )
 
 # 需要将所有的cpp
-FILE(GLOB SOURCE_LIST "src/*.cpp")
+FILE(GLOB SOURCE_LIST CONFIGURE_DEPENDS "src/*.cpp")
 
 add_executable(mcu ${SOURCE_LIST})
 

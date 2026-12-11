@@ -39,6 +39,7 @@ void LegPVTCtrl(void);
 void LegVelCtrl(void);
 void hsvctrl(void);
 void SetBeep(uint32_t time);
+void Silence(void);
 
 #ifdef __cplusplus
 }

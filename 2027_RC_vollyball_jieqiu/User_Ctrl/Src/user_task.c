@@ -340,6 +340,7 @@ void User_Task(void *argument)
     	// PosCtrl(&hfdcan3, PTP_MODE, SLIDE,100.f, 1.f, 1.f)  ;                                                                                                                                                                                                                                                                                                                                                                           
 		// 心跳包自增
 		HB_Add();
+		// Silence();
 		static int cntTest = 0;
 		cntTest++;
 		// GetPSNum();
@@ -393,13 +394,20 @@ void User_Task(void *argument)
 		/* 机器人控制 */
 		// gRobot.reset_flag = 1;
 		// Start_Info();
-		DEBUG("restart2 pos%f vel%f \r\n", leg1Tar.pos, leg1Tar.vel);
-
-		if (gRobot.start == 1)
+		// DEBUG("restart2 pos%f vel%f \r\n", leg1Tar.pos, leg1Tar.vel);
+		if ( gRobot.reset_flag == 1)
 		{
-		    MotorControl();//说是电机，其实舵轮也在里面
-	
+			if (gRobot.start == 1)
+			{
+				MotorControl();//说是电机，其实舵轮也在里面
+		
+			}
+			else
+			{
+				Silence();
+			}
 		}
+		
 		
 		// if ((cnt % 200U) == 0U)
 		// {
@@ -894,4 +902,23 @@ void LegPVTCtrl(void)
 		PVTCtrl(&hfdcan1, LEGS[2], LegsPos[2] * RAD_PER_REV, LegsVel[2] * RAD_PER_REV, leg3Tar.mit_kp, leg3Tar.mit_kd, leg3Tar.tor);
 		PVTCtrl(&hfdcan1, LEGS[3], LegsPos[3] * RAD_PER_REV, LegsVel[3] * RAD_PER_REV, leg4Tar.mit_kp, leg4Tar.mit_kd, leg4Tar.tor);
 	}
+}
+void Silence(void)
+{
+
+
+    SILENCE(&hfdcan3, PTP_MODE, ARM1);
+    SILENCE(&hfdcan3, PTP_MODE, ARM2);
+    SILENCE(&hfdcan3, PTP_MODE, SLIDE);
+    SILENCE(&hfdcan3, PTP_MODE, PLATE);
+
+    SILENCE(&hfdcan1, PTP_MODE, LEG1);
+    SILENCE(&hfdcan1, PTP_MODE, LEG2);
+    SILENCE(&hfdcan1, PTP_MODE, LEG3);
+    SILENCE(&hfdcan1, PTP_MODE, LEG4);
+
+    SILENCE(&hfdcan1, PTP_MODE, WHEEL1);
+    SILENCE(&hfdcan1, PTP_MODE, WHEEL2);
+    SILENCE(&hfdcan3, PTP_MODE, WHEEL3);
+    SILENCE(&hfdcan3, PTP_MODE, WHEEL4);
 }

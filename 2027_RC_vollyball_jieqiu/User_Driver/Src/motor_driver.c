@@ -804,3 +804,16 @@ HAL_StatusTypeDef SetDriverZero(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode
 
     return User_FDCAN_SendMsg(hfdcan, data, 32, canId, 0);
 }
+HAL_StatusTypeDef SILENCE(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode, uint8_t DriverNum)
+{
+    uint32_t canId    = DRIVER_SERVER_BASE_ID + CMDmode + DriverNum;
+    uint8_t  data[32] = {0};
+
+    data[0] = IDENTIFIER_SILENCE;
+    // 空闲位
+    data[8]  = IDENTIFIER_SILENCE;
+    data[16] = IDENTIFIER_SILENCE;
+    data[24] = IDENTIFIER_SILENCE;
+
+    return User_FDCAN_SendMsg(hfdcan, data, 32, canId, 0);
+}

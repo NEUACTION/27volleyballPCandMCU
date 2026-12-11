@@ -1,76 +1,13 @@
 #include "mcu/mcuNode.hpp"
-#include "mcu/tcp_client.hpp"
-#include <algorithm>
-#include <array>
 #include <cmath>
 #include <cstdio>
-#include <iterator>
-#include <stdexcept>
-#include <vector>
 
 using namespace std;
 
-namespace
-{
-constexpr std::size_t APP_HEADER_LENGTH = 4;
-constexpr std::size_t TX_BUSINESS_LENGTH = TX_DATA_LEN_MCU - 4;
-constexpr std::size_t RX_BUSINESS_LENGTH = RX_DATA_LEN_MCU - 4;
-constexpr std::size_t TCP_REQUEST_PAYLOAD_LENGTH = APP_HEADER_LENGTH + TX_BUSINESS_LENGTH;
-constexpr std::size_t TCP_REPLY_PAYLOAD_LENGTH = APP_HEADER_LENGTH + RX_BUSINESS_LENGTH;
-constexpr std::size_t TCP_REPLY_FRAME_LENGTH = TCP_REPLY_PAYLOAD_LENGTH + 4;
-using TcpReplyPayload = std::array<uint8_t, TCP_REPLY_PAYLOAD_LENGTH>;
-
-uint16_t read_le16(const uint8_t * data)
-{
-    return static_cast<uint16_t>(static_cast<uint16_t>(data[0]) |
-        (static_cast<uint16_t>(data[1]) << 8U));
-}
-
-void write_le16(uint8_t * data, uint16_t value)
-{
-    data[0] = static_cast<uint8_t>(value & 0xFFU);
-    data[1] = static_cast<uint8_t>(value >> 8U);
-}
-
-class TcpReplyParser
-{
-public:
-    std::vector<TcpReplyPayload> feed(const std::vector<uint8_t> & bytes)
-    {
-        buffer_.insert(buffer_.end(), bytes.begin(), bytes.end());
-        std::vector<TcpReplyPayload> payloads;
-        std::size_t offset = 0;
-        while (buffer_.size() - offset >= 2) {
-            if (buffer_[offset] != 'A' || buffer_[offset + 1] != 'C') {
-                ++offset;
-                continue;
-            }
-            if (buffer_.size() - offset < TCP_REPLY_FRAME_LENGTH) {
-                break;
-            }
-            if (buffer_[offset + TCP_REPLY_FRAME_LENGTH - 2] != '\r' ||
-                buffer_[offset + TCP_REPLY_FRAME_LENGTH - 1] != '\n') {
-                ++offset;
-                continue;
-            }
-            TcpReplyPayload payload{};
-            std::copy_n(buffer_.begin() + offset + 2, payload.size(), payload.begin());
-            payloads.push_back(payload);
-            offset += TCP_REPLY_FRAME_LENGTH;
-        }
-        buffer_.erase(buffer_.begin(), buffer_.begin() + offset);
-        return payloads;
-    }
-
-private:
-    std::vector<uint8_t> buffer_;
-};
-}
-
 trans_T trans_t;
 trans_R trans_r;
-trans_T R1Star_t;
-trans_R R1Star_r;
+// trans_T R1Star_t;
+// trans_R R1Star_r;
 mcuCom comMCU;
 bool ControlDataComFlag;
 int MapNum[12];
@@ -83,132 +20,81 @@ mcuNode::mcuNode(): Node("mcuNode")
     logger = common_logger::Logger::getInstance("mcuNode");
     logger->info("mcuNode init...");
 
-    mcu_ip_ = declare_parameter<std::string>("mcu_ip", "192.168.1.100");
-    const auto port = declare_parameter<int>("mcu_port", 5000);
-    const auto reconnect_ms = declare_parameter<int>("reconnect_delay_ms", 1000);
-    if (port <= 0 || port > 65535 || reconnect_ms <= 0) {
-        throw std::invalid_argument("mcu_port must be 1..65535 and reconnect_delay_ms must be positive");
-    }
-    mcu_port_ = static_cast<uint16_t>(port);
-    reconnect_delay_ = std::chrono::milliseconds(reconnect_ms);
-    enable_star_ = declare_parameter<bool>("enable_star", false);
-    if (enable_star_) {
-        const auto star_port = declare_parameter<std::string>("star_port", "/dev/star");
-        comMCU.starComSerial = new Serial(star_port.c_str(), B921600);
-        comMCU.starComSerial->SerialInit();
-    } else {
-        logger->info("Star communication disabled");
-    }
-
     mcuPublisher = create_publisher<base_interfaces::msg::McuReceive>("/mcu/receive", 10);
     controlListner = create_subscription<base_interfaces::msg::McuTransmit>(
         "/mcu/transmit", 10,
         std::bind(&mcuNode::ControlListnerCallback, this, std::placeholders::_1));
+         
     pps_msg_subscriber = create_subscription<base_interfaces::msg::PosData>(
         "/pps_data", 10,
-        std::bind(&mcuNode::WheelPPSListenCallback, this, std::placeholders::_1));
-
+        std::bind(&mcuNode::WheelPPSListenCallback, this, std::placeholders::_1));//定位系统
+ 
     timer_ = create_wall_timer(5ms, std::bind(&mcuNode::timer_callback, this));
 
     running_ = true;
     mcu_rx_thread_  = std::thread(&mcuNode::mcuRxLoop,  this);
-    if (enable_star_) {
-        star_rx_thread_ = std::thread(&mcuNode::starRxLoop, this);
-    }
+    // star_rx_thread_ = std::thread(&mcuNode::starRxLoop, this);
 
     logger->info("mcuNode started.");
 }
 
 // ===== 线程循环 =====
-void mcuNode::mcuRxLoop() {
-    uint16_t next_request_seq = 1U;
-    uint16_t ack_sequence = 0U;
-    uint16_t last_reply_seq = 0U;
-    bool have_reply_seq = false;
+void mcuNode::mcuRxLoop() 
+{
+    int rxBufferedLen = 0;
+    uint32_t rxBytesSinceReport = 0;
+    auto lastRxReport = std::chrono::steady_clock::now();
 
-    while (rclcpp::ok() && running_) {
-        try {
-            TcpClient client(mcu_ip_, mcu_port_);
-            client.connect(std::chrono::milliseconds(1000));
-            logger->info("Connected to MCU TCP {}:{}", mcu_ip_, mcu_port_);
-            TcpReplyParser parser;
-
-            while (rclcpp::ok() && running_) {
-                const auto cycle_start = std::chrono::steady_clock::now();
-                std::array<uint8_t, TX_DATA_LEN_MCU> tx_frame{};
-                bool have_tx = false;
-                {
-                    std::lock_guard<std::mutex> lock(latest_tx_mutex_);
-                    if (have_tx_frame_) {
-                        tx_frame = latest_tx_frame_;
-                        have_tx = true;
-                    }
-                }
-
-                if (have_tx) {
-                    std::array<uint8_t, TCP_REQUEST_PAYLOAD_LENGTH + 4> request{};
-                    request[0] = 'S';
-                    request[1] = 'D';
-                    write_le16(&request[2], next_request_seq);
-                    write_le16(&request[4], ack_sequence);
-                    std::copy_n(tx_frame.begin() + 2, TX_BUSINESS_LENGTH, request.begin() + 6);
-                    request[request.size() - 2] = '\r';
-                    request[request.size() - 1] = '\n';
-                    client.send_all(request.data(), request.size(), std::chrono::milliseconds(1000));
-                    next_request_seq = static_cast<uint16_t>(next_request_seq + 1U);
-                    if (next_request_seq == 0U) {
-                        next_request_seq = 1U;
-                    }
-                }
-
-                for (const auto & payload : parser.feed(client.receive(std::chrono::milliseconds(5)))) {
-                    const uint16_t reply_seq = read_le16(payload.data());
-                    if (reply_seq == 0U) {
-                        logger->warn("Discarded MCU reply with reserved sequence 0");
-                        continue;
-                    }
-                    ack_sequence = reply_seq;
-                    if (have_reply_seq && reply_seq == last_reply_seq) {
-                        continue;
-                    }
-
-                    std::copy_n(payload.begin() + APP_HEADER_LENGTH, RX_BUSINESS_LENGTH,
-                        comMCU.getDataMcu);
-                    {
-                        std::lock_guard<std::mutex> lock(data_mutex_);
-                        AnalyzeData();
-                    }
-                    have_reply_seq = true;
-                    last_reply_seq = reply_seq;
-                }
-
-                const auto next_cycle = cycle_start + std::chrono::milliseconds(5);
-                if (std::chrono::steady_clock::now() < next_cycle) {
-                    std::this_thread::sleep_until(next_cycle);
-                }
-            }
-        } catch (const std::exception & error) {
-            logger->warn("MCU TCP communication failed: {}", error.what());
+    while (rclcpp::ok() && running_) 
+    {
+        while (comMCU.PopRxFrame(rxBufferedLen))
+        {
+            this->logger->info("MCU Data Received");
+            std::lock_guard<std::mutex> lk(data_mutex_);
+            AnalyzeData();
         }
-        if (rclcpp::ok() && running_) {
-            std::this_thread::sleep_for(reconnect_delay_);
+
+        const int bytesRead = comMCU.mcuComSerial ?
+            comMCU.mcuComSerial->SerialRead(
+                comMCU.rxDataMcu + rxBufferedLen,
+                MAX_GET_LEN_MCU - static_cast<uint32_t>(rxBufferedLen)) : 0;
+
+        if (bytesRead > 0)
+        {
+            rxBufferedLen += bytesRead;
+            rxBytesSinceReport += static_cast<uint32_t>(bytesRead);
+            comMCU.lenRead = rxBufferedLen;
+        }
+        else
+        {
+            std::this_thread::sleep_for(1ms);
+        }
+
+        const auto now = std::chrono::steady_clock::now();
+        if (now - lastRxReport >= 1s)
+        {
+            this->logger->info("MCU RX bytes/s: {}, buffered: {}",
+                               rxBytesSinceReport, rxBufferedLen);
+            rxBytesSinceReport = 0;
+            lastRxReport = now;
         }
     }
 }
-
-void mcuNode::starRxLoop() {
-    while (rclcpp::ok() && running_) {
-        comMCU.StarlenRead = comMCU.starComSerial ?
-                          comMCU.starComSerial->SerialRead(comMCU.rxDataStar, RX_DATA_LEN_STAR) : 0;
-        if (comMCU.StarlenRead > 0 && comMCU.CheckStarRxData(comMCU.StarlenRead)) {
-            this->logger->info("Star Data Received");
-            AnalyzeStarData();
-        }
-        comMCU.StarlenRead = 0;
-        std::memset(comMCU.rxDataStar, 0, sizeof(comMCU.rxDataStar));
-    }
-}
-
+ 
+// void mcuNode::starRxLoop() {
+//     while (rclcpp::ok() && running_) {
+//         comMCU.StarlenRead = comMCU.starComSerial ?
+//                           comMCU.starComSerial->SerialRead(comMCU.rxDataStar, RX_DATA_LEN_STAR) : 0;
+//         if (comMCU.StarlenRead > 0 && comMCU.CheckStarRxData(comMCU.StarlenRead)) {
+//             this->logger->info("Star Data Received");
+//             AnalyzeStarData();
+//         }
+//         comMCU.StarlenRead = 0;
+//         std::memset(comMCU.rxDataStar, 0, sizeof(comMCU.rxDataStar));
+//     }
+// }
+ 
+/*??*/
 void mcuNode::WheelPPSListenCallback(const base_interfaces::msg::PosData::SharedPtr msg)
 {
     myX = msg->x;
@@ -219,14 +105,24 @@ void mcuNode::WheelPPSListenCallback(const base_interfaces::msg::PosData::Shared
 //构造函数，初始化一个串口类
 mcuCom::mcuCom()
 {
-    // Star is initialized by mcuNode only when enable_star is true.
+    std::string Mcu_Serial_Name = "/dev/mcu";
+    int baudrate = B921600;
+    // std::string Star_Serial_Name = "/dev/star";
+    mcuComSerial = new Serial(Mcu_Serial_Name.c_str(), baudrate);
+    mcuComSerial -> SerialInit();
+     
+    // starComSerial = new Serial(Star_Serial_Name.c_str(), baudrate);
+    // starComSerial -> SerialInit();
+     
 }
 
 //析构函数，释放该串口类
 mcuCom::~mcuCom(void)
 {
-    delete starComSerial;
+    delete mcuComSerial;
+    // delete starComSerial;
 }
+
 void mcuNode::AnalyzeData()//匹配主控返回来的数据
 {
     //用来占位的消息类型，根据实际需要到messagetype/msg/McuReceived.msg改
@@ -337,10 +233,27 @@ void mcuNode::AnalyzeData()//匹配主控返回来的数据
     receivedData.arm2.motor_vel = -trans_r.dataf[39];
     receivedData.arm2.motor_cur = -trans_r.dataf[40];
 }
+
+
 // void mcuNode::AnalyzeStarData()
 // {
 //     this->logger->info("ReceiveR1Data: {} {}",(char)R1PosData[0],(char)R1PosData[1]);
+    
+//     // if (R1PosData[0] == 'T' && R1PosData[0] == 'E')
+//     // {
+//     //     comMCU.txDataStar[0] = 'R';
+//     //     comMCU.txDataStar[1] = 'C';
+//     //     comMCU.txDataStar[2] = 'T';
+//     //     comMCU.txDataStar[3] = 'E';
+//     //     comMCU.txDataStar[4] = 'R';
+//     //     comMCU.txDataStar[5] = '2';
+//     //     comMCU.txDataStar[6] = 'O';
+//     //     comMCU.txDataStar[7] = 'K';
+//     //     comMCU.txDataStar[12] = '\r';
+//     //     comMCU.txDataStar[13] = '\n';
 
+//     //     comMCU.Send2R1();
+//     // }
 
 //     if(R1PosData[0] == 'S' && R1PosData[1] == 'M')
 //     {
@@ -349,13 +262,27 @@ void mcuNode::AnalyzeData()//匹配主控返回来的数据
 //         bool R2PutFlag = (R1PosData[4]) & 1;
 //         bool R2GoFlag = (R1PosData[5]) & 1;
 //         bool R1Area3Flag = (R1PosData[6]) & 1;
-
+//         bool R1PlateHigh = (R1PosData[7]) & 1;
+//         char R1MoveDirection = R1PosData[8];
+//         if (R1MoveDirection == 'I')
+//         {
+//             receivedData.r1movedirection = -1;
+//         }
+//         else if (R1MoveDirection == 'O')
+//         {
+//             receivedData.r1movedirection = 1;
+//         }
+//         else
+//         {
+//             receivedData.r1movedirection = 0;
+//         }
 
 //         receivedData.r1platformflag = R1PlatformFlag;
 //         receivedData.r1moveflag = R1MoveFlag;
 //         receivedData.r2putflag = R2PutFlag;
 //         receivedData.r2goflag = R2GoFlag;
 //         receivedData.r1area3flag = R1Area3Flag;
+//         receivedData.r1platehigh = R1PlateHigh;
 
 //         for (int i = RX_UINT8_NUM_STAR; i < RX_DATA_LEN_STAR - 6; i++)
 //         {
@@ -400,18 +327,15 @@ void mcuNode::AnalyzeData()//匹配主控返回来的数据
 void mcuNode::timer_callback()
 {
     static int CtlMcu_HB = 0;
-    uint8_t mcu_hb;
 
+    receivedData.heartbag.mcu_hb++;
+
+    if (receivedData.heartbag.mcu_hb > 200)
     {
-        std::lock_guard<std::mutex> lk(data_mutex_);
-        receivedData.heartbag.mcu_hb++;
-        if (receivedData.heartbag.mcu_hb > 200) {
-            receivedData.heartbag.mcu_hb = 200;
-        }
-        mcu_hb = receivedData.heartbag.mcu_hb;
+        receivedData.heartbag.mcu_hb = 200;
     }
 
-    this->logger->info("MCU Heartbeat: {}", mcu_hb);
+    this->logger->info("MCU Heartbeat: {}", receivedData.heartbag.mcu_hb);
 
     if (!ControlDataComFlag)
     {
@@ -419,24 +343,25 @@ void mcuNode::timer_callback()
             CtlMcu_HB++;
     }
     else CtlMcu_HB = 0;
+    this->logger->info("contorl Heartbeat: {}", CtlMcu_HB );
     ControlDataComFlag = 0;
+    const int txBytes = comMCU.Send2MCU();
+    if (txBytes == TX_DATA_LEN_MCU)
     {
-        std::array<uint8_t, TX_DATA_LEN_MCU> tx_frame{};
-        {
-            std::lock_guard<std::mutex> lock(comMCU.tx_mutex);
-            std::copy(std::begin(comMCU.txDataMcu), std::end(comMCU.txDataMcu), tx_frame.begin());
-        }
-        std::lock_guard<std::mutex> lock(latest_tx_mutex_);
-        latest_tx_frame_ = tx_frame;
-        have_tx_frame_ = (tx_frame[0] == 'S' && tx_frame[1] == 'P');
+        this->logger->info("Send to MCU Successed ({}/{})", txBytes, TX_DATA_LEN_MCU);
     }
-    if (enable_star_) {
-        if (comMCU.Send2R1()) {
-            this->logger->info("Send to Star Successed");
-        } else {
-            this->logger->error("Send to Star Failed");
-        }
+    else
+    {
+        this->logger->error("Send to MCU Failed ({}/{})", txBytes, TX_DATA_LEN_MCU);
     }
+    // if (comMCU.Send2R1())
+    // {
+    //     this->logger->info("Send to Star Successed");
+    // }
+    // else
+    // {
+    //     this->logger->error("Send to Star Failed");
+    // }
 
     base_interfaces::msg::McuReceive snap;
     {
@@ -449,7 +374,6 @@ void mcuNode::timer_callback()
 void mcuNode::ControlListnerCallback(const base_interfaces::msg::McuTransmit::SharedPtr controlMsg)
 //从control节点收到数据之后，发给主控
 {
-    std::lock_guard<std::mutex> tx_lock(comMCU.tx_mutex);
     cout << "publishToMcu" << endl;
     ControlDataComFlag = 1;
     this->getMcuErrorFlag = controlMsg->pcflag.get_mcu_error_flag;
@@ -462,29 +386,32 @@ void mcuNode::ControlListnerCallback(const base_interfaces::msg::McuTransmit::Sh
 
     /* uint8_t型数据 */
     comMCU.txDataMcu[2] = controlMsg->pcflag.run_successed_flag;
-
-    // comMCU.txDataMcu[3] =    
-    //     ((controlMsg->screw1.controlmode  & 0x03) << 0) |
-    //     ((controlMsg->screw2.controlmode  & 0x03) << 2) ;
+    
+    // comMCU.txDataMcu[3] =
+    //     ((controlMsg->leg1.controlmode  & 0x03) << 0) |
+    //     ((controlMsg->leg2.controlmode  & 0x03) << 2) |
+    //     ((controlMsg->leg3.controlmode  & 0x03) << 4) |
+    //     ((controlMsg->leg4.controlmode  & 0x03) << 6);
 
     // comMCU.txDataMcu[4] =
-    //     ((controlMsg->leg1.controlmode  & 0x03) << 0) |
-    //     ((controlMsg->leg2.controlmode  & 0x03) << 2) ;
+    //     ((controlMsg->wheel1.controlmode & 0x03) << 0) |
+    //     ((controlMsg->wheel2.controlmode & 0x03) << 2) |
+    //     ((controlMsg->wheel3.controlmode & 0x03) << 4) |
+    //     ((controlMsg->wheel4.controlmode & 0x03) << 6); 
+        
+    // comMCU.txDataMcu[5] = controlMsg->vavle_num1;
 
-    // comMCU.txDataMcu[5] = controlMsg->valve_num1;
-    // comMCU.txDataMcu[6] = controlMsg->valve_num2;
-
-    // comMCU.txDataMcu[7] =
-    //     ((controlMsg->rgb_flag1 & 0x07) << 0) |
-    //     ((controlMsg->rgb_flag2 & 0x07) << 3) ;
-
-    // comMCU.txDataMcu[8] =
-    //     ((controlMsg->wheel1.status & 0x01) << 0) |
-    //     ((controlMsg->wheel2.status & 0x01) << 1) |
-    //     ((controlMsg->wheel3.status & 0x01) << 2) |
-    //     ((controlMsg->wheel4.status & 0x01) << 3) ;
+    // comMCU.txDataMcu[6] =
+    //     ((controlMsg->shoulder.controlmode  & 0x03) << 0) |
+    //     ((controlMsg->elbow.controlmode  & 0x03) << 2) |
+    //     ((controlMsg->wrist.controlmode  & 0x03) << 4);
+    
+    // comMCU.txDataMcu[7] = controlMsg->vavle_num2;
+    
     trans_t.dataint32[0] = controlMsg->period_cnt_pc;
-  /* float型数据 */
+
+
+    /* float型数据 */
     trans_t.dataf[1]     = -controlMsg->leg1.motor_pos;
     trans_t.dataf[2]     = -controlMsg->leg1.motor_vel;
     trans_t.dataf[3]     = -controlMsg->leg1.motor_cur;
@@ -622,18 +549,26 @@ bool mcuNode::GetActiveFlag()
     return(activeFlag);
 }
 
-//与主控通信
-bool mcuCom::Send2R1(){
-    std::lock_guard<std::mutex> tx_lock(tx_mutex);
-    if (!starComSerial || starComSerial->SerialWrite(txDataStar, TX_DATA_LEN_STAR) == -1) // 发送 并判断是否成功
+//与主控通信???
+int mcuCom::Send2MCU()
+{
+    if (mcuComSerial == nullptr)
     {
-        return false;
+        return -1;
     }
-    else
-    {
-        return true;
-    }
+
+    return mcuComSerial->SerialWrite(txDataMcu, TX_DATA_LEN_MCU);
 }
+// bool mcuCom::Send2R1(){
+//     if (starComSerial->SerialWrite(txDataStar, TX_DATA_LEN_STAR) == -1) // 发送 并判断是否成功
+//     {
+//         return false;
+//     }
+//     else
+//     {
+//         return true;
+//     }
+// }
 /*
  * @brief 遍历从主控接收到的数据 找到帧头帧尾
  * @return true--成功分析并赋值给数组 false--帧头帧尾错误，对不上
@@ -657,27 +592,87 @@ bool mcuCom::CheckRxData(int len)
     return false;
 }
 
-bool mcuCom::CheckStarRxData(int len)
+bool mcuCom::PopRxFrame(int &len)
 {
-    for (int i = len - RX_DATA_LEN_STAR; i >= 0; i--)//匹配帧头帧尾 从后往前找，以使用最新数据  0～len-LEN
+    while (len >= 2)
     {
-        // std::cout << "Star: " << rxDataStar[i] << " " << rxDataStar[i+1] << std::endl;
-        if (rxDataStar[i] == 'R' && rxDataStar[i+1] == 'C' && rxDataStar[i + RX_DATA_LEN_STAR - 2] == '\r' && rxDataStar[i + RX_DATA_LEN_STAR - 1] == '\n')
+        int frameStart = -1;
+        for (int i = 0; i + 1 < len; ++i)
         {
-            for (int j = 0; j < RX_DATA_LEN_STAR - 4; j++)
+            if (rxDataMcu[i] == frame_header_read1 &&
+                rxDataMcu[i + 1] == frame_header_read2)
             {
-                R1PosData[j] = rxDataStar[i + 2 + j];
+                frameStart = i;
+                break;
             }
-            return true;
         }
 
+        if (frameStart < 0)
+        {
+            const bool keepHeaderPrefix = rxDataMcu[len - 1] == frame_header_read1;
+            if (keepHeaderPrefix)
+            {
+                rxDataMcu[0] = rxDataMcu[len - 1];
+                len = 1;
+            }
+            else
+            {
+                len = 0;
+            }
+            return false;
+        }
+
+        if (frameStart > 0)
+        {
+            std::memmove(rxDataMcu, rxDataMcu + frameStart,
+                         static_cast<size_t>(len - frameStart));
+            len -= frameStart;
+        }
+
+        if (len < RX_DATA_LEN_MCU)
+        {
+            return false;
+        }
+
+        if (rxDataMcu[RX_DATA_LEN_MCU - 2] != frame_tail_read1 ||
+            rxDataMcu[RX_DATA_LEN_MCU - 1] != frame_tail_read2)
+        {
+            std::memmove(rxDataMcu, rxDataMcu + 1, static_cast<size_t>(len - 1));
+            --len;
+            continue;
+        }
+
+        std::memcpy(getDataMcu, rxDataMcu + 2, RX_DATA_LEN_MCU - 4);
+        std::memmove(rxDataMcu, rxDataMcu + RX_DATA_LEN_MCU,
+                     static_cast<size_t>(len - RX_DATA_LEN_MCU));
+        len -= RX_DATA_LEN_MCU;
+        return true;
     }
+
     return false;
 }
+
+// bool mcuCom::CheckStarRxData(int len)
+// {
+//     for (int i = len - RX_DATA_LEN_STAR; i >= 0; i--)//匹配帧头帧尾 从后往前找，以使用最新数据  0～len-LEN
+//     {
+//         // std::cout << "Star: " << rxDataStar[i] << " " << rxDataStar[i+1] << std::endl;
+//         if (rxDataStar[i] == 'R' && rxDataStar[i+1] == 'C' && rxDataStar[i + RX_DATA_LEN_STAR - 2] == '\r' && rxDataStar[i + RX_DATA_LEN_STAR - 1] == '\n')
+//         {
+//             for (int j = 0; j < RX_DATA_LEN_STAR - 4; j++)
+//             {
+//                 R1PosData[j] = rxDataStar[i + 2 + j];
+//             }
+//             return true;
+//         }
+
+//     }
+//     return false;
+// }
 
 mcuNode::~mcuNode()
 {
     running_ = false;
     if (mcu_rx_thread_.joinable())  mcu_rx_thread_.join();
-    if (star_rx_thread_.joinable()) star_rx_thread_.join();
+    // if (star_rx_thread_.joinable()) star_rx_thread_.join();
 }

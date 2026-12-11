@@ -321,6 +321,10 @@ float BASE_MOTOR::ChangeVel(float vel, float pos , float kw, float kc, float pos
     {
         velchanged = vel + kw * (pos - act_pos);
     }
+    // if (act_pos > 1.0f)
+    // {
+    //     velchanged = 0.0f;
+    // }
     return velchanged;
 }
 

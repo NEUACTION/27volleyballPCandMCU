@@ -137,7 +137,7 @@ Empty predict_fun(CenterData data)
 {
     // auto now2 = buffer::Timestamp::now();
     // tti_node->publish_plate(now2);
-    if (data.x > -9000.0f && data.y > -9000.0f && data.z > -9000.0f && data.z < 3.25)
+    if (data.x > -9000.0f && data.y > -9000.0f && data.z > -9000.0f && data.z < 2.2)
     {
         if (tti_node && tti_node->consume_reload_request())
         {

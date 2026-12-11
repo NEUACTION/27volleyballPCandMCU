@@ -663,6 +663,7 @@ void changeMode()
                     {
                         waiting_flag = 1;
                     }
+                    Silence();
                 }
                 else
                 {
@@ -907,6 +908,7 @@ void MotorControl(void)
             if ( restart_count <= 200)
             {
                 restart_count++;
+                Silence();
             }
             else 
             {
@@ -925,21 +927,25 @@ void MotorControl(void)
             {
                 SetBeep(100);
                 beep1 = 1;
+                Silence();
             }
             if (fabs(leg2Tar.pos - 0.0f) <= 0.02f && beep2 == 0)
             {
                 SetBeep(100);
                 beep2 = 1;
+                Silence();
             }
             if (fabs(leg3Tar.pos - 0.0f) <= 0.02f && beep3 == 0)
             {
                 SetBeep(100);
                 beep3 = 1;
+                Silence();
             }
             if (fabs(leg4Tar.pos - 0.0f) <= 0.02f && beep4 == 0)
             {
                 SetBeep(100);
                 beep4 = 1;
+                Silence();
             }
             break;
         }

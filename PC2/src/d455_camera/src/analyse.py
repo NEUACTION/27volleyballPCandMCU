@@ -12,17 +12,17 @@ import numpy as np
 # ======================= 可调参数 =======================
 THRESH_Z            = 2.0       # m, 进入预测的阈值高度
 PLATE_Z             = 0.25205   # m, 击盘面高度
-WINDOW_MS           = 160       # ms, 滑动窗口
+WINDOW_MS           = 130       # ms, 滑动窗口
 MIN_PTS             = 8         # 最少样本数
 JERK_ALPHA          = 0.01      # 二次项显著性 alpha
 TTI_MIN_MS          = 10.0      # ms
-TTI_MAX_MS          = 300.0     # ms
+TTI_MAX_MS          = 500.0     # ms
 FIT_MAD_MAX         = 0.030     # m, 拟合残差上限
 REMIND_MS           = 200.0     # ms, 提前提醒窗口
 FREEZE_TOLERANCE_MS = 10.0      # ms
 
-DATA_FILE           = ".gitkeep"                # 输入轨迹文件
-LOG_FILE            = "/home/hafilsave/code/git/2027CV/fout2.txt" # 日志文件
+DATA_FILE           = "fout.txt"                # 输入轨迹文件
+LOG_FILE            = "fout1.txt" # 日志文件
 VERBOSE             = True                      # True 时同时打印到终端
 DATA_SCALE          = 0.001                     # 输入 x/y/z → m（mm→m 用 0.001；已是 m 用 1.0）
 
