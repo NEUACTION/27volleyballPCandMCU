@@ -9,7 +9,7 @@ trans_R trans_r;
 // trans_T R1Star_t;
 // trans_R R1Star_r;
 mcuCom comMCU;
-bool ControlDataComFlag;
+std::atomic<bool> ControlDataComFlag{false};
 int MapNum[12];
 int R1PosData[12] = {0};
 float R2PosX;
@@ -161,6 +161,11 @@ void mcuNode::AnalyzeData()//匹配主控返回来的数据
     receivedData.arm2.error = comMCU.getDataMcu[22];
 
     receivedData.mcuflag.only_need_start_flag = comMCU.getDataMcu[23];
+
+    const uint8_t serve_status = comMCU.getDataMcu[24];
+    receivedData.mcuflag.serve_button_flag = (serve_status & 0x01U) != 0U;
+    receivedData.mcuflag.serve_state = (serve_status >> 1) & 0x07U;
+    receivedData.mcuflag.serve_error = (serve_status >> 4) & 0x0FU;
 
     // receivedData.leg1.enablestate = comMCU.getDataMcu[25];
     // receivedData.leg2.enablestate = comMCU.getDataMcu[26];
@@ -345,7 +350,11 @@ void mcuNode::timer_callback()
     else CtlMcu_HB = 0;
     this->logger->info("contorl Heartbeat: {}", CtlMcu_HB );
     ControlDataComFlag = 0;
-    const int txBytes = comMCU.Send2MCU();
+    int txBytes = -1;
+    {
+        std::lock_guard<std::mutex> lock(comMCU.tx_mutex);
+        txBytes = comMCU.Send2MCU();
+    }
     if (txBytes == TX_DATA_LEN_MCU)
     {
         this->logger->info("Send to MCU Successed ({}/{})", txBytes, TX_DATA_LEN_MCU);
@@ -374,6 +383,7 @@ void mcuNode::timer_callback()
 void mcuNode::ControlListnerCallback(const base_interfaces::msg::McuTransmit::SharedPtr controlMsg)
 //从control节点收到数据之后，发给主控
 {
+    std::lock_guard<std::mutex> lock(comMCU.tx_mutex);
     cout << "publishToMcu" << endl;
     ControlDataComFlag = 1;
     this->getMcuErrorFlag = controlMsg->pcflag.get_mcu_error_flag;
@@ -386,6 +396,17 @@ void mcuNode::ControlListnerCallback(const base_interfaces::msg::McuTransmit::Sh
 
     /* uint8_t型数据 */
     comMCU.txDataMcu[2] = controlMsg->pcflag.run_successed_flag;
+    const uint8_t serve_mode = controlMsg->serve_mode;
+    const uint8_t serve_arm = controlMsg->serve_arm ? 1U : 0U;
+    comMCU.txDataMcu[3] = serve_mode;
+    comMCU.txDataMcu[4] = static_cast<uint8_t>(serve_mode ^ 0xA5U);
+    comMCU.txDataMcu[5] = serve_arm;
+    comMCU.txDataMcu[6] = static_cast<uint8_t>(serve_arm ^ 0x5AU);
+    /* 原上层电机掩码协议已撤销；保留字节固定清零，避免改变 USB 帧布局。 */
+    comMCU.txDataMcu[7] = 0U;
+    comMCU.txDataMcu[8] = 0U;
+    comMCU.txDataMcu[9] = 0U;
+    comMCU.txDataMcu[10] = 0U;
     
     // comMCU.txDataMcu[3] =
     //     ((controlMsg->leg1.controlmode  & 0x03) << 0) |

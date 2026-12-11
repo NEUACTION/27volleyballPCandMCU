@@ -81,7 +81,10 @@ public:
     float T2GetMotorVelByT(double t);
     float FIVE1GetMotorVelByT(double t);
     float FIVE2GetMotorVelByT(double t);
-
+    /*分段参数*/
+    float PartPara(double t, double para1 ,double para2, double para3,double para4,double para5);
+    // float PartKp(double t, double kp1, double kp2, double kp3);
+    // float PartKi(double t, double ki1, double ki2, double ki3);
 private:
     /* 机构常量（原 zlr_math.h 宏/常量迁入） */
     static constexpr double PI            = 3.14159265358979323846;

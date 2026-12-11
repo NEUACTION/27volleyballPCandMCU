@@ -155,6 +155,9 @@ void controlnode::LoadDataFeedBack()
     feedBackToPlanner.r1posy = dataFromMcu.r1posy;
     
     feedBackToPlanner.mcuflag.only_need_start_flag = dataFromMcu.mcuflag.only_need_start_flag;
+    feedBackToPlanner.mcuflag.serve_button_flag = dataFromMcu.mcuflag.serve_button_flag;
+    feedBackToPlanner.mcuflag.serve_state = dataFromMcu.mcuflag.serve_state;
+    feedBackToPlanner.mcuflag.serve_error = dataFromMcu.mcuflag.serve_error;
     // feedBackToPlanner.r1platformflag = dataFromMcu.r1platformflag;
     // feedBackToPlanner.r1moveflag = dataFromMcu.r1moveflag;
     // feedBackToPlanner.r2goflag = dataFromMcu.r2goflag;
@@ -362,6 +365,9 @@ void controlnode::LoadDataToMcu()
     // dataToMcu.pcflag.run_successed_flag = plannerGoalFromPlanner.tarflag.run_successed_flag;
     dataToMcu.mode = plannerGoalFromPlanner.mode;
     dataToMcu.start = plannerGoalFromPlanner.start;
+    dataToMcu.period_cnt_pc = plannerGoalFromPlanner.period_cnt_pc;
+    dataToMcu.serve_mode = plannerGoalFromPlanner.serve_mode;
+    dataToMcu.serve_arm = plannerGoalFromPlanner.serve_arm;
     logger_->info("tarpos{}", dataToMcu.leg1.motor_pos);
  
 }

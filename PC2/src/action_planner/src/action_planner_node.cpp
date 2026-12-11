@@ -20,9 +20,51 @@
 #include <eigen3/Eigen/Dense>
 #include <iomanip>
 #include <cassert>
+#include <stdexcept>
 
 
 bool start = 0;
+
+upper_task actionPlannerNode::UpperTaskFromName(const std::string& name)
+{
+    if (name == "plate") {
+        return plate;
+    }
+    if (name == "slide") {
+        return slide;
+    }
+    if (name == "arm") {
+        return arm;
+    }
+    if (name == "serve") {
+        return serve;
+    }
+    if (name == "leg_pos") {
+        return leg_pos;
+    }
+    if (name == "leg_pvt") {
+        return leg_pvt;
+    }
+    if (name == "leg_vel") {
+        return leg_vel;
+    }
+    throw std::invalid_argument("invalid upper_task parameter");
+}
+
+int32_t actionPlannerNode::CtrlModeForUpperTask(upper_task task)
+{
+    switch (task) {
+        case plate:   return 4;
+        case slide:   return 3;
+        case arm:     return 2;
+        case serve:   return 5;
+        case leg_pvt: return 6;
+        case leg_pos: return 7;
+        case leg_vel: return 8;
+        default:
+            throw std::invalid_argument("upper_task has no MCU control mode");
+    }
+}
 
 actionPlannerNode::actionPlannerNode(): Node("actionPlannerNode")
 {
@@ -67,6 +109,40 @@ actionPlannerNode::actionPlannerNode(): Node("actionPlannerNode")
     this->declare_parameter<std::string>("mode", "run");
     mode = this->get_parameter("mode").as_string();
     assert(mode == "run" || mode == "self-check" || mode == "re_area2" || mode == "re_area3" || mode == "test");
+    this->declare_parameter<std::string>("upper_task", "leg_vel");
+    upper_task_param_ = this->get_parameter("upper_task").as_string();
+    try {
+        UpperTask = UpperTaskFromName(upper_task_param_);
+        SetMode(CtrlModeForUpperTask(UpperTask));
+    } catch (const std::invalid_argument&) {
+        RCLCPP_FATAL(
+            get_logger(),
+            "upper_task must be one of plate/slide/arm/serve/leg_pos/leg_pvt/leg_vel, got '%s'",
+            upper_task_param_.c_str());
+        throw;
+    }
+    RCLCPP_INFO(
+        get_logger(),
+        "Selected upper_task '%s', MCU control mode %d",
+        upper_task_param_.c_str(),
+        GetMode());
+
+    this->declare_parameter<std::string>("serve_mode", "high");
+    serve_mode_param_ = this->get_parameter("serve_mode").as_string();
+    if (serve_mode_param_ == "high") {
+        serve_mode_code_ = 1;
+    } else if (serve_mode_param_ == "highdown") {
+        serve_mode_code_ = 2;
+    } else if (serve_mode_param_ == "low") {
+        serve_mode_code_ = 3;
+    } else if (serve_mode_param_ == "lowup") {
+        serve_mode_code_ = 4;
+    } else {
+        RCLCPP_FATAL(get_logger(),
+                     "serve_mode must be one of high/highdown/low/lowup, got '%s'",
+                     serve_mode_param_.c_str());
+        throw std::invalid_argument("invalid serve_mode parameter");
+    }
 
     timer_ = this->create_wall_timer(
         std::chrono::milliseconds(5),
@@ -497,6 +573,12 @@ void actionPlannerNode::LoadToCtrlData()
 
     plannerGoalToCtrl.mode  = GetMode();
     plannerGoalToCtrl.start = start;
+    plannerGoalToCtrl.period_cnt_pc = static_cast<int32_t>(++period_cnt_pc_);
+    plannerGoalToCtrl.serve_mode = serve_mode_code_;
+    plannerGoalToCtrl.serve_arm = (UpperTask == serve);
+    
+    // plannerGoalToCtrl.serve_arm1 = (UpperTask == serve && serve_arm1_);
+    // plannerGoalToCtrl.serve_arm2 = (UpperTask == serve && serve_arm1_);
 
     // this->logger()->info(
     //     "arm1tarpos{} arm2tarpos{}, pkp{}{}, kd{}{}, ki{}{}, vpk{}{}",
@@ -524,7 +606,6 @@ void actionPlannerNode::SetMode(int32_t mode)
     modesafe = mode;
 }
 
-
 /// @brief 收到定位系统的数后进行储存
 /// @param msg 
 void actionPlannerNode::PosCallback(const base_interfaces::msg::PosData::SharedPtr msg)
@@ -550,6 +631,16 @@ void actionPlannerNode::SendToCtrl()
                       plannerGoalToCtrl.tarplate.motor_cur,
                       plannerGoalToCtrl.tarplate.motor_vel_kp,
                       plannerGoalToCtrl.tarplate.motor_vel_ki);
+        if (UpperTask == serve)
+        {
+            logger_->info("SERVE_TX mode={} arm={} pc7={} state={} error={} seq={}",
+                          plannerGoalToCtrl.serve_mode,
+                          plannerGoalToCtrl.serve_arm,
+                          myFlags.serve_button_flag,
+                          myFlags.serve_state,
+                          myFlags.serve_error,
+                          plannerGoalToCtrl.period_cnt_pc);
+        }
     }
     send_goal(plannerGoalToCtrl);
 }

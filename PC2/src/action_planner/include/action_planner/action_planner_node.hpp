@@ -12,6 +12,7 @@
 #define _ACTION_PLANNER_NODE_H_
 
 #include <atomic>
+#include <cstdint>
 #include <mutex>
 #include <string>
 
@@ -105,6 +106,10 @@ public:
     // R1StarData_t R1StarData;
 
     std::string mode;
+    std::string upper_task_param_;
+    std::string serve_mode_param_;
+    uint8_t serve_mode_code_ = 0;
+    uint32_t period_cnt_pc_ = 0;
 
     base_interfaces::action::ActionPlan::Goal plannerGoalToCtrl;
     base_interfaces::msg::ActionPlanState feedBackFromCtrl;
@@ -198,7 +203,11 @@ private:
     void PublishToLyx();
     int32_t GetMode(void);
     void SetMode(int32_t mode);
-    int32_t modesafe;
+    void RunPlateControl(int serve_mode);
+    void RunArmControl(int serve_mode);
+    static upper_task UpperTaskFromName(const std::string& name);
+    static int32_t CtrlModeForUpperTask(upper_task task);
+    int32_t modesafe = 0;
     void goal_response_callback(const rclcpp_action::ClientGoalHandle<base_interfaces::action::ActionPlan>::SharedPtr& goal_handle);
     void feedback_callback(const rclcpp_action::ClientGoalHandle<base_interfaces::action::ActionPlan>::SharedPtr& goal_handle,
                            const std::shared_ptr<const base_interfaces::action::ActionPlan::Feedback> feedback);

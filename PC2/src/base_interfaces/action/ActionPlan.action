@@ -18,6 +18,9 @@ Wheelmotor tarwheel4
 int32 mode
 bool start
 bool onlyturnwheelflag
+int32 period_cnt_pc
+uint8 serve_mode
+bool serve_arm
 
 Esc taresc1 
 char vavle_num1
