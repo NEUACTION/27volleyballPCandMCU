@@ -212,6 +212,7 @@ void RecordData(){
     RECORD(leg.LegFour.GetActVel(), LegFourActVel);
     RECORD(leg.LegFour.GetActPos(), LegFourActPos);
     RECORD(leg.LegFour.GetActTor(), LegFourActTor);
+<<<<<<< Updated upstream
     RECORD(plannerNode->heartBags.leg1_hb, HeartBagLeg1Hb);
 RECORD(plannerNode->heartBags.leg2_hb, HeartBagLeg2Hb);
 RECORD(plannerNode->heartBags.leg3_hb, HeartBagLeg3Hb);
@@ -229,6 +230,21 @@ RECORD(plannerNode->heartBags.wheel4_hb, HeartBagWheel4Hb);
 
 RECORD(plannerNode->heartBags.mcu_hb,       HeartBagMcuHb);
 RECORD(plannerNode->heartBags.mcu_to_pc_hb, HeartBagMcuToPcHb);
+=======
+    RECORD(plannerNode->heartBags.leg1_hb, leg1hb);
+    RECORD(plannerNode->heartBags.leg2_hb, leg2hb);
+    RECORD(plannerNode->heartBags.leg3_hb, leg3hb);
+    RECORD(plannerNode->heartBags.leg4_hb, leg4hb);
+    RECORD(plannerNode->heartBags.mcu_to_pc_hb, mcutopchb);
+    RECORD(plannerNode->heartBags.mcu_hb, mcuhb);
+    RECORD(plannerNode->heartBags.plate_hb, platehb);
+    RECORD(plannerNode->heartBags.arm1_hb, arm1hb);
+    RECORD(plannerNode->heartBags.arm2_hb, arm2hb);
+    RECORD(plannerNode->heartBags.slide_hb, slidehb);
+
+
+
+>>>>>>> Stashed changes
 
 
 

@@ -151,7 +151,7 @@ Empty predict_fun(CenterData data)
             {
                 // std::cout << "[TTI] t_plate_us=" << tti.t_plate_us() << std::endl;
                 tti_node->publish_plate(tti.t_plate_us());   // 持续发布预测击盘时刻 (Unix us)
-                fout << data.timestamp << " " << tti.t_plate_us() << std::endl;
+                fout2 << data.timestamp << " " << tti.t_plate_us() << std::endl;
             }
             fout2 << "[TTI] ts=" << data.timestamp
                       << " can_output=" << tti.can_output()
