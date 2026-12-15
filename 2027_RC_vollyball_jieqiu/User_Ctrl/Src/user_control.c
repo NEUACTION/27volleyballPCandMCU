@@ -836,21 +836,24 @@ void changeMode()
                 // {
 
                 //     // DEBUG("x %d \r\n",ps_num[3]);
-                //     if (ps_num[3] == 0)
-                //     {
-                //         startCount++;
-                //     }
-                //     else
-                //     {
-                //         startCount = 0;
-                //     }
-                //     if (startCount >= 1000)
-                //     {
-                //         startCount = 1001;
-                //         SetBeep(400);
-                //         startok = 1;
-                //     }
-  
+                //      static uint32_t startCount = 0;
+                
+                // DEBUG("x %d \r\n",ps_num[3]);
+                if (HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_7) == GPIO_PIN_SET)
+                {
+                    startCount++;
+                }
+                else
+                {
+                    startCount = 0;
+                }
+                if (startCount >= 1000)
+                {
+                    startCount = 1001;
+                    SetBeep(400);
+                    
+                   
+                }
                 
                 if (waiting_cnt == 201)
                 {
