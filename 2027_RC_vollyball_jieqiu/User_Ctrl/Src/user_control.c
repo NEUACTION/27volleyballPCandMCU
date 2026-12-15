@@ -525,8 +525,6 @@ bool reset_control(void)
                 return false;
             } 
 
-            
-
         }
         case OSLIDE:
         {
@@ -647,7 +645,8 @@ bool reset_control(void)
     
 }
 void changeMode()
-{
+{   
+
     if (firstok == 0)
     {
          switch (gRobot.mode)
@@ -662,8 +661,7 @@ void changeMode()
                     if(waiting_cnt > 100)
                     {
                         waiting_flag = 1;
-                    }
-                    Silence();
+                    }//SILICEN在循环里
                 }
                 else
                 {
@@ -677,6 +675,11 @@ void changeMode()
                     SetDriverState(&hfdcan1, PTP_MODE, LEG2, ENABLE);
                     SetDriverState(&hfdcan1, PTP_MODE, LEG3, ENABLE);
                     SetDriverState(&hfdcan1, PTP_MODE, LEG4, ENABLE);
+
+                    // SetDriverState(&hfdcan1, PTP_MODE, LEG1, ENABLE);
+                    // SetDriverState(&hfdcan1, PTP_MODE, LEG2, DISABLE);
+                    // SetDriverState(&hfdcan1, PTP_MODE, LEG3, ENABLE);
+                    // SetDriverState(&hfdcan1, PTP_MODE, LEG4, DISABLE);
                     
                     firstok = 1;
                 }
@@ -769,19 +772,22 @@ void changeMode()
                     0.02f)
                 {
                     waiting_cnt++;
-                    if (waiting_cnt >= 2000)
+                    if (waiting_cnt >= 200)
                     {
-                        waiting_cnt = 2001;
+                        waiting_cnt = 201;
                         SetBeep(100);
                         arm1Tar.mode = 1;
                         arm2Tar.mode = 1;
                         firstok = 1;
                     }
                 }
+
                 break;
             }
+
             case OSLIDE:
             {
+            
                 firstok = 1;
                 break;
             }
@@ -804,6 +810,7 @@ void changeMode()
                     firstok = 1;
                     plateTar.mode = 1;
                 }
+                DriverControl(&hfdcan3, PLATE, &plateTar, &plateMsg);
                 break;
             }
             case SERVE:
@@ -814,45 +821,45 @@ void changeMode()
                             1.2f, -1);
             
                 static uint32_t waiting_cnt = 0;
-                if (fabs(arm1Msg.pos - arm1Tar.pos) <=
-                    0.02f  && fabs(arm2Msg.pos - arm2Tar.pos) <= 0.02f && waiting_cnt != 2001)
+                if (fabsf(arm1Msg.pos / 4096.f- arm1Tar.pos) <=
+                    0.02f  && fabsf(arm2Msg.pos / 4096.f - arm2Tar.pos) <= 0.02f && waiting_cnt != 201)
                 {
                     waiting_cnt++;
-                    if (waiting_cnt >= 2000)
+                    if (waiting_cnt >= 200)
                     {
-                        waiting_cnt = 2001;
+                        waiting_cnt = 201;
                         SetBeep(100);
                     }
                 }
-                static uint32_t startCount = 0;
-                static uint32_t startok = 0;
-                if (startok == 0)
-                {
 
-                    // DEBUG("x %d \r\n",ps_num[3]);
-                    if (ps_num[3] == 0)
-                    {
-                        startCount++;
-                    }
-                    else
-                    {
-                        startCount = 0;
-                    }
-                    if (startCount >= 1000)
-                    {
-                        startCount = 1001;
-                        SetBeep(400);
-                        startok = 1;
-                    }
-                }
-                if (waiting_cnt == 2001  && startok == 1)
+                // if (startok == 0)
+                // {
+
+                //     // DEBUG("x %d \r\n",ps_num[3]);
+                //     if (ps_num[3] == 0)
+                //     {
+                //         startCount++;
+                //     }
+                //     else
+                //     {
+                //         startCount = 0;
+                //     }
+                //     if (startCount >= 1000)
+                //     {
+                //         startCount = 1001;
+                //         SetBeep(400);
+                //         startok = 1;
+                //     }
+  
+                
+                if (waiting_cnt == 201)
                 {
                     static bool waiting_flag = 0;
                     static uint32_t waiting_cnt = 0;
                     if(!waiting_flag)//不确定必要性
                     {
                         waiting_cnt++;
-                        if(waiting_cnt > 1000)
+                        if(waiting_cnt > 100)
                         {
                             waiting_flag = 1;
                         }
@@ -974,13 +981,24 @@ void MotorControl(void)
             break;
         }
         case ARM:
-        {
-            // PosCtrl(&hfdcan3, PTP_MODE, ARM1, arm1Tar.pos, arm1Tar.pos_kp, arm1Tar.pos_kd);
-            // PosCtrl(&hfdcan3, PTP_MODE, ARM2, arm2Tar.pos, arm2Tar.pos_kp, arm2Tar.pos_kd);
-            DriverControl(&hfdcan3, ARM1, &arm1Tar, &arm1Msg);
-            DriverControl(&hfdcan3, ARM2, &arm2Tar, &arm2Msg);
-            break;
+        {  
+                if(!gRobot.protectionActive)
+                {
+                    SetDriverMode(&hfdcan1, PTP_MODE , ARM1 , VEL_MODE ,0);
+                    SetDriverMode(&hfdcan1, PTP_MODE , ARM2 , VEL_MODE ,0);
+
+                    DriverControl(&hfdcan3, ARM1, &arm1Tar, &arm1Msg);
+                    DriverControl(&hfdcan3, ARM2, &arm2Tar, &arm2Msg);
+                }
+
+                else
+                {
+                    SetDriverState(&hfdcan3, PTP_MODE, ARM1, DISABLE);
+                    SetDriverState(&hfdcan3, PTP_MODE, ARM2, DISABLE);
+                }
+                break;
         }
+
         case OSLIDE:
         {
             PosCtrl(&hfdcan3, PTP_MODE, SLIDE, slideTar.pos, 1.f, 0.005f);
@@ -988,16 +1006,31 @@ void MotorControl(void)
         }
         case OPLATE:
         {
-            DriverControl(&hfdcan3, PLATE, &plateTar, &plateMsg);
-            break;
-        }
+
+                DriverControl(&hfdcan3, PLATE, &plateTar, &plateMsg);
+                break;
+            }
         case SERVE:
         {
+            
             DriverControl(&hfdcan3, PLATE, &plateTar, &plateMsg);
             // PosCtrl(&hfdcan3, PTP_MODE, ARM1, arm1Tar.pos, arm1Tar.pos_kp, arm1Tar.pos_kd);
             // PosCtrl(&hfdcan3, PTP_MODE, ARM2, arm2Tar.pos, arm2Tar.pos_kp, arm2Tar.pos_kd); 
-            DriverControl(&hfdcan3, ARM1, &arm1Tar, &arm1Msg);
-            DriverControl(&hfdcan3, ARM2, &arm2Tar, &arm2Msg);
+            
+            if(!gRobot.protectionActive)
+            {
+                SetDriverMode(&hfdcan1, PTP_MODE , ARM1 , VEL_MODE ,0);
+                SetDriverMode(&hfdcan1, PTP_MODE , ARM2 , VEL_MODE ,0);
+
+                DriverControl(&hfdcan3, ARM1, &arm1Tar, &arm1Msg);
+                DriverControl(&hfdcan3, ARM2, &arm2Tar, &arm2Msg);
+            }
+
+            else
+            {
+                SetDriverState(&hfdcan3, PTP_MODE, ARM1, DISABLE);
+                SetDriverState(&hfdcan3, PTP_MODE, ARM2, DISABLE);
+            }
             break;
         }
         default:

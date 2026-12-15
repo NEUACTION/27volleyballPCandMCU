@@ -311,10 +311,19 @@ void BASE_MOTOR::Solve5thCoeffs(double d_theta, double v1, double a1,
     c5 = z / pow(duration, 5.0);
 }
 
-float BASE_MOTOR::ChangeVel(float vel, float pos , float kw, float kc, float pos2)
+float BASE_MOTOR::ChangeVel(float vel, float pos , float kw, float kc, float pos2)//, float kd ,float lastact_pos, float lastpos
 {
     const float act_pos = GetActPos();
-    float velchanged = vel + kw * (pos - act_pos) + kc * (pos2 - act_pos);
+    float w = kw * (pos - act_pos);
+    if (fabs(w) > 1.0f)
+    {
+        w = (w > 0.0f ? 1.0f : -1.0f);
+    }
+
+    // float d = kd * ((pos - act_pos) - (lastpos - lastact_pos)) ;
+
+    float velchanged = vel + w + kc * (pos2 - act_pos) ;
+    
 
     // 本电机已经超前期望位置时，位置修正必须降低速度；同步项不能把速度重新抬高。
     if (act_pos > pos && velchanged >= vel)

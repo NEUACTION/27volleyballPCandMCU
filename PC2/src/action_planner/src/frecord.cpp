@@ -212,7 +212,7 @@ void RecordData(){
     RECORD(leg.LegFour.GetActVel(), LegFourActVel);
     RECORD(leg.LegFour.GetActPos(), LegFourActPos);
     RECORD(leg.LegFour.GetActTor(), LegFourActTor);
-<<<<<<< Updated upstream
+
     RECORD(plannerNode->heartBags.leg1_hb, HeartBagLeg1Hb);
 RECORD(plannerNode->heartBags.leg2_hb, HeartBagLeg2Hb);
 RECORD(plannerNode->heartBags.leg3_hb, HeartBagLeg3Hb);
@@ -230,23 +230,28 @@ RECORD(plannerNode->heartBags.wheel4_hb, HeartBagWheel4Hb);
 
 RECORD(plannerNode->heartBags.mcu_hb,       HeartBagMcuHb);
 RECORD(plannerNode->heartBags.mcu_to_pc_hb, HeartBagMcuToPcHb);
-=======
-    RECORD(plannerNode->heartBags.leg1_hb, leg1hb);
-    RECORD(plannerNode->heartBags.leg2_hb, leg2hb);
-    RECORD(plannerNode->heartBags.leg3_hb, leg3hb);
-    RECORD(plannerNode->heartBags.leg4_hb, leg4hb);
-    RECORD(plannerNode->heartBags.mcu_to_pc_hb, mcutopchb);
-    RECORD(plannerNode->heartBags.mcu_hb, mcuhb);
-    RECORD(plannerNode->heartBags.plate_hb, platehb);
-    RECORD(plannerNode->heartBags.arm1_hb, arm1hb);
-    RECORD(plannerNode->heartBags.arm2_hb, arm2hb);
-    RECORD(plannerNode->heartBags.slide_hb, slidehb);
 
+constexpr float wyz = 4096.0f;
 
+RECORD(sword.Slide.GetTarPos(), SlideTarpos);
+RECORD(sword.Slide.GetTarVel(), SlideTarVel);
+RECORD(sword.Slide.GetActPos(), SlideActPos);
+RECORD(sword.Slide.GetActVel(), SlideActVel);
 
->>>>>>> Stashed changes
+RECORD(sword.Plate.GetTarPos(), PlateTarPos);
+RECORD(sword.Plate.GetTarVel(), PlateTarVel);
+RECORD(sword.Plate.GetActPos(), PlateActPos);
+RECORD(sword.Plate.GetActVel(), PlateActVel);
 
+RECORD(sword.Arm1.GetTarPos(), Arm1TarPos);
+RECORD(sword.Arm1.GetTarVel(), Arm1TarVel);
+RECORD(sword.Arm1.GetActVel(), Arm1ActVel);
+RECORD(sword.Arm1.GetActPos(), Arm1ActPos);
 
+RECORD(sword.Arm2.GetActPos(), Arm2ActPos);
+RECORD(sword.Arm2.GetTarPos(), Arm2TarPos);
+RECORD(sword.Arm2.GetTarVel(), Arm2TarVel);
+RECORD(sword.Arm2.GetActVel(), Arm2ActVel);
 
   // REClegORD(plannerNode->myFlags.RB_flag, RB_flag);
 

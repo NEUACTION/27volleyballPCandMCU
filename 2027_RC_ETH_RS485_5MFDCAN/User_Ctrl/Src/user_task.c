@@ -323,10 +323,17 @@ void User_Task(void *argument)
 		/*一阶段，成功返回ok,舵轮到常位，腿使能和控制模式，臂抬起且等完，放好球，按下开关*/
 	
 	
-		if (gRobot.start == 1)
+		if ( gRobot.reset_flag == 1)
 		{
-		    MotorControl();//说是电机，其实舵轮也在里面
-	
+			if (gRobot.start == 1)
+			{
+				MotorControl();//说是电机，其实舵轮也在里面
+		
+			}
+			else
+			{
+				Silence();
+			}
 		}
 		
 		/* 获取驱动器最新消息 */

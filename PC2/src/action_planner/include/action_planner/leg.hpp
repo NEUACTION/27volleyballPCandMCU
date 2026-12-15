@@ -49,6 +49,8 @@ public:
         /* 减速段多项式系数：θ(τ)=c0+c1τ+c2τ²+c3τ³+c4τ⁴+c5τ⁵
          * T / FIVE1 只用 c3~c5；FIVE2 用 c0~c5 */
         double dec_c0, dec_c1, dec_c2, dec_c3, dec_c4, dec_c5;
+        /*电机三角函数规划参数*/
+        double vel, vel2, x1, x2;//电机速度，加速段系数，减速段系数
     };
 
 public:
@@ -66,7 +68,8 @@ public:
     /* 初始化接口：每次规划开始前调用一次 */
     void TInitThetaProfile();                  // 梯形高度规划初始化
     void T2InitThetaProfile();                  // 梯形高度规划初始化
-    
+    void SinInit(); 
+
     void FIVE1InitThetaProfile();              // 五次高度规划初始化
     void FIVE2InitThetaProfile();              // 五次角度规划初始化
 
@@ -75,12 +78,14 @@ public:
     float T2GetMotorRevsByT(double t);
     float FIVE1GetMotorRevsByT(double t);
     float FIVE2GetMotorRevsByT(double t);
+    float SinGetMotorRevsByT(double t);
 
     /* 电机目标速度输出（float） */
     float TGetMotorVelByT(double t);
     float T2GetMotorVelByT(double t);
     float FIVE1GetMotorVelByT(double t);
     float FIVE2GetMotorVelByT(double t);
+    float SinGetMotorVelByT(double t);
     /*分段参数*/
     float PartPara(double t, double para1 ,double para2, double para3,double para4,double para5);
     // float PartKp(double t, double kp1, double kp2, double kp3);
@@ -88,7 +93,9 @@ public:
 private:
     /* 机构常量（原 zlr_math.h 宏/常量迁入） */
     static constexpr double PI            = 3.14159265358979323846;
+    static constexpr double PI_2          = PI / 2.0;
     static constexpr double PI_3          = PI / 3.0;
+
     static constexpr double LINK_LENGTH   = 210.0;
     static constexpr double OFFSET_RADIUS = 20.0;
     static constexpr double HEIGHT_OFFSET = 59.46128;

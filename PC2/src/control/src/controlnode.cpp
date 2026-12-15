@@ -155,9 +155,9 @@ void controlnode::LoadDataFeedBack()
     feedBackToPlanner.r1posy = dataFromMcu.r1posy;
     
     feedBackToPlanner.mcuflag.only_need_start_flag = dataFromMcu.mcuflag.only_need_start_flag;
-    feedBackToPlanner.mcuflag.serve_button_flag = dataFromMcu.mcuflag.serve_button_flag;
-    feedBackToPlanner.mcuflag.serve_state = dataFromMcu.mcuflag.serve_state;
-    feedBackToPlanner.mcuflag.serve_error = dataFromMcu.mcuflag.serve_error;
+    // feedBackToPlanner.mcuflag.serve_button_flag = dataFromMcu.mcuflag.serve_button_flag;
+    // feedBackToPlanner.mcuflag.serve_state = dataFromMcu.mcuflag.serve_state;
+    // feedBackToPlanner.mcuflag.serve_error = dataFromMcu.mcuflag.serve_error;
     // feedBackToPlanner.r1platformflag = dataFromMcu.r1platformflag;
     // feedBackToPlanner.r1moveflag = dataFromMcu.r1moveflag;
     // feedBackToPlanner.r2goflag = dataFromMcu.r2goflag;
@@ -189,8 +189,6 @@ bool controlnode::GetActiveFlag()
 {
     return(activeFlag);
 }
-
-
 
 // action
 rclcpp_action::GoalResponse controlnode::handle_goal(
@@ -322,8 +320,31 @@ void controlnode::LoadDataToMcu()
     dataToMcu.leg4.motor_vel_kp = plannerGoalFromPlanner.tarleg4.motor_vel_kp;
     dataToMcu.leg4.motor_vel_ki = plannerGoalFromPlanner.tarleg4.motor_vel_ki;
 
-    dataToMcu.legtarvel = plannerGoalFromPlanner.legtarvel;
-    logger_->info("tarcur1{} tarcur2{} tarcur3{} tarcur4{}", dataToMcu.leg1.motor_cur, dataToMcu.leg2.motor_cur, dataToMcu.leg3.motor_cur, dataToMcu.leg4.motor_cur);
+    dataToMcu.leg1.mit_pos = plannerGoalFromPlanner.tarleg1.mit_pos;
+    dataToMcu.leg1.mit_vel = plannerGoalFromPlanner.tarleg1.mit_vel;
+    dataToMcu.leg1.mit_cur = plannerGoalFromPlanner.tarleg1.mit_cur;
+    dataToMcu.leg1.mit_pos_kd = plannerGoalFromPlanner.tarleg1.mit_pos_kd;
+    dataToMcu.leg1.mit_vel_kp = plannerGoalFromPlanner.tarleg1.mit_vel_kp;
+
+    dataToMcu.leg2.mit_pos = plannerGoalFromPlanner.tarleg2.mit_pos;
+    dataToMcu.leg2.mit_vel = plannerGoalFromPlanner.tarleg2.mit_vel;
+    dataToMcu.leg2.mit_cur = plannerGoalFromPlanner.tarleg2.mit_cur;
+    dataToMcu.leg2.mit_pos_kd = plannerGoalFromPlanner.tarleg2.mit_pos_kd;
+    dataToMcu.leg2.mit_vel_kp = plannerGoalFromPlanner.tarleg2.mit_vel_kp;
+
+    dataToMcu.leg3.mit_pos = plannerGoalFromPlanner.tarleg3.mit_pos;
+    dataToMcu.leg3.mit_vel = plannerGoalFromPlanner.tarleg3.mit_vel;
+    dataToMcu.leg3.mit_cur = plannerGoalFromPlanner.tarleg3.mit_cur;
+    dataToMcu.leg3.mit_pos_kd = plannerGoalFromPlanner.tarleg3.mit_pos_kd;
+    dataToMcu.leg3.mit_vel_kp = plannerGoalFromPlanner.tarleg3.mit_vel_kp;
+
+    dataToMcu.leg4.mit_pos = plannerGoalFromPlanner.tarleg4.mit_pos;
+    dataToMcu.leg4.mit_vel = plannerGoalFromPlanner.tarleg4.mit_vel;
+    dataToMcu.leg4.mit_cur = plannerGoalFromPlanner.tarleg4.mit_cur;
+    dataToMcu.leg4.mit_pos_kd = plannerGoalFromPlanner.tarleg4.mit_pos_kd;
+    dataToMcu.leg4.mit_vel_kp = plannerGoalFromPlanner.tarleg4.mit_vel_kp;
+
+    logger_->info("tarvel1:{} tar:{} tarcur3:{} tarcur4:{}", dataToMcu.leg1.mit_vel, dataToMcu.leg2.mit_vel, dataToMcu.leg3.mit_vel, dataToMcu.leg4.mit_vel);
     // ===== 机械臂 =====
 
     dataToMcu.slide.motor_pos = plannerGoalFromPlanner.tarslide.motor_pos;
@@ -349,6 +370,8 @@ void controlnode::LoadDataToMcu()
     dataToMcu.arm2.motor_vel_kp = plannerGoalFromPlanner.tararm2.motor_vel_kp;
     dataToMcu.arm2.motor_vel_ki = plannerGoalFromPlanner.tararm2.motor_vel_ki;
 
+    dataToMcu.protection_arm =plannerGoalFromPlanner.protection_arm;
+
 
 
     // ===== 舵轮（Wheelmotor）=====
@@ -365,9 +388,9 @@ void controlnode::LoadDataToMcu()
     // dataToMcu.pcflag.run_successed_flag = plannerGoalFromPlanner.tarflag.run_successed_flag;
     dataToMcu.mode = plannerGoalFromPlanner.mode;
     dataToMcu.start = plannerGoalFromPlanner.start;
-    dataToMcu.period_cnt_pc = plannerGoalFromPlanner.period_cnt_pc;
-    dataToMcu.serve_mode = plannerGoalFromPlanner.serve_mode;
-    dataToMcu.serve_arm = plannerGoalFromPlanner.serve_arm;
+    // dataToMcu.period_cnt_pc = plannerGoalFromPlanner.period_cnt_pc;
+    // dataToMcu.serve_mode = plannerGoalFromPlanner.serve_mode;
+    // dataToMcu.serve_arm = plannerGoalFromPlanner.serve_arm;
     logger_->info("tarpos{}", dataToMcu.leg1.motor_pos);
  
 }

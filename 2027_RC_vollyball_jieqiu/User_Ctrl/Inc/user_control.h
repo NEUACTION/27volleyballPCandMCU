@@ -126,6 +126,7 @@ typedef struct
 	uint8_t periodCntPC;
 	/* 机器人复位流程标志；当前复位控制流程使用相关状态字段。 */
 	bool reset_flag;
+	volatile bool protectionActive;
 
 }	gRobot_t;
 

@@ -11,7 +11,7 @@ extern "C" {
 #endif
 
 #ifndef TCP_TX_LENGTH
-#define TCP_TX_LENGTH 205U
+#define TCP_TX_LENGTH 193U
 #endif
 #ifndef TCP_RX_LENGTH
 #define TCP_RX_LENGTH 322U

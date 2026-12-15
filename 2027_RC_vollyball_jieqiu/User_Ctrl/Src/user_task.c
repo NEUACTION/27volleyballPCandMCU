@@ -350,7 +350,7 @@ void User_Task(void *argument)
 		// wheel1Tar.pos = wheel2Tar.pos = wheel3Tar.pos = wheel4Tar.pos = 0.f;
 
 		// {
-			
+		// Silence();
 		// 	SteeringWheelCtrl(&hfdcan1, WHEEL1, wheel1Tar.vel, wheel1Tar.pos, wheel1Tar.hsv);
 		// 	SteeringWheelCtrl(&hfdcan1, WHEEL2, wheel3Tar.vel, wheel3Tar.pos, wheel3Tar.hsv);
 		// 	SteeringWheelCtrl(&hfdcan3, WHEEL3, wheel2Tar.vel, wheel2Tar.pos, wheel2Tar.hsv); 
@@ -360,8 +360,9 @@ void User_Task(void *argument)
 		// DEBUG("mode%d",gRobot.mode);
 		if(!reset_flag)
 		{
-			// DEBUG("%d ", gRobot.mode);
+			
 			reset_flag = reset_control();
+			
 			// continue;
 			
 		} // 复位完成后才执行正常控制逻辑
@@ -372,8 +373,9 @@ void User_Task(void *argument)
 		}
 		
 		gRobot.reset_flag = reset_flag && firstok;
+		DEBUG("%f %f %f %f %f %f", arm1Tar.vel, arm1Tar.vel_kp, arm1Tar.vel_ki, arm2Tar.vel, arm2Tar.vel_kp, arm2Tar.vel_ki);
 			// DEBUG("%d %d /r /n", gRobot.reset_flag, plateMsg.reset_pos_ok_flag);
-			
+		// DEBUG("%d ", gRobot.mode);	
 		// 		// gethit_pos();
 		// 		getHitPos();
 		// 		Leg_PosCtrl();
@@ -400,14 +402,13 @@ void User_Task(void *argument)
 			if (gRobot.start == 1)
 			{
 				MotorControl();//说是电机，其实舵轮也在里面
-		
 			}
 			else
 			{
 				Silence();
 			}
 		}
-		
+		// DEBUG("pvt %f %f %f %f")
 		
 		// if ((cnt % 200U) == 0U)
 		// {
@@ -830,20 +831,26 @@ void Leg_VelCtrl(void)
 
 	if(safe_flag)
 	{
-		SetLimits(&hfdcan1, PTP_MODE, LEGS[0],
-        -1, -1, 68.0f);
-		SetLimits(&hfdcan1, PTP_MODE, LEGS[1],
-        -1, -1, 68.0f);
-		SetLimits(&hfdcan1, PTP_MODE, LEGS[2],
-        -1, -1, 68.0f);
-		SetLimits(&hfdcan1, PTP_MODE, LEGS[3],
-        -1, -1, 68.0f);
+		// SetLimits(&hfdcan1, PTP_MODE, LEGS[0],
+        // -1, -1, 68.0f);
+		// SetLimits(&hfdcan1, PTP_MODE, LEGS[1],
+        // -1, -1, 68.0f);
+		// SetLimits(&hfdcan1, PTP_MODE, LEGS[2],
+        // -1, -1, 68.0f);
+		// SetLimits(&hfdcan1, PTP_MODE, LEGS[3],
+        // -1, -1, 68.0f);
 		for (int i = 0; i < 4; i++) 
 		{
 			legTar[i]->mode = 1;
     		DriverControl(&hfdcan1, LEGS[i], legTar[i], legMsg[i]);
 		}
+		// DriverControl(&hfdcan1, LEGS[0], legTar[0], legMsg[0]);
+		// DriverControl(&hfdcan1, LEGS[1], legTar[1], legMsg[1]);
+		// DriverControl(&hfdcan1, LEGS[3], legTar[3], legMsg[3]);
 		
+		// // SetDriverState(&hfdcan1, PTP_MODE, LEG2, DISABLE);
+		
+		// SetDriverState(&hfdcan1, PTP_MODE, LEG3, DISABLE);
 		// VelCtrl(&hfdcan1, PTP_MODE, LEGS[0], LegsVel[0], -1, -1);
 		// VelCtrl(&hfdcan1, PTP_MODE, LEGS[1], LegsVel[1], leg2Tar.pos_kp , leg2Tar.pos_kd);
 		// VelCtrl(&hfdcan1, PTP_MODE, LEGS[2], LegsVel[2], leg3Tar.pos_kp , leg3Tar.pos_kd);
@@ -855,7 +862,7 @@ void Leg_VelCtrl(void)
 void LegPVTCtrl(void)
 {
 	const float TAR_LIMIT = 1.05f;
-	const float VEL_LIMIT = 1.05f;
+	const float VEL_LIMIT = 20.05f;
 	const float RAD_PER_REV = 2.0f * PI;
 	bool safe_flag = true;
 	static const uint8_t LEGS[4] = {LEG1, LEG2, LEG3, LEG4};

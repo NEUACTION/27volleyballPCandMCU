@@ -111,12 +111,9 @@ public:
     std::string serve_mode_param_;
     uint8_t serve_mode_code_ = 0;
     uint32_t period_cnt_pc_ = 0;
+    bool protection_arm = false;
+    
 
-    std::string mode;
-    std::string upper_task_param_;
-    std::string serve_mode_param_;
-    uint8_t serve_mode_code_ = 0;
-    uint32_t period_cnt_pc_ = 0;
     base_interfaces::action::ActionPlan::Goal plannerGoalToCtrl;
     base_interfaces::msg::ActionPlanState feedBackFromCtrl;
     // base_interfaces::msg::Camera dataFromLx;

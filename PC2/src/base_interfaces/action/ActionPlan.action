@@ -18,6 +18,7 @@ Wheelmotor tarwheel4
 int32 mode
 bool start
 bool onlyturnwheelflag
+bool protection_arm
 int32 period_cnt_pc
 uint8 serve_mode
 bool serve_arm

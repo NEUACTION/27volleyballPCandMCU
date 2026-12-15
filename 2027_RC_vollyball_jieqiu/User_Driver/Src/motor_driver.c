@@ -386,7 +386,7 @@ HAL_StatusTypeDef SetDriverMode(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode
 
     if (CtlMode == VEL_MODE)
     {
-
+        
     }
     else if (CtlMode == POS_MODE)
     {

@@ -551,32 +551,38 @@ void GetPCMsg(const uint8_t *data, uint16_t len)
 	HB.PC = 0;//心跳包归零表示收到
 
 	gRobot.runSucceedFlag = (pcdata[ctrlBase] >> 0) & 0x01;
-	
-	// leg1Tar.mode = (pcdata[ctrlBase + 1] >> 0) & 0x03;
-	// leg2Tar.mode = (pcdata[ctrlBase + 1] >> 2) & 0x03;
-	// leg3Tar.mode = (pcdata[ctrlBase + 1] >> 4) & 0x03;
-	// leg4Tar.mode = (pcdata[ctrlBase + 1] >> 6) & 0x03;
 
-	// wheel1Tar.mode = (pcdata[ctrlBase + 2] >> 0) & 0x03;
-	// wheel2Tar.mode = (pcdata[ctrlBase + 2] >> 2) & 0x03;
-	// wheel3Tar.mode = (pcdata[ctrlBase + 2] >> 4) & 0x03;
-	// wheel4Tar.mode = (pcdata[ctrlBase + 2] >> 6) & 0x03;
-	
-	// valve_num[4]  = (pcdata[ctrlBase + 3] >> 0) & 0x01;// 倒
-	// valve_num[7]  = (pcdata[ctrlBase + 3] >> 1) & 0x01;// 伸缩
-	// valve_num[9] = (pcdata[ctrlBase + 3] >> 2) & 0x01;// 夹
-	// valve_num[8]  = (pcdata[ctrlBase + 3] >> 3) & 0x01;// 压块
-	// valve_num[14]  = (pcdata[ctrlBase + 3] >> 4) & 0x01;// 缓冲
-	// valve_num[10] = (pcdata[ctrlBase + 3] >> 5) & 0x01;//
-	// valve_num[3] = (pcdata[ctrlBase + 3] >> 6) & 0x01;// 从动
-	// valve_num[11] = (pcdata[ctrlBase + 3] >> 7) & 0x01;// 夹爪
-	
-	// shoulderTar.mode       = (pcdata[ctrlBase + 4] >> 0) & 0x03;
-	// elbowTar.mode = (pcdata[ctrlBase + 4] >> 2) & 0x03;
-	// wristTar.mode      = (pcdata[ctrlBase + 4] >> 4) & 0x03;
+	{
+    const uint8_t protection_active =
+        pcdata[ctrlBase + 5];
 
-	// valve_num[0] = (pcdata[ctrlBase + 5] >> 0) & 0x01;//红外1
-	// valve_num[5] = (pcdata[ctrlBase + 5] >> 1) & 0x01;//红外2
+    const uint8_t protection_check =
+        pcdata[ctrlBase + 6];
+
+    if (protection_check ==
+        (uint8_t)(protection_active ^ 0xFFU))
+    {
+        if (protection_active == 0U)
+        {
+            gRobot.protectionActive = false;
+        }
+        else if (protection_active == 1U)
+        {
+            gRobot.protectionActive = true;
+        }
+        else
+        {
+            /* 非法值按保护处理 */
+            gRobot.protectionActive = true;
+        }
+    }
+    else
+    {
+        /* 校验失败按保护处理 */
+        gRobot.protectionActive = true;
+    }
+	}
+	
 	//联合体接收
 	for(uint16_t i = USB_RX_UINT8_NUM + ctrlBase; i < USB_RX_LEN - 2; i++)
 	{
@@ -786,7 +792,11 @@ void SendPCMsg(void)
 	TX_Data.data_float[38] = arm2Msg.pos;
 	TX_Data.data_float[39] = arm2Msg.vel;
 	TX_Data.data_float[40] = arm2Msg.currQ;
-//31
+
+
+	
+
+//
 	//联合体发送
 	for(uint16_t i = (uint16_t)(2 + USB_TX_UINT8_NUM); i < (uint16_t)(USB_TX_LEN - 2); i++)
 	{

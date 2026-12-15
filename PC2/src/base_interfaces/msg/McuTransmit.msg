@@ -5,6 +5,7 @@ float32 legtarvel
 int32 period_cnt_pc
 int32 mode
 bool start
+bool protection_arm
 
 # 发球配置：mode 1=high, 2=highdown, 3=low, 4=lowup
 uint8 serve_mode

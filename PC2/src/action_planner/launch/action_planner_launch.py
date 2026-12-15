@@ -12,7 +12,7 @@ def generate_launch_description():
     declared_upper_task = DeclareLaunchArgument(
         'upper_task',
         default_value='leg_vel',
-        description='Upper task: plate/slide/arm/serve/leg_pos/leg_pvt/leg_vel')
+        description='Upper task: plate/slide/arm/serve/leg_pos/leg_pvt/leg_vel/leg_test')
     declared_serve_mode = DeclareLaunchArgument(
         'serve_mode',
         default_value='high',

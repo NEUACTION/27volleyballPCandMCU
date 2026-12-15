@@ -48,6 +48,9 @@ upper_task actionPlannerNode::UpperTaskFromName(const std::string& name)
     if (name == "leg_vel") {
         return leg_vel;
     }
+    if (name == "leg_test") {
+        return leg_test;
+    }
     throw std::invalid_argument("invalid upper_task parameter");
 }
 
@@ -61,6 +64,7 @@ int32_t actionPlannerNode::CtrlModeForUpperTask(upper_task task)
         case leg_pvt: return 6;
         case leg_pos: return 7;
         case leg_vel: return 8;
+        case leg_test: return 8;
         default:
             throw std::invalid_argument("upper_task has no MCU control mode");
     }
@@ -117,7 +121,7 @@ actionPlannerNode::actionPlannerNode(): Node("actionPlannerNode")
     } catch (const std::invalid_argument&) {
         RCLCPP_FATAL(
             get_logger(),
-            "upper_task must be one of plate/slide/arm/serve/leg_pos/leg_pvt/leg_vel, got '%s'",
+            "upper_task must be one of plate/slide/arm/serve/leg_pos/leg_pvt/leg_vel/leg_test, got '%s'",
             upper_task_param_.c_str());
         throw;
     }
@@ -546,8 +550,31 @@ void actionPlannerNode::LoadToCtrlData()
     plannerGoalToCtrl.tarleg4.motor_vel_kp = leg.LegFour.GetTarVel_Kp();
     plannerGoalToCtrl.tarleg4.motor_vel_ki = leg.LegFour.GetTarVel_Ki();
 
-    plannerGoalToCtrl.legtarvel = leg.LegOne.GetTarVelOld();
-    this->logger()->info("tarcur1{} tarcur2{} tarcur3{} tarcur4{}", plannerGoalToCtrl.tarleg1.motor_cur, plannerGoalToCtrl.tarleg2.motor_cur, plannerGoalToCtrl.tarleg3.motor_cur, plannerGoalToCtrl.tarleg4.motor_cur);
+    plannerGoalToCtrl.tarleg1.mit_vel = leg.LegOne.GetTarVel();
+    plannerGoalToCtrl.tarleg1.mit_pos = leg.LegOne.GetTarPos();
+    plannerGoalToCtrl.tarleg1.mit_cur = leg.LegOne.GetTarTor();
+    plannerGoalToCtrl.tarleg1.mit_pos_kd = leg.LegOne.GetTarPos_Kd();
+    plannerGoalToCtrl.tarleg1.mit_vel_kp = leg.LegOne.GetTarVel_Kp();
+
+    plannerGoalToCtrl.tarleg2.mit_vel = leg.LegTwo.GetTarVel();
+    plannerGoalToCtrl.tarleg2.mit_pos = leg.LegTwo.GetTarPos();
+    plannerGoalToCtrl.tarleg2.mit_cur = leg.LegTwo.GetTarTor();
+    plannerGoalToCtrl.tarleg2.mit_pos_kd = leg.LegTwo.GetTarPos_Kd();
+    plannerGoalToCtrl.tarleg2.mit_vel_kp = leg.LegTwo.GetTarVel_Kp();
+
+    plannerGoalToCtrl.tarleg3.mit_vel = leg.LegThree.GetTarVel();
+    plannerGoalToCtrl.tarleg3.mit_pos = leg.LegThree.GetTarPos();
+    plannerGoalToCtrl.tarleg3.mit_cur = leg.LegThree.GetTarTor();
+    plannerGoalToCtrl.tarleg3.mit_pos_kd = leg.LegThree.GetTarPos_Kd();
+    plannerGoalToCtrl.tarleg3.mit_vel_kp = leg.LegThree.GetTarVel_Kp();
+
+    plannerGoalToCtrl.tarleg4.mit_vel = leg.LegFour.GetTarVel();
+    plannerGoalToCtrl.tarleg4.mit_pos = leg.LegFour.GetTarPos();
+    plannerGoalToCtrl.tarleg4.mit_cur = leg.LegFour.GetTarTor();
+    plannerGoalToCtrl.tarleg4.mit_pos_kd = leg.LegFour.GetTarPos_Kd();
+    plannerGoalToCtrl.tarleg4.mit_vel_kp = leg.LegFour.GetTarVel_Kp();
+
+    this->logger()->info("tarvel1:{} tarcur2{} tarcur3{} tarcur4{}", plannerGoalToCtrl.tarleg1.mit_vel, plannerGoalToCtrl.tarleg2.motor_cur, plannerGoalToCtrl.tarleg3.motor_cur, plannerGoalToCtrl.tarleg4.motor_cur);
 
     // ===== sword =====
     plannerGoalToCtrl.tarslide.motor_pos = sword.Slide.GetTarPos();
@@ -558,18 +585,20 @@ void actionPlannerNode::LoadToCtrlData()
     plannerGoalToCtrl.tarplate.motor_vel_ki = sword.Plate.GetTarVel_Ki();
 
 
-
+    plannerGoalToCtrl.tararm1.motor_vel     = sword.Arm1.GetTarVel();//
     plannerGoalToCtrl.tararm1.motor_pos     = sword.Arm1.GetTarPos();
     plannerGoalToCtrl.tararm1.motor_pos_kp  = sword.Arm1.GetTarPos_Kp();
     plannerGoalToCtrl.tararm1.motor_pos_kd  = sword.Arm1.GetTarPos_Kd();
     plannerGoalToCtrl.tararm1.motor_vel_kp  = sword.Arm1.GetTarVel_Kp();
     plannerGoalToCtrl.tararm1.motor_vel_ki  = sword.Arm1.GetTarVel_Ki();
 
+    plannerGoalToCtrl.tararm2.motor_vel     = sword.Arm2.GetTarVel();//
     plannerGoalToCtrl.tararm2.motor_pos     = sword.Arm2.GetTarPos();
     plannerGoalToCtrl.tararm2.motor_pos_kp  = sword.Arm2.GetTarPos_Kp();
     plannerGoalToCtrl.tararm2.motor_pos_kd  = sword.Arm2.GetTarPos_Kd();
     plannerGoalToCtrl.tararm2.motor_vel_kp  = sword.Arm2.GetTarVel_Kp();
     plannerGoalToCtrl.tararm2.motor_vel_ki  = sword.Arm2.GetTarVel_Ki();
+    plannerGoalToCtrl.protection_arm = protection_arm;
 
     plannerGoalToCtrl.mode  = GetMode();
     plannerGoalToCtrl.start = start;

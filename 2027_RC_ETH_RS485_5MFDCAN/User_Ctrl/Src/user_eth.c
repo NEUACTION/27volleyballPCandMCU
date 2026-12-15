@@ -9,8 +9,8 @@
 trans_t TX_Data;		
 trans_r RX_Data;
 
-#if (TCP_TX_LENGTH != 205U) || (TCP_RX_LENGTH != 322U)
-#error "Application protocol requires 205-byte TX and 322-byte RX payloads"
+#if (TCP_TX_LENGTH != 193U) || (TCP_RX_LENGTH != 322U)
+#error "Application protocol requires 193-byte TX and 322-byte RX payloads"
 #endif
 
 enum
@@ -19,7 +19,7 @@ enum
     APP_ACK_OFFSET = 2U,
     APP_DATA_OFFSET = 4U,
     APP_RX_BUSINESS_LENGTH = 318U,
-    APP_TX_BUSINESS_LENGTH = 201U,
+    APP_TX_BUSINESS_LENGTH = 189U,
     APP_RX_DATA_OFFSET = APP_DATA_OFFSET,
     APP_TX_DATA_OFFSET = APP_DATA_OFFSET
 };
@@ -81,7 +81,7 @@ static void DecodeCommand(const uint8_t *data)
 
 	gRobot.runSucceedFlag = (data[ctrlBase] >> 0) & 0x01;
 	//联合体接收
-	for(uint16_t i = USB_RX_UINT8_NUM + ctrlBase; i < USB_RX_LEN - 2; i++)
+	for(uint16_t i = USB_RX_UINT8_NUM + ctrlBase; i < USB_RX_LEN - 4; i++)
 	{
 		RX_Data.datac[i - (USB_RX_UINT8_NUM + ctrlBase)] = data[i];
 	}
@@ -399,9 +399,9 @@ static void BuildFeedback(uint8_t *data)
     TX_Data.data_float[40] = arm2Msg.currQ;
 //31
 	//联合体发送
-	for(uint16_t i = (uint16_t)(2 + USB_TX_UINT8_NUM); i < (uint16_t)(USB_TX_LEN - 2); i++)
+	for(uint16_t i = (uint16_t)( USB_TX_UINT8_NUM); i < (uint16_t)(USB_TX_LEN - 4); i++)
 	{
-		data[i] = (uint8_t)TX_Data.datac[i - (uint16_t)(2 + USB_TX_UINT8_NUM)];
+		data[i] = (uint8_t)TX_Data.datac[i - (uint16_t)(USB_TX_UINT8_NUM)];
 	}
 }
 /* 根据应用层确认控制回复，只保留最新待回送请求。 */

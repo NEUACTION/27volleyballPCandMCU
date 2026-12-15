@@ -1,3 +1,4 @@
+
 #include "action_planner/leg.hpp"
 #include <cstdio>
 #include <fstream>
@@ -139,7 +140,7 @@ void LEG::FindConstHeights(double &h_start, double &h_end)
     // {
     //     if (GetJ(theta) >= threshold) { theta_end = theta; break; }
     // }
-    h_start = 131.0;
+    h_start = 141.0;
     h_end = 156.0;
     // h_start = GetHByTheta(theta_start);
     // h_end   = GetHByTheta(theta_end);
@@ -175,7 +176,34 @@ void LEG::TInitThetaProfile()
     profile_.acc_c0 = profile_.acc_c1 = profile_.acc_c2 = 0.0;
     profile_.dec_c0 = profile_.dec_c1 = profile_.dec_c2 = 0.0;
 }
+void LEG::SinInit()
+{
+    double h_start, h_end;
+    FindConstHeights(h_start, h_end);
+    double s_acc   = GetRevsByH(h_start);
+    double s_const = GetRevsByH(h_end) - GetRevsByH(h_start);
+    double s_dec   = GetRevsByH(TOTAL_H) - GetRevsByH(h_end);
 
+    profile_.h_start_const = h_start;
+    profile_.h_end_const   = h_end;
+    double theta = GetRevsByH(profile_.h_start_const) * PI_3;
+    double theta2 = GetRevsByH(profile_.h_end_const) * PI_3;
+    double j = GetJ(theta); if (j < 1e-6) j = 1e-6;
+    double j2 = GetJ(theta2); if (j2 < 1e-6) j2 = 1e-6;
+    double v_motor = (V_CONST / (j * PI_3));
+    double v_motor2 = (V_CONST / (j2 * PI_3));
+    profile_.t_acc = PI_2 * s_acc / v_motor;
+    profile_.t_const = ( - h_start + h_end) / V_CONST;
+    profile_.t_dec = 2 * s_dec / v_motor2;
+    profile_.t_total = profile_.t_acc + profile_.t_const + profile_.t_dec;
+    profile_.vel = v_motor;
+    profile_.vel2 = v_motor2;
+    profile_.x1 = v_motor / s_acc;
+    profile_.x2 = PI / profile_.t_dec;
+
+    profile_.acc_c0 = profile_.acc_c1 = profile_.acc_c2 = 0.0;
+    profile_.dec_c0 = profile_.dec_c1 = profile_.dec_c2 = 0.0;
+}
 /* 函数：T2 初始化——加速和减速段为严格电机域匀加速，匀速段为高度匀速。
  * 时间由位移反解，保证位置和速度完美无缝衔接。 */
 void LEG::T2InitThetaProfile()
@@ -393,7 +421,31 @@ double LEG::FIVE1GetPlateVelocityByT(double t)
          + 4.0 * profile_.dec_c4 * tau * tau * tau
          + 5.0 * profile_.dec_c5 * tau * tau * tau * tau;
 }
-
+/*三角*/
+float LEG::SinGetMotorRevsByT(double t)
+{
+    
+    if (t <= 0.0) return static_cast<float>(profile_.acc_c0 / PI_3);
+    if (t > profile_.t_total + 1)
+        return ReturnMotorPosByT(t - profile_.t_total - 1);
+    if (t > profile_.t_total && t <= (profile_.t_total + 1)) return 1.0f;
+    if (t <= profile_.t_acc)
+    {
+        
+        return static_cast<float>( profile_.vel / profile_.x1) * (1 - cos(profile_.x1 * t));
+    }
+    if (t <= profile_.t_acc + profile_.t_const)
+    {
+        double h = profile_.h_start_const + V_CONST * (t - profile_.t_acc);
+        if (h > profile_.h_end_const) h = profile_.h_end_const;
+        return static_cast<float>(GetRevsByH(h));
+    }
+    if (t <= profile_.t_total)
+    {
+        return static_cast<float>(( (t - profile_.t_acc - profile_.t_const) * profile_.vel / 2 + (profile_.vel / profile_.x2 / 2) * cos(profile_.x2 * fabs(t - profile_.t_acc - profile_.t_const - profile_.t_dec / 2))) + GetRevsByH(profile_.h_end_const));
+    } 
+    return 0.0f;
+}
 /* 函数：T 模式返回指定时刻电机目标圈数（float）。 */
 float LEG::TGetMotorRevsByT(double t)
 {
@@ -405,17 +457,62 @@ float LEG::TGetMotorRevsByT(double t)
 }
 /* 函数：T2 模式返回指定时刻电机目标圈数（float）。 */
 /* 圈数：加速段电机二次，匀速段高度线性，减速段电机二次 */
+// float LEG::T2GetMotorRevsByT(double t)
+// {
+//     if (t <= 0.0) return static_cast<float>(profile_.acc_c0 / PI_3);
+//     if (t > profile_.t_total + 1)
+//         return ReturnMotorPosByT(t - profile_.t_total - 1);
+//     if (t <= 0.0 || (t > profile_.t_total && t <= (profile_.t_total + 1))) return 1.0f;
+//     if (t <= profile_.t_acc)
+//     {
+//         double theta = profile_.acc_c0 + profile_.acc_c2 * t * t;
+//         return static_cast<float>(theta / PI_3);
+//     }
+//     if (t <= profile_.t_acc + profile_.t_const)
+//     {
+//         double h = profile_.h_start_const + V_CONST * (t - profile_.t_acc);
+//         if (h > profile_.h_end_const) h = profile_.h_end_const;
+//         return static_cast<float>(GetRevsByH(h));
+//     }
+//     if (t <= profile_.t_total)
+//     {
+//         double tau = t - profile_.t_acc - profile_.t_const;
+//         double theta = profile_.dec_c0 + profile_.dec_c1 * tau + profile_.dec_c2 * tau * tau;
+//         return static_cast<float>(theta / PI_3);
+//     }
+
+//     return static_cast<float>(GetRevsByH(TOTAL_H));
+// }
 float LEG::T2GetMotorRevsByT(double t)
 {
     if (t <= 0.0) return static_cast<float>(profile_.acc_c0 / PI_3);
     if (t > profile_.t_total + 1)
         return ReturnMotorPosByT(t - profile_.t_total - 1);
-    if (t <= 0.0 || (t > profile_.t_total && t <= (profile_.t_total + 1))) return 1.0f;
-    if (t <= profile_.t_acc)
+    if (t > profile_.t_total && t <= (profile_.t_total + 1)) return 1.0f;
+
+    // ---------- 加速段：与速度公式严格对应的两段 ----------
+    const double t1 = profile_.t_acc / 2.25;   // 与速度代码分段点一致
+
+    if (t <= t1)
     {
-        double theta = profile_.acc_c0 + profile_.acc_c2 * t * t;
+        // 段①: ω = 2·1.35·acc_c2·t  →  θ = acc_c0 + 1.35·acc_c2·t²
+        double theta = profile_.acc_c0 + 1.80 * profile_.acc_c2 * t * t;
         return static_cast<float>(theta / PI_3);
     }
+    if (t <= profile_.t_acc)
+    {
+        // 段②: ω = k1·t1 + k2·(t - t1)，k1 = 2·1.35·acc_c2，k2 = 2·0.841·acc_c2
+        const double k1 = 2.0 * 1.80 * profile_.acc_c2;
+        const double k2 = 2.0 * 0.679 * profile_.acc_c2;
+
+        double theta_t1 = profile_.acc_c0 + 1.80 * profile_.acc_c2 * t1 * t1;
+        double theta = theta_t1
+                     + k1 * t1 * (t - t1)
+                     + 0.5 * k2 * (t - t1) * (t - t1);
+        return static_cast<float>(theta / PI_3);
+    }
+    // ------------------------------------------------------
+
     if (t <= profile_.t_acc + profile_.t_const)
     {
         double h = profile_.h_start_const + V_CONST * (t - profile_.t_acc);
@@ -431,7 +528,6 @@ float LEG::T2GetMotorRevsByT(double t)
 
     return static_cast<float>(GetRevsByH(TOTAL_H));
 }
-
 /* 函数：FIVE1 模式返回指定时刻电机目标圈数（float）。 */
 float LEG::FIVE1GetMotorRevsByT(double t)
 {
@@ -498,6 +594,32 @@ float LEG::TGetMotorVelByT(double t)
     if (j < 1e-6) j = 1e-6;
     return static_cast<float>(plate_velocity / (j * PI_3));
 }
+float LEG::SinGetMotorVelByT(double t)
+{
+
+    if (t <= 0.0) return 0.0f;
+    if (t > profile_.t_total + 1)
+        return ReturnMotorVelByT(t - profile_.t_total - 1);
+    if (t > profile_.t_total && t <= (profile_.t_total + 1)) return 0.0f;
+    if (t <= profile_.t_acc)
+    {
+        
+        return static_cast<float>( profile_.vel * sin(profile_.x1 * t));
+    }
+    if (t <= profile_.t_acc + profile_.t_const)
+    {
+        double h = profile_.h_start_const + V_CONST * (t - profile_.t_acc);
+        if (h > profile_.h_end_const) h = profile_.h_end_const;
+        double theta = GetRevsByH(h) * PI_3;
+        double j = GetJ(theta); if (j < 1e-6) j = 1e-6;
+        return static_cast<float>(V_CONST / (j * PI_3));
+    }
+    if (t <= profile_.t_total)
+    {
+        return static_cast<float>(- profile_.vel2 / 2 * sin(profile_.x2 *(t - profile_.t_acc - profile_.t_const - profile_.t_dec / 2)) + profile_.vel2 / 2);
+    } 
+    return 0.0f;
+}
 /* 速度：加速段直线（匀加速），匀速段随 J 波动，减速段直线（匀减速） */
 float LEG::T2GetMotorVelByT(double t)
 {
@@ -505,11 +627,24 @@ float LEG::T2GetMotorVelByT(double t)
         return ReturnMotorVelByT(t - profile_.t_total - 1);
     if (t <= 0.0 || (t > profile_.t_total && t <= (profile_.t_total + 1))) return 0.0f;
 
-    if (t <= profile_.t_acc)
+    // if (t <= profile_.t_acc)
+    // {
+    //     double omega = 2.0 * profile_.acc_c2 * t;   /* 严格直线 */
+    //     return static_cast<float>(omega / PI_3);
+    // }
+
+    if (t <= (profile_.t_acc / 2.25))
     {
-        double omega = 2.0 * profile_.acc_c2 * t;   /* 严格直线 */
+        double omega = 2.0 * 1.80 * profile_.acc_c2 * t;   /* 严格直线 */
         return static_cast<float>(omega / PI_3);
     }
+    if (t >= (profile_.t_acc / 2.25) && t <= profile_.t_acc)
+    {
+        double omega = 2.0 * 1.80 * profile_.acc_c2 * (profile_.t_acc / 2.25) + 2 * 0.679 * profile_.acc_c2 * (t - profile_.t_acc / 2.25);   /* 严格直线 */
+        return static_cast<float>(omega / PI_3);
+    }
+   
+
     if (t <= profile_.t_acc + profile_.t_const)
     {
         double h = profile_.h_start_const + V_CONST * (t - profile_.t_acc);
@@ -590,6 +725,8 @@ float LEG::PartPara(double t, double para1 ,double para2, double para3,double pa
         return para3;
     }  
 }
+
+
 // float LEG::PartKp(double t, double kp1, double kp2, double kp3)
 // {
 

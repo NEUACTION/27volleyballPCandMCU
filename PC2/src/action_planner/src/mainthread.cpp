@@ -188,28 +188,35 @@ void actionPlannerNode::mainThread()
 
   
 
-      // ==================== 区域：等待 reset 就绪 开始 ====================
+      // // ==================== 区域：等待 reset 就绪 开始 ====================
       if (!plannerNode->myFlags.reset_flag)
       // 如果 reset 就绪标志无效
       {
-        if (plannerNode->UpperTask == arm)
+        if (plannerNode->UpperTask == arm  || plannerNode->UpperTask == serve)
         {
             sword.Arm1.SetTarPosKpKd(3, 0.0005);
             sword.Arm2.SetTarPosKpKd(3, 0.0005);
             sword.Arm1.SetTarVelKpKi(1, 1);
             sword.Arm2.SetTarVelKpKi(1, 1);
             sword.Arm1.SetTarPara(0, ARMSTARTPOS1, 0);
-            sword.Arm2.SetTarPara(0, ARMSTARTPOS1, 0);
+            sword.Arm2.SetTarPara(0, -ARMSTARTPOS1, 0);
+            protection_arm = false;
         }
         if (plannerNode->UpperTask == leg_pos || plannerNode->UpperTask == leg_pvt || plannerNode->UpperTask == leg_vel)
         {
           static int32_t initFlag = 0;
           if (initFlag == 0)
           {
-            leg.T2InitThetaProfile();
+            // leg.T2InitThetaProfile();
+            leg.SinInit();
             initFlag = 1;
             this->logger()->info("leg init ok");
           }
+        }
+        if (plannerNode->UpperTask == leg_test )
+        {
+          leg.SinInit();
+          this->logger()->info("legtest init ok");
         }
 
         plannerNode->logger()->info("waiting for reset...");
