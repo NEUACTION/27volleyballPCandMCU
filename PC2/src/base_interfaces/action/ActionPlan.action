@@ -19,6 +19,7 @@ int32 mode
 bool start
 bool onlyturnwheelflag
 bool protection_arm
+bool change_mode
 int32 period_cnt_pc
 uint8 serve_mode
 bool serve_arm

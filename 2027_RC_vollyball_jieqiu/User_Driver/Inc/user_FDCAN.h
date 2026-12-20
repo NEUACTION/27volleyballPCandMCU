@@ -26,7 +26,7 @@ extern "C" {
 #define IDENTIFIER_HARD_FAULT                   (0xFF)
 /* 宏：静默/无数据标识；当前用于构造底盘控制帧填充字段。 */
 #define IDENTIFIER_SILENCE                      (0xFE)
-
+extern uint32_t testData;
 /* 驱动器指令模式 */
 typedef enum{
 	/* 点对点指令模式；针对单个驱动器发送。 */

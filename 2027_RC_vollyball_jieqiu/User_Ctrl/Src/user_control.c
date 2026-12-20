@@ -507,13 +507,13 @@ bool reset_control(void)
             static uint32_t reset_poll_count = 0U;
             if ((++reset_poll_count % 20U) == 0U)
             {
-                DEBUG("ARM_RESET_TX,count=%lu,stage=%u,can=0x303,en1_tx=%d,en2_tx=%d,query1_tx=%d,query2_tx=%d,fb1=%u,fb2=%u\r\n",
-                    (unsigned long)reset_poll_count,
-                    (unsigned int)reset_stage,
-                    (int)reset_enable_status1, (int)reset_enable_status2,
-                    (int)reset_query_status1, (int)reset_query_status2,
-                    (unsigned int)arm1Msg.reset_pos_ok_flag,
-                    (unsigned int)arm2Msg.reset_pos_ok_flag);
+                // DEBUG("ARM_RESET_TX,count=%lu,stage=%u,can=0x303,en1_tx=%d,en2_tx=%d,query1_tx=%d,query2_tx=%d,fb1=%u,fb2=%u\r\n",
+                //     (unsigned long)reset_poll_count,
+                //     (unsigned int)reset_stage,
+                //     (int)reset_enable_status1, (int)reset_enable_status2,
+                //     (int)reset_query_status1, (int)reset_query_status2,
+                //     (unsigned int)arm1Msg.reset_pos_ok_flag,
+                //     (unsigned int)arm2Msg.reset_pos_ok_flag);
             }
             if(arm1Msg.reset_pos_ok_flag )//&& arm2Msg.reset_pos_ok_flag
             {
@@ -601,55 +601,75 @@ bool reset_control(void)
         case SERVE:
         {
             static uint8_t reset_stage = 0U;
-            HAL_StatusTypeDef reset_enable_status1 = HAL_OK, reset_enable_status2 = HAL_OK, 
-                                reset_enable_status3 = HAL_OK;
-            HAL_StatusTypeDef reset_cmd_status = HAL_OK, reset_cmd_status2 = HAL_OK,
-                                 reset_cmd_status3 = HAL_OK;
-            HAL_StatusTypeDef reset_query_status1 = HAL_OK, reset_query_status2 = HAL_OK,
-                     reset_query_status3 = HAL_OK ;
+            DEBUG("%d %d %d\r\n", reset_stage, arm1Msg.reset_pos_ok_flag, arm2Msg.reset_pos_ok_flag);
             if (reset_stage == 0U)
             {
-                reset_enable_status1 = SetDriverState(&hfdcan3, PTP_MODE, PLATE, ENABLE);         
-                reset_enable_status2 = SetDriverState(&hfdcan3, PTP_MODE, ARM1, ENABLE);
-                reset_enable_status3 = SetDriverState(&hfdcan3, PTP_MODE, ARM2, ENABLE);
+                if (!plateMsg.enableState)
+                {
+                    SetDriverState(&hfdcan3, PTP_MODE, PLATE, ENABLE);
+                }
+                if (!arm1Msg.enableState)
+                {
+                    SetDriverState(&hfdcan3, PTP_MODE, ARM1, ENABLE);
+                }
+                if (!arm2Msg.enableState)
+                {
+                    SetDriverState(&hfdcan3, PTP_MODE, ARM2, ENABLE);
+                }
 
-                if (reset_enable_status1 == HAL_OK && reset_enable_status2 == HAL_OK && reset_enable_status3 == HAL_OK) reset_stage = 1U;
+                if (plateMsg.enableState &&
+                    arm1Msg.enableState &&
+                    arm2Msg.enableState)
+                {
+                    reset_stage = 1U;
+                }
+
+                return false;
             }
             else if (reset_stage == 1U)
             {
-                reset_cmd_status = ResetDriver(&hfdcan3, PTP_MODE, PLATE);
-                if (reset_cmd_status == HAL_OK) reset_stage = 2U;
+                if (ResetDriver(&hfdcan3, PTP_MODE, PLATE) == HAL_OK)
+                {
+                    reset_stage = 2U;
+                }
+
+                return false;
             }
-            else if((!plateMsg.reset_pos_ok_flag || !arm1Msg.reset_pos_ok_flag ||
-                !arm2Msg.reset_pos_ok_flag )&& reset_stage == 2U)
+            else if (reset_stage == 2U)
             {
-                reset_query_status1 = IfResetOkFlag(&hfdcan3,PTP_MODE, PLATE);
-                reset_query_status2 = IfResetOkFlag(&hfdcan3,PTP_MODE, ARM1);
-                reset_query_status3 = IfResetOkFlag(&hfdcan3,PTP_MODE, ARM2);
+                if (!plateMsg.reset_pos_ok_flag)
+                {
+                    IfResetOkFlag(&hfdcan3, PTP_MODE, PLATE);
+                }
+                if (!arm1Msg.reset_pos_ok_flag)
+                {
+                    IfResetOkFlag(&hfdcan3, PTP_MODE, ARM1);
+                }
+
+                if (plateMsg.reset_pos_ok_flag && arm1Msg.reset_pos_ok_flag)
+                {
+                    if (SetDriverZero(&hfdcan3, PTP_MODE, ARM2) == HAL_OK)
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
             }
 
-            if(plateMsg.reset_pos_ok_flag && arm1Msg.reset_pos_ok_flag && arm2Msg.reset_pos_ok_flag)
-            {
-                return true;
-            }
-            else 
-            {
-                return false;
-            } 
+            return false;
         }
         default:
         {
             return false;
         }
     }
-    
 }
 void changeMode()
 {   
-
     if (firstok == 0)
     {
-         switch (gRobot.mode)
+        switch (gRobot.mode)
         {
             case LEGVEL:
             {
@@ -762,6 +782,7 @@ void changeMode()
             {
                 // DriverControl(&hfdcan3, ARM1, &arm1Tar, &arm1Msg);
                 // DriverControl(&hfdcan3, ARM2, &arm2Tar, &arm2Msg);
+                
                 PosCtrl(&hfdcan3, PTP_MODE, ARM1, arm1Tar.pos,
                             1.2f, -1);
                 PosCtrl(&hfdcan3, PTP_MODE, ARM2, arm2Tar.pos,
@@ -775,10 +796,22 @@ void changeMode()
                     if (waiting_cnt >= 200)
                     {
                         waiting_cnt = 201;
-                        SetBeep(100);
-                        arm1Tar.mode = 1;
-                        arm2Tar.mode = 1;
-                        firstok = 1;
+                        arm1Tar.mode = VEL_MODE;
+                        arm2Tar.mode = VEL_MODE;
+                        SetDriverMode(&hfdcan3, PTP_MODE, ARM1, VEL_MODE, 0.0f);
+                        SetDriverMode(&hfdcan3, PTP_MODE, ARM2, VEL_MODE, 0.0f);
+                        if(arm1Msg.driverMode == 1 && arm2Msg.driverMode ==1)
+                        {
+                            firstok = 1;
+                            SetBeep(100);
+                        }
+                        else
+                        {
+                            arm1Tar.mode = VEL_MODE;
+                            arm2Tar.mode = VEL_MODE;
+                            SetDriverMode(&hfdcan3, PTP_MODE, ARM1, VEL_MODE, 0.0f);
+                            SetDriverMode(&hfdcan3, PTP_MODE, ARM2, VEL_MODE, 0.0f);
+                        }
                     }
                 }
 
@@ -815,75 +848,173 @@ void changeMode()
             }
             case SERVE:
             {
+                
                 PosCtrl(&hfdcan3, PTP_MODE, ARM1, arm1Tar.pos,
                             1.2f, -1);
                 PosCtrl(&hfdcan3, PTP_MODE, ARM2, arm2Tar.pos,
                             1.2f, -1);
             
                 static uint32_t waiting_cnt = 0;
-                if (fabsf(arm1Msg.pos / 4096.f- arm1Tar.pos) <=
-                    0.02f  && fabsf(arm2Msg.pos / 4096.f - arm2Tar.pos) <= 0.02f && waiting_cnt != 201)
+                static bool waiting_flag = 0;
+                static int startCount = 0;
+                if (gRobot.change_mode)
                 {
-                    waiting_cnt++;
-                    if (waiting_cnt >= 200)
+                    waiting_cnt = 0;
+                    waiting_flag = 0;
+                    startCount = 0;
+                }
+                if(!waiting_flag)
+                {
+                    if (fabs(arm1Msg.pos - arm1Tar.pos) <= 0.03f)
                     {
-                        waiting_cnt = 201;
-                        SetBeep(100);
+                        waiting_cnt++;
+                        if (waiting_cnt >= 200)
+                        {
+                            waiting_cnt = 201;
+                            waiting_flag = 1;
+                            SetBeep(100);
+                        }
                     }
                 }
 
-                // if (startok == 0)
-                // {
+                if (waiting_flag)
+                {
+                    static uint32_t cnt_2 = 0U;         
+                    static uint8_t stableCount = 0U;     
+                    static uint8_t stage = 0U;          
 
-                //     // DEBUG("x %d \r\n",ps_num[3]);
-                //      static uint32_t startCount = 0;
-                
-                // DEBUG("x %d \r\n",ps_num[3]);
-                if (HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_7) == GPIO_PIN_SET)
-                {
-                    startCount++;
-                }
-                else
-                {
-                    startCount = 0;
-                }
-                if (startCount >= 1000)
-                {
-                    startCount = 1001;
-                    SetBeep(400);
-                    
-                   
-                }
-                
-                if (waiting_cnt == 201)
-                {
-                    static bool waiting_flag = 0;
-                    static uint32_t waiting_cnt = 0;
-                    if(!waiting_flag)//不确定必要性
+                    const bool isReset =(HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_7) == GPIO_PIN_RESET);
+
+                    if (stage == 0U)
                     {
-                        waiting_cnt++;
-                        if(waiting_cnt > 100)
+                       
+                        firstok = 0;
+                        SetBeep(0U);
+                        cnt_2 = 0U;
+
+                        if (isReset)
                         {
-                            waiting_flag = 1;
+                            stableCount++;
+
+                            if (stableCount >= 10U)
+                            {
+                                stableCount = 0U;
+                                stage = 1U;      
+                            }
+                        }
+                        else
+                        {
+                            stableCount = 0U;
+                            static uint16_t cnt_3 = 0;
+                            cnt_3++;
+                            if(cnt_3 <= 100)
+                            {
+                                SetBeep(2);
+                            }
+                            else if(cnt_3 == 200)
+                            {
+                                cnt_3 = 0;
+                            }
+                        }
+                    }
+                    else if (stage == 1U)
+                    {
+                     
+                        firstok = 0;
+                        SetBeep(0U);
+                        cnt_2 = 0U;
+
+                        if (!isReset)            
+                        {
+                            stableCount++;
+
+                            if (stableCount >= 10U)
+                            {
+                                stableCount = 0U;
+                                stage = 2U;
+                                SetBeep(2U);    
+                            }
+                        }
+                        else
+                        {
+                            stableCount = 0U;
+                        }
+                    }
+                    else if (stage == 2U)
+                    {
+                  
+                        firstok = 0;
+                        SetBeep(2U);
+                        cnt_2 = 0U;
+
+                        if (isReset)
+                        {
+                            stableCount++;
+
+                            if (stableCount >= 10U)
+                            {
+                                stableCount = 0U;
+                                cnt_2 = 0U;
+                                stage = 3U;      
+                            }
+                        }
+                        else
+                        {
+                            stableCount = 0U;
+                        }
+                    }
+                    else if (stage == 3U)
+                    {
+                      
+                        firstok = 0;
+                        SetBeep(0U);
+
+                        if (!isReset)
+                        {
+                            stableCount++;
+
+                            if (stableCount >= 10U)
+                            {
+                               
+                                stableCount = 0U;
+                                cnt_2 = 0U;
+                                stage = 2U;
+                            }
+                        }
+                        else
+                        {
+                            stableCount = 0U;
+                        }
+
+                        if (stage == 3U)
+                        {
+                            cnt_2++;
+
+                            if (cnt_2 >= 1000U)   
+                            {
+                                cnt_2 = 1000U;
+                                firstok = 1;
+                                SetBeep(0U);      
+                                stage = 4U;
+                            }
                         }
                     }
                     else
                     {
-                        arm1Tar.mode = 1;
-                        arm2Tar.mode = 1;
                         firstok = 1;
+                        SetBeep(0U);
                     }
+                DEBUG("%d\r\n", cnt_2);
                 }
-                
                 break;
             }
+        
             default:
             {
                 break;
             }
         }
     }
-
 }
 
 void MotorControl(void)
@@ -987,9 +1118,6 @@ void MotorControl(void)
         {  
                 if(!gRobot.protectionActive)
                 {
-                    SetDriverMode(&hfdcan1, PTP_MODE , ARM1 , VEL_MODE ,0);
-                    SetDriverMode(&hfdcan1, PTP_MODE , ARM2 , VEL_MODE ,0);
-
                     DriverControl(&hfdcan3, ARM1, &arm1Tar, &arm1Msg);
                     DriverControl(&hfdcan3, ARM2, &arm2Tar, &arm2Msg);
                 }
@@ -1015,20 +1143,24 @@ void MotorControl(void)
             }
         case SERVE:
         {
-            
+            plateTar.mode = VEL_MODE;
             DriverControl(&hfdcan3, PLATE, &plateTar, &plateMsg);
-            // PosCtrl(&hfdcan3, PTP_MODE, ARM1, arm1Tar.pos, arm1Tar.pos_kp, arm1Tar.pos_kd);
-            // PosCtrl(&hfdcan3, PTP_MODE, ARM2, arm2Tar.pos, arm2Tar.pos_kp, arm2Tar.pos_kd); 
-            
+
             if(!gRobot.protectionActive)
             {
-                SetDriverMode(&hfdcan1, PTP_MODE , ARM1 , VEL_MODE ,0);
-                SetDriverMode(&hfdcan1, PTP_MODE , ARM2 , VEL_MODE ,0);
-
-                DriverControl(&hfdcan3, ARM1, &arm1Tar, &arm1Msg);
-                DriverControl(&hfdcan3, ARM2, &arm2Tar, &arm2Msg);
+                if (gRobot.start == 1)
+                {
+                    arm1Tar.mode = VEL_MODE;
+                    arm2Tar.mode = VEL_MODE;
+                    DriverControl(&hfdcan3, ARM1, &arm1Tar, &arm1Msg);
+                    DriverControl(&hfdcan3, ARM2, &arm2Tar, &arm2Msg);
+                }
+                else
+                {
+                    PosCtrl(&hfdcan3, PTP_MODE, ARM1, arm1Tar.pos, 1.2f, -1);
+                    PosCtrl(&hfdcan3, PTP_MODE, ARM2, arm2Tar.pos, 1.2f, -1);
+                }
             }
-
             else
             {
                 SetDriverState(&hfdcan3, PTP_MODE, ARM1, DISABLE);

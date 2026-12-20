@@ -17,6 +17,13 @@
 #include "action_planner/sword.hpp"
 #include "math.h"
 
+#define FOURARM_NO_MAIN
+#include "get_tor_byangle.cpp"
+#include <iostream>
+
+fourarm::Solver solver;   // 程序启动时构造一次，一直存活
+fourarm::State  state;    // 跨 5ms 周期保留
+
 void actionPlannerNode::UpperTaskF()
 {
     static int t = 0, legok = 0;
@@ -28,6 +35,7 @@ void actionPlannerNode::UpperTaskF()
 
     float t1 = t * 0.005;
     t++;
+
     switch (plannerNode->UpperTask)
     {
         case plate:
@@ -42,15 +50,14 @@ void actionPlannerNode::UpperTaskF()
             static float slide_pos = 0.0f;
             const int serve_mode = static_cast<int>(plannerNode->serve_mode_code_);
 
-
             bool valid_mode = true;
             switch (serve_mode)
             {
                 case 1:  // HIGH
                     slide_pos += 35.0f / 200.0f;
-                    if (slide_pos > 300.0f)
+                    if (slide_pos > 335.25f)
                     {
-                        slide_pos = 300.0f;
+                        slide_pos = 335.25f;
                     }
                     break;
                 case 2:  // HIGHDOWN
@@ -98,49 +105,67 @@ void actionPlannerNode::UpperTaskF()
 
         case serve:
         {
-            
             const int serve_mode = static_cast<int>(plannerNode->serve_mode_code_);
-            int cnt_1;
-            bool flag_serve = 0;
-            if(pc_7 == 1 )
+            RunPlateControl(serve_mode);
+            static int cnt_1 = 0;
+            cnt_1++;
+            if(cnt_1 >= 40)
             {
-                cnt_1++;
+                RunArmControl(serve_mode);
             }
-            else
-            {
-                cnt_1 = 0;
-            }
-
-            if(cnt_1 >= 1000)
-            {
-                flag_serve = 1; 
-            }
-
-            if(flag_serve = 1)
-            {
-                RunPlateControl(serve_mode);
-                static int d_time = 0;
-                static int gap_time = 40;
-                d_time++;
-                if(d_time >= gap_time)
-                {
-                    RunArmControl(serve_mode);
-                }
-            }
+            break;
         }
 
         case leg_pvt:
         {
+            
             float vel = leg.SinGetMotorVelByT(t1);
             float pos = leg.SinGetMotorRevsByT(t1);
-            float cur = leg.PartPara(t1, 0, 0, 0, 0, 0);
-            float kp = leg.PartPara(t1, 3, 3, 3, 3.0, 3);
-            float kd = leg.PartPara(t1, 1, 1, 1, 3.0, 3);
+            // float vel = 0;
+            // float pos = 0;
+            // float kp = 0;
+            // float kd = 0;
+            float turnTorToCur = 25.2f;
+            float angle = pos * 60.0f ; // 将圈数转换为角度
+            const std::array<double,4> outputDeg={{angle,angle,angle,angle}};
+            // const std::array<double,4> outputDeg={{(leg.LegOne.GetActPos() * 60.f),(leg.LegOne.GetActPos() * 60.f),(leg.LegOne.GetActPos() * 60.f),(leg.LegOne.GetActPos() * 60.f)}};
+            
+            // const std::array<double,4> outputDeg={{(leg.LegOne.GetActPos() * 60.f),(leg.LegTwo.GetActPos() * 60.f),(leg.LegThree.GetActPos() * 60.f),(leg.LegFour.GetActPos() * 60.f)}};
+            fourarm::Result r=solver.solve(outputDeg,state);
+            if(!r.valid) 
+            { 
+                r.holdingMotorNm[0] = 0;
+                r.holdingMotorNm[1] = 0;
+                r.holdingMotorNm[2] = 0;    
+                r.holdingMotorNm[3] = 0;
+                this->logger()->info(
+                    "leg pvt: invalid solution status:{} inputDeg:[{},{},{},{}] "
+                    "maxPositionM:{} maxAngleRad:{}",
+                    r.status,
+                    outputDeg[0], outputDeg[1], outputDeg[2], outputDeg[3],
+                    r.maxPositionM, r.maxAngleRad);
+            }
+            // this->logger()->info("leg pvt t: t1:{} 2:{} 3:{} 4:{}" , r.holdingMotorNm[0], r.holdingMotorNm[1], r.holdingMotorNm[2], r.holdingMotorNm[3]);
 
-            leg.LegOne.SetTarPara(vel, pos, cur);
-            leg.LegTwo.SetTarPara(vel, pos, cur);
-            leg.LegThree.SetTarPara(vel, pos, cur);
-            leg.LegFour.SetTarPara(vel, pos, cur);
+       
+            // float cur = leg.PartPara(t1, 30, 30, 30, 30, 30);
+            // float kp = leg.PartPara(t1, 4.5, 4.5, 4.5, 4.5, 4.5);
+            // float a = 40;
+            // float b = 0.1;
+            // float kp = leg.PartPara(t1, a, a, a, a, a);
+            float kp = leg.PartPara(t1, 45, 5, 0.4, 5, 5);
+            float kd = leg.PartPara(t1, 1.5, 0.1, 1.7, 0.1, 0.2);
+            // float kd = leg.PartPara(t1, b, b, b, b, b);
+           
+
+            leg.LegOne.SetTarPara(vel, pos, (r.holdingMotorNm[0] * turnTorToCur));
+            leg.LegTwo.SetTarPara(vel, pos, r.holdingMotorNm[1]* turnTorToCur);
+            leg.LegThree.SetTarPara(vel, pos, r.holdingMotorNm[2]* turnTorToCur);
+            leg.LegFour.SetTarPara(vel, pos, r.holdingMotorNm[3]* turnTorToCur);
+            // leg.LegOne.SetTarPara(vel, pos, cur);
+            // leg.LegTwo.SetTarPara(vel, pos, cur);
+            // leg.LegThree.SetTarPara(vel, pos, cur);
+            // leg.LegFour.SetTarPara(vel, pos, cur);
 
             leg.LegOne.SetTarVelKpKi(kp, 0);
             leg.LegTwo.SetTarVelKpKi(kp, 0);
@@ -151,7 +176,8 @@ void actionPlannerNode::UpperTaskF()
             leg.LegTwo.SetTarPosKpKd(0, kd);
             leg.LegThree.SetTarPosKpKd(0, kd);
             leg.LegFour.SetTarPosKpKd(0, kd);
-            this->logger()->info("leg test: t1:{} pos:{} vel:{}", t1, leg.LegOne.GetTarPos(), leg.LegOne.GetTarVel());
+
+            this->logger()->info("leg test: t1:{} pos:{} vel:{}", t1, leg.LegOne.GetActPos(), leg.LegOne.GetTarVel());
             break;
         }
 
@@ -388,7 +414,7 @@ void actionPlannerNode::RunPlateControl(int serve_mode)
     switch (serve_mode)
     {
         case 1:  // HIGH
-            tarvel2 = 10.0f;
+            tarvel2 = 31.8f;
             a1 = 1500.0f;
             break;
         case 2:  // HIGHDOWN
@@ -412,6 +438,16 @@ void actionPlannerNode::RunPlateControl(int serve_mode)
     {
         sword.Plate.SetTarPara(0.0f, 0.0f, 0.0f);
         return;
+    }
+
+    if ((plannerNode->UpperTask == serve) && (serve_mode == 1))
+    {
+        tarvel2 = 31.8f;
+    }
+
+    if ((plannerNode->UpperTask == serve) && (serve_mode == 3))
+    {
+        tarvel2 = 11.5f;
     }
 
     const float a2 = a1;
@@ -440,14 +476,14 @@ void actionPlannerNode::RunPlateControl(int serve_mode)
             ki = 0.2f;
         }
 
-        const float accel_velocity = sqrtf(2.0f * r * a1);
-        if (accel_velocity < 0.3f)
+        const float a_velocity = sqrtf(2.0f * r * a1);
+        if (a_velocity < 0.3f)
         {
             vel = 0.3f;
         }
-        else if (accel_velocity < tarvel2)
+        else if (a_velocity < tarvel2)
         {
-            vel = accel_velocity;
+            vel = a_velocity;
         }
         else
         {
@@ -497,7 +533,7 @@ void actionPlannerNode::RunArmControl(int serve_mode)
     switch (serve_mode)
     {
         case 1:  // HIGH
-            tarvel = 25.0f;
+            tarvel = 55.0f;
             start_pos = -1.75f;
             d = 1.0f;
             s1 = 4.0f;
@@ -511,7 +547,7 @@ void actionPlannerNode::RunArmControl(int serve_mode)
             s2 = 2.0f;
             break;
         case 3:  // LOW
-            tarvel = 60.0f;
+            tarvel = 40.0f;
             start_pos = 1.5f;
             d = -1.0f;
             s1 = 4.0f;
@@ -529,15 +565,15 @@ void actionPlannerNode::RunArmControl(int serve_mode)
             break;
     }
 
-    if (!valid_mode)
+    if (!valid_mode)  
     {
         protection_arm = true;
         return;
     }
 
     const float dt = 0.005f;
-    const float accel_time = 2.0f * s1 / tarvel;
-    const float accel = (tarvel / accel_time) * 1.234f;
+    const float a_t = 2.0f * s1 / tarvel;
+    const float a = (tarvel / a_t) * 1.234f;
     const float pre_tt = 3.0f * dt;
     const float s_end = s1 + s2;
     const float kw = 5.0f;
@@ -550,9 +586,10 @@ void actionPlannerNode::RunArmControl(int serve_mode)
     static bool change_flag = false;
 
     if ((stage == 0) && (s_ref == 0.0f) && (vel == 0.0f))
-    {
-        sword.Arm1.SetTarVelKpKi(4.0f, 0.012f);//4.0
-        sword.Arm2.SetTarVelKpKi(3.7f, 0.012f);//3.7
+    {       
+        sword.Arm1.SetTarVelKpKi(4.0f, 0.012f);//4.0  0.012
+        sword.Arm2.SetTarVelKpKi(3.7f, 0.012f);//3.7  0.012
+        
     }
 
     const float arm1_pos = sword.Arm1.GetActPos();
@@ -564,7 +601,7 @@ void actionPlannerNode::RunArmControl(int serve_mode)
     switch (stage)
     {
         case 0:
-            vel += accel * dt;
+            vel += a * dt;
             if (vel >= tarvel)
             {
                 vel = tarvel;
@@ -575,8 +612,8 @@ void actionPlannerNode::RunArmControl(int serve_mode)
         case 1:
             if (!change_flag)
             {
-                sword.Arm1.SetTarVelKpKi(2.0f, 0.01f);//2.0
-                sword.Arm2.SetTarVelKpKi(1.8f, 0.01f);//1.8
+                sword.Arm1.SetTarVelKpKi(2.0f, 0.01f);//2.0  0.01
+                sword.Arm2.SetTarVelKpKi(1.8f, 0.01f);//1.8  0.01
                 change_flag = true;
             }
             vel = tarvel;
@@ -597,12 +634,12 @@ void actionPlannerNode::RunArmControl(int serve_mode)
             break;
     }
 
-    if(fabsf(fabsf(sword.Arm1.GetActPos()) - fabsf(sword.Arm2.GetActPos())) > 0.05f)
+    if(fabsf(fabsf(sword.Arm1.GetActPos()) - fabsf(sword.Arm2.GetActPos())) > (((plannerNode->UpperTask == serve) && (serve_mode == 1)) ? 0.05f : 0.1f))
     {
         protection_arm = true;
     }
 
-    const float vel_ff_target = (stage == 0) ? (pre_tt * accel) : 0.0f;
+    const float vel_ff_target = (stage == 0) ? (pre_tt * a) : 0.0f;
     vel_ff += 0.2f * (vel_ff_target - vel_ff);
 
     float arm1_vel = d * (vel + vel_ff) + kw * ds1 - kc * ds;
@@ -616,10 +653,6 @@ void actionPlannerNode::RunArmControl(int serve_mode)
     if (stage < 2)
     {
         s_ref += vel * dt;
-    }
-    if ((stage == 1) && (s_ref >= s_end))
-    {
-        stage = 2;
     }
 }
 
@@ -696,14 +729,14 @@ void actionPlannerNode::RunArmControl(int serve_mode)
 //             ki = 0.2f;
 //         }
 
-//         const float accel_velocity = sqrtf(2.0f * r * a1);
-//         if (accel_velocity < 0.3f)
+//         const float a_velocity = sqrtf(2.0f * r * a1);
+//         if (a_velocity < 0.3f)
 //         {
 //             vel = 0.3f;
 //         }
-//         else if (accel_velocity < tarvel2)
+//         else if (a_velocity < tarvel2)
 //         {
-//             vel = accel_velocity;
+//             vel = a_velocity;
 //         }
 //         else
 //         {
@@ -796,8 +829,8 @@ void actionPlannerNode::RunArmControl(int serve_mode)
 //     }
 
 //     const float dt = 0.005f;
-//     const float accel_time = 2.0f * s1 / tarvel;
-//     const float accel = (tarvel / accel_time) * 1.234f;
+//     const float a_t = 2.0f * s1 / tarvel;
+//     const float a = (tarvel / a_t) * 1.234f;
 //     const float pre_tt = 3.0f * dt;
 //     const float s_end = s1 + s2;
 //     const float kw = 5.0f;
@@ -824,7 +857,7 @@ void actionPlannerNode::RunArmControl(int serve_mode)
 //     switch (stage)
 //     {
 //         case 0:
-//             vel += accel * dt;
+//             vel += a * dt;
 //             if (vel >= tarvel)
 //             {
 //                 vel = tarvel;
@@ -856,7 +889,7 @@ void actionPlannerNode::RunArmControl(int serve_mode)
 //             break;
 //     }
 
-//     const float vel_ff_target = (stage == 0) ? (pre_tt * accel) : 0.0f;
+//     const float vel_ff_target = (stage == 0) ? (pre_tt * a) : 0.0f;
 //     vel_ff += 0.2f * (vel_ff_target - vel_ff);
 
 //     float arm1_vel = d * (vel + vel_ff) + kw * ds1 - kc * ds;

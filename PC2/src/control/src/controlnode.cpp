@@ -132,12 +132,11 @@ void controlnode::LoadDataFeedBack()
     feedBackToPlanner.heartbag.arm2_hb = dataFromMcu.heartbag.arm2_hb;
 
     // ===== ps / 计数 / flag =====
-    feedBackToPlanner.ps_num1 = dataFromMcu.ps_num1;
-    feedBackToPlanner.ps_num2 = dataFromMcu.ps_num2;
-    feedBackToPlanner.ps_num3 = dataFromMcu.ps_num3;
-    feedBackToPlanner.mcucnt = dataFromMcu.period_cnt_mcu;
+    feedBackToPlanner.ps_num1 = dataFromMcu.ps_num1;//
 
-    feedBackToPlanner.mcuflag.reset_flag = dataFromMcu.mcuflag.reset_flag;
+    // feedBackToPlanner.mcucnt = dataFromMcu.period_cnt_mcu;
+
+    feedBackToPlanner.mcuflag.reset_flag = dataFromMcu.mcuflag.reset_flag;//
 
     // ===== error =====
     feedBackToPlanner.actleg1.error = dataFromMcu.leg1.error;
@@ -154,7 +153,7 @@ void controlnode::LoadDataFeedBack()
     feedBackToPlanner.r1posx = dataFromMcu.r1posx;
     feedBackToPlanner.r1posy = dataFromMcu.r1posy;
     
-    feedBackToPlanner.mcuflag.only_need_start_flag = dataFromMcu.mcuflag.only_need_start_flag;
+    feedBackToPlanner.mcuflag.only_need_start_flag = dataFromMcu.mcuflag.only_need_start_flag;//
     // feedBackToPlanner.mcuflag.serve_button_flag = dataFromMcu.mcuflag.serve_button_flag;
     // feedBackToPlanner.mcuflag.serve_state = dataFromMcu.mcuflag.serve_state;
     // feedBackToPlanner.mcuflag.serve_error = dataFromMcu.mcuflag.serve_error;
@@ -370,7 +369,8 @@ void controlnode::LoadDataToMcu()
     dataToMcu.arm2.motor_vel_kp = plannerGoalFromPlanner.tararm2.motor_vel_kp;
     dataToMcu.arm2.motor_vel_ki = plannerGoalFromPlanner.tararm2.motor_vel_ki;
 
-    dataToMcu.protection_arm =plannerGoalFromPlanner.protection_arm;
+    dataToMcu.protection_arm = plannerGoalFromPlanner.protection_arm;
+    dataToMcu.change_mode = plannerGoalFromPlanner.change_mode;
 
 
 

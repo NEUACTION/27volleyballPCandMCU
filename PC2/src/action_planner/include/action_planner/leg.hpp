@@ -35,7 +35,9 @@ public:
      */
     struct PlanProfile
     {
+        
         /* 加速/匀速/减速段时长（s）；t_total 仅 FIVE2 使用 */
+
         double t_acc, t_const, t_dec, t_total;
 
         /* 高度域（T / FIVE1）：加减速度参数、匀速段起止高度（mm） */
@@ -59,6 +61,10 @@ public:
       profile_(){}
 
     void SetAllCtrlMode(int tarctrlmode);
+
+    void SetPlateMaxVel(double vel);
+
+    double GetPlateMaxVel(void);
 
     /* 几何/运动学工具接口（公有） */
     static double GetHByTheta(double theta);   // 由机构角度计算平台高度
@@ -101,6 +107,8 @@ private:
     static constexpr double HEIGHT_OFFSET = 59.46128;
     static constexpr double TOTAL_H       = 277.13;
     static constexpr double V_CONST       = 2500.0;
+
+    double vplatemax;
 
     PlanProfile profile_;   // 规划参数（唯一一份）
 

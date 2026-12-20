@@ -652,6 +652,22 @@ void GetPCMsg(const uint8_t *data, uint16_t len)
 
 	gRobot.mode = RX_Data.dataint[72];
 	gRobot.start = RX_Data.dataint[73];
+
+	/* change_mode 与反码校验；校验失败时不触发模式切换。 */
+	{
+		const uint8_t change_mode = pcdata[ctrlBase + 7];
+		const uint8_t change_mode_check = pcdata[ctrlBase + 8];
+
+		if (((change_mode == 0U) || (change_mode == 1U)) &&
+			(change_mode_check == (uint8_t)(change_mode ^ 0xFFU)))
+		{
+			gRobot.change_mode = (change_mode != 0U);
+		}
+		else
+		{
+			gRobot.change_mode = false;
+		}
+	}
 	
 	legTarVel = RX_Data.dataf[74];
 
@@ -717,7 +733,7 @@ void SendPCMsg(void)
 	data[15] = (ps_num[0] & 0x01) << 0 | (ps_num[1] & 0x01) << 1 |
 							(ps_num[2] & 0x01) << 2 | (ps_num[3] & 0x01) << 3 |
 							(ps_num[4] & 0x01) << 4 | (ps_num[5] & 0x01) << 5 ;
-	data[16] = gRobot.reset_flag;
+	data[16] = gRobot.reset_flag;//
 	// data[16] = 1;
 	data[17] = leg1Msg.error;
 	data[18] = leg2Msg.error;
@@ -734,7 +750,7 @@ void SendPCMsg(void)
 	// data[31] = wheel3Msg.status;
 	// data[32] = wheel4Msg.status;
 
-	data[25] = firstok;//哎其实没啥用，但也好吧
+	data[25] = firstok;//哎其实没啥用，但也好吧 //
 	//设想用来判断第一阶段是否完成
 	// data[34] = wheelok;
 	// data[35] = plateok;

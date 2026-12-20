@@ -130,9 +130,9 @@ extern "C" {
 // PVT 位置微分增益最大值；宏当前启用。
 #define KD_K_MAX (100.0f * 1000.f)
 // PVT 扭矩输入最小值；宏当前启用，单位 A。
-#define T_K_MIN  (-150.0f * 1000.f)  // 单位 A
+#define T_K_MIN  (-50.0f * 1000.f)  // 单位 A
 // PVT 扭矩输入最大值；宏当前启用。
-#define T_K_MAX  (150.0f * 1000.f)
+#define T_K_MAX  (50.0f * 1000.f)
 
 /* 宏：达妙电机位置输入最小值；当前范围按达妙协议定义。 */
 #define P_DM_MIN -27.0f

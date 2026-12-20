@@ -140,7 +140,7 @@ void LEG::FindConstHeights(double &h_start, double &h_end)
     // {
     //     if (GetJ(theta) >= threshold) { theta_end = theta; break; }
     // }
-    h_start = 141.0;
+    h_start = 121.0;
     h_end = 156.0;
     // h_start = GetHByTheta(theta_start);
     // h_end   = GetHByTheta(theta_end);
@@ -165,11 +165,11 @@ void LEG::TInitThetaProfile()
 
     profile_.h_start_const = h_start;
     profile_.h_end_const   = h_end;
-    profile_.t_acc   = 2.0 * s_acc / V_CONST;
-    profile_.t_const = s_const / V_CONST;
-    profile_.t_dec   = 2.0 * s_dec / V_CONST;
-    profile_.a_acc   = V_CONST / profile_.t_acc;
-    profile_.a_dec   = V_CONST / profile_.t_dec;
+    profile_.t_acc   = 2.0 * s_acc / GetPlateMaxVel();
+    profile_.t_const = s_const / GetPlateMaxVel();
+    profile_.t_dec   = 2.0 * s_dec / GetPlateMaxVel();
+    profile_.a_acc   = GetPlateMaxVel() / profile_.t_acc;
+    profile_.a_dec   = GetPlateMaxVel() / profile_.t_dec;
 
     /* 清零本模式不使用的角度域字段，避免混用时读到旧值。 */
     profile_.t_total = 0.0;
@@ -190,10 +190,10 @@ void LEG::SinInit()
     double theta2 = GetRevsByH(profile_.h_end_const) * PI_3;
     double j = GetJ(theta); if (j < 1e-6) j = 1e-6;
     double j2 = GetJ(theta2); if (j2 < 1e-6) j2 = 1e-6;
-    double v_motor = (V_CONST / (j * PI_3));
-    double v_motor2 = (V_CONST / (j2 * PI_3));
+    double v_motor = (GetPlateMaxVel() / (j * PI_3));
+    double v_motor2 = (GetPlateMaxVel() / (j2 * PI_3));
     profile_.t_acc = PI_2 * s_acc / v_motor;
-    profile_.t_const = ( - h_start + h_end) / V_CONST;
+    profile_.t_const = ( - h_start + h_end) / GetPlateMaxVel();
     profile_.t_dec = 2 * s_dec / v_motor2;
     profile_.t_total = profile_.t_acc + profile_.t_const + profile_.t_dec;
     profile_.vel = v_motor;
@@ -222,14 +222,14 @@ void LEG::T2InitThetaProfile()
     /* 1. 反解匀速段两端，电机对应的实际角速度 (rad/s) */
     double j1 = GetJ(theta1); if (j1 < 1e-6) j1 = 1e-6;
     double j2 = GetJ(theta2); if (j2 < 1e-6) j2 = 1e-6;
-    double w1 = V_CONST / j1;   
-    double w2 = V_CONST / j2;   
+    double w1 = GetPlateMaxVel() / j1;   
+    double w2 = GetPlateMaxVel() / j2;   
 
     /* 2. 根据电机匀加速/匀减速位移公式，反解所需的时间 
      * 加速段: (theta1 - theta0) = 0.5 * w1 * t_acc  => t_acc = 2*d_theta/w1
      * 减速段: (theta3 - theta2) = 0.5 * w2 * t_dec  => t_dec = 2*d_theta/w2 */
     profile_.t_acc   = (w1 > 1e-6) ? 2.0 * (theta1 - theta0) / w1 : 0.0;
-    profile_.t_const = (h_end - h_start) / V_CONST;
+    profile_.t_const = (h_end - h_start) / GetPlateMaxVel();
     profile_.t_dec   = (w2 > 1e-6) ? 2.0 * (theta3 - theta2) / w2 : 0.0;
     profile_.t_total = profile_.t_acc + profile_.t_const + profile_.t_dec;
 
@@ -259,27 +259,27 @@ void LEG::FIVE1InitThetaProfile()
 
     profile_.h_start_const = h_start;
     profile_.h_end_const   = h_end;
-    profile_.t_acc   = 2.0 * s_acc / V_CONST;
-    profile_.t_const = s_const / V_CONST;
-    profile_.t_dec   = 2.0 * s_dec / V_CONST;
-    profile_.a_acc   = V_CONST / profile_.t_acc;
-    profile_.a_dec   = V_CONST / profile_.t_dec;
+    profile_.t_acc   = 2.0 * s_acc / GetPlateMaxVel();
+    profile_.t_const = s_const / GetPlateMaxVel();
+    profile_.t_dec   = 2.0 * s_dec / GetPlateMaxVel();
+    profile_.a_acc   = GetPlateMaxVel() / profile_.t_acc;
+    profile_.a_dec   = GetPlateMaxVel() / profile_.t_dec;
 
     double t_acc = profile_.t_acc;
     profile_.acc_c3 = 10.0 * s_acc / pow(t_acc, 3.0)
-                    -  4.0 * V_CONST / pow(t_acc, 2.0);
+                    -  4.0 * GetPlateMaxVel() / pow(t_acc, 2.0);
     profile_.acc_c4 = -15.0 * s_acc / pow(t_acc, 4.0)
-                    +  7.0 * V_CONST / pow(t_acc, 3.0);
+                    +  7.0 * GetPlateMaxVel() / pow(t_acc, 3.0);
     profile_.acc_c5 = 6.0 * s_acc / pow(t_acc, 5.0)
-                    - 3.0 * V_CONST / pow(t_acc, 4.0);
+                    - 3.0 * GetPlateMaxVel() / pow(t_acc, 4.0);
 
     double t_dec = profile_.t_dec;
     profile_.dec_c3 = 10.0 * s_dec / pow(t_dec, 3.0)
-                    -  6.0 * V_CONST / pow(t_dec, 2.0);
+                    -  6.0 * GetPlateMaxVel() / pow(t_dec, 2.0);
     profile_.dec_c4 = -15.0 * s_dec / pow(t_dec, 4.0)
-                    +  8.0 * V_CONST / pow(t_dec, 3.0);
+                    +  8.0 * GetPlateMaxVel() / pow(t_dec, 3.0);
     profile_.dec_c5 = 6.0 * s_dec / pow(t_dec, 5.0)
-                    - 3.0 * V_CONST / pow(t_dec, 4.0);
+                    - 3.0 * GetPlateMaxVel() / pow(t_dec, 4.0);
 
     /* 清零本模式不使用的角度域字段。 */
     profile_.t_total = 0.0;
@@ -294,9 +294,9 @@ void LEG::FIVE2InitThetaProfile()
     FindConstHeights(h_start, h_end);
 
     profile_.h_start_const = h_start;
-    profile_.t_acc   = 2.0 * h_start / V_CONST;
-    profile_.t_const = (h_end - h_start) / V_CONST;
-    profile_.t_dec   = 2.0 * (TOTAL_H - h_end) / V_CONST;
+    profile_.t_acc   = 2.0 * h_start / GetPlateMaxVel();
+    profile_.t_const = (h_end - h_start) / GetPlateMaxVel();
+    profile_.t_dec   = 2.0 * (TOTAL_H - h_end) / GetPlateMaxVel();
     profile_.t_total = profile_.t_acc + profile_.t_const + profile_.t_dec;
 
     double theta0 = GetRevsByH(0.0)     * PI_3;
@@ -307,8 +307,8 @@ void LEG::FIVE2InitThetaProfile()
     double t_acc = profile_.t_acc;
     double j1      = GetJ(theta1);
     double j1_prime = FIVE2GetJPrime(theta1);
-    double v1 = V_CONST / j1;
-    double a1 = -V_CONST * V_CONST * j1_prime / (j1 * j1 * j1);
+    double v1 = GetPlateMaxVel() / j1;
+    double a1 = -GetPlateMaxVel() * GetPlateMaxVel() * j1_prime / (j1 * j1 * j1);
     double d_theta = theta1 - theta0;
 
     profile_.acc_c0 = theta0;
@@ -320,8 +320,8 @@ void LEG::FIVE2InitThetaProfile()
     double t_dec = profile_.t_dec;
     double j2      = GetJ(theta2);
     double j2_prime = FIVE2GetJPrime(theta2);
-    double v2 = V_CONST / j2;
-    double a2 = -V_CONST * V_CONST * j2_prime / (j2 * j2 * j2);
+    double v2 = GetPlateMaxVel() / j2;
+    double a2 = -GetPlateMaxVel() * GetPlateMaxVel() * j2_prime / (j2 * j2 * j2);
 
     profile_.dec_c0 = theta2;
     profile_.dec_c1 = v2;
@@ -348,12 +348,12 @@ double LEG::TGetProfileHeightByT(double t)
         return 0.5 * profile_.a_acc * t * t;
 
     if (t <= profile_.t_acc + profile_.t_const)
-        return profile_.h_start_const + V_CONST * (t - profile_.t_acc);
+        return profile_.h_start_const + GetPlateMaxVel() * (t - profile_.t_acc);
 
     if (t <= profile_.t_acc + profile_.t_const + profile_.t_dec)
     {
         double tau = t - profile_.t_acc - profile_.t_const;
-        return profile_.h_end_const + V_CONST * tau
+        return profile_.h_end_const + GetPlateMaxVel() * tau
              - 0.5 * profile_.a_dec * tau * tau;
     }
 
@@ -371,12 +371,12 @@ double LEG::FIVE1GetProfileHeightByT(double t)
              + profile_.acc_c5 * pow(t, 5.0);
 
     if (t <= profile_.t_acc + profile_.t_const)
-        return profile_.h_start_const + V_CONST * (t - profile_.t_acc);
+        return profile_.h_start_const + GetPlateMaxVel() * (t - profile_.t_acc);
 
     if (t <= profile_.t_acc + profile_.t_const + profile_.t_dec)
     {
         double tau = t - profile_.t_acc - profile_.t_const;
-        return profile_.h_end_const + V_CONST * tau
+        return profile_.h_end_const + GetPlateMaxVel() * tau
              + profile_.dec_c3 * pow(tau, 3.0)
              + profile_.dec_c4 * pow(tau, 4.0)
              + profile_.dec_c5 * pow(tau, 5.0);
@@ -395,10 +395,10 @@ double LEG::TGetPlateVelocityByT(double t)
         return profile_.a_acc * t;
 
     if (t <= profile_.t_acc + profile_.t_const)
-        return V_CONST;
+        return GetPlateMaxVel();
 
     double tau = t - profile_.t_acc - profile_.t_const;
-    return V_CONST - profile_.a_dec * tau;
+    return GetPlateMaxVel() - profile_.a_dec * tau;
 }
 
 /* 函数：FIVE1 模式计算指定时刻平台速度。 */
@@ -413,10 +413,10 @@ double LEG::FIVE1GetPlateVelocityByT(double t)
              + 5.0 * profile_.acc_c5 * t * t * t * t;
 
     if (t <= profile_.t_acc + profile_.t_const)
-        return V_CONST;
+        return GetPlateMaxVel();
 
     double tau = t - profile_.t_acc - profile_.t_const;
-    return V_CONST
+    return GetPlateMaxVel()
          + 3.0 * profile_.dec_c3 * tau * tau
          + 4.0 * profile_.dec_c4 * tau * tau * tau
          + 5.0 * profile_.dec_c5 * tau * tau * tau * tau;
@@ -436,7 +436,7 @@ float LEG::SinGetMotorRevsByT(double t)
     }
     if (t <= profile_.t_acc + profile_.t_const)
     {
-        double h = profile_.h_start_const + V_CONST * (t - profile_.t_acc);
+        double h = profile_.h_start_const + GetPlateMaxVel() * (t - profile_.t_acc);
         if (h > profile_.h_end_const) h = profile_.h_end_const;
         return static_cast<float>(GetRevsByH(h));
     }
@@ -470,7 +470,7 @@ float LEG::TGetMotorRevsByT(double t)
 //     }
 //     if (t <= profile_.t_acc + profile_.t_const)
 //     {
-//         double h = profile_.h_start_const + V_CONST * (t - profile_.t_acc);
+//         double h = profile_.h_start_const + GetPlateMaxVel() * (t - profile_.t_acc);
 //         if (h > profile_.h_end_const) h = profile_.h_end_const;
 //         return static_cast<float>(GetRevsByH(h));
 //     }
@@ -515,7 +515,7 @@ float LEG::T2GetMotorRevsByT(double t)
 
     if (t <= profile_.t_acc + profile_.t_const)
     {
-        double h = profile_.h_start_const + V_CONST * (t - profile_.t_acc);
+        double h = profile_.h_start_const + GetPlateMaxVel() * (t - profile_.t_acc);
         if (h > profile_.h_end_const) h = profile_.h_end_const;
         return static_cast<float>(GetRevsByH(h));
     }
@@ -557,7 +557,7 @@ float LEG::FIVE2GetMotorRevsByT(double t)
     }
     else if (t <= profile_.t_acc + profile_.t_const)
     {
-        double h = profile_.h_start_const + V_CONST * (t - profile_.t_acc);
+        double h = profile_.h_start_const + GetPlateMaxVel() * (t - profile_.t_acc);
         if (h > TOTAL_H) h = TOTAL_H;
         return static_cast<float>(GetRevsByH(h));
     }
@@ -608,11 +608,11 @@ float LEG::SinGetMotorVelByT(double t)
     }
     if (t <= profile_.t_acc + profile_.t_const)
     {
-        double h = profile_.h_start_const + V_CONST * (t - profile_.t_acc);
+        double h = profile_.h_start_const + GetPlateMaxVel() * (t - profile_.t_acc);
         if (h > profile_.h_end_const) h = profile_.h_end_const;
         double theta = GetRevsByH(h) * PI_3;
         double j = GetJ(theta); if (j < 1e-6) j = 1e-6;
-        return static_cast<float>(V_CONST / (j * PI_3));
+        return static_cast<float>(GetPlateMaxVel() / (j * PI_3));
     }
     if (t <= profile_.t_total)
     {
@@ -647,11 +647,11 @@ float LEG::T2GetMotorVelByT(double t)
 
     if (t <= profile_.t_acc + profile_.t_const)
     {
-        double h = profile_.h_start_const + V_CONST * (t - profile_.t_acc);
+        double h = profile_.h_start_const + GetPlateMaxVel() * (t - profile_.t_acc);
         if (h > profile_.h_end_const) h = profile_.h_end_const;
         double theta = GetRevsByH(h) * PI_3;
         double j = GetJ(theta); if (j < 1e-6) j = 1e-6;
-        return static_cast<float>(V_CONST / (j * PI_3));
+        return static_cast<float>(GetPlateMaxVel() / (j * PI_3));
     }
     double tau = t - profile_.t_acc - profile_.t_const;
     double omega = profile_.dec_c1 + 2.0 * profile_.dec_c2 * tau;
@@ -694,9 +694,9 @@ float LEG::FIVE2GetMotorVelByT(double t)
 
     if (t <= profile_.t_acc + profile_.t_const)
     {
-        double h = profile_.h_start_const + V_CONST * (t - profile_.t_acc);
+        double h = profile_.h_start_const + GetPlateMaxVel() * (t - profile_.t_acc);
         double theta = GetRevsByH(h) * PI_3;
-        return static_cast<float>(V_CONST / (GetJ(theta) * PI_3));
+        return static_cast<float>(GetPlateMaxVel() / (GetJ(theta) * PI_3));
     }
 
     double tau = t - profile_.t_acc - profile_.t_const;
@@ -735,3 +735,11 @@ float LEG::PartPara(double t, double para1 ,double para2, double para3,double pa
 // {
 
 // }
+void LEG::SetPlateMaxVel(double vel)
+{
+   vplatemax = vel;
+}
+double LEG::GetPlateMaxVel(void)
+{
+    return vplatemax;
+}

@@ -599,6 +599,7 @@ void actionPlannerNode::LoadToCtrlData()
     plannerGoalToCtrl.tararm2.motor_vel_kp  = sword.Arm2.GetTarVel_Kp();
     plannerGoalToCtrl.tararm2.motor_vel_ki  = sword.Arm2.GetTarVel_Ki();
     plannerGoalToCtrl.protection_arm = protection_arm;
+    plannerGoalToCtrl.change_mode = change_mode;
 
     plannerGoalToCtrl.mode  = GetMode();
     plannerGoalToCtrl.start = start;
@@ -632,7 +633,11 @@ int32_t actionPlannerNode::GetMode(void)
 
 void actionPlannerNode::SetMode(int32_t mode)
 {
-    modesafe = mode;
+    if (modesafe != mode)
+    {
+        modesafe = mode;
+        change_mode = true;
+    }
 }
 
 /// @brief 收到定位系统的数后进行储存
@@ -672,6 +677,7 @@ void actionPlannerNode::SendToCtrl()
         }
     }
     send_goal(plannerGoalToCtrl);
+    change_mode = false;
 }
 
 void actionPlannerNode::Tf_Callback()

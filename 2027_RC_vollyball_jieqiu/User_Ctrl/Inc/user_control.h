@@ -127,6 +127,8 @@ typedef struct
 	/* 机器人复位流程标志；当前复位控制流程使用相关状态字段。 */
 	bool reset_flag;
 	volatile bool protectionActive;
+	volatile bool change_mode;
+	
 
 }	gRobot_t;
 
@@ -137,7 +139,8 @@ extern Heart_t HB;
 extern gRobot_t gRobot;
 
 /* 全局反馈：以下消息对象由对应驱动器接收解析更新。 */
-extern driverMsg_t leg1Msg, /* 腿部电机 1 反馈；当前接收分支更新。 */
+extern driverMsg_t 
+			leg1Msg, /* 腿部电机 1 反馈；当前接收分支更新。 */
             leg2Msg, /* 腿部电机 2 反馈；当前接收分支更新。 */
             leg3Msg, /* 腿部电机 3 反馈；当前接收分支更新。 */
             leg4Msg, /* 腿部电机 4 反馈；当前接收分支更新。 */

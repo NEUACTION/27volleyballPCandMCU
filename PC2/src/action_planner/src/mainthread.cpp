@@ -29,6 +29,9 @@
 // 轮电机控制定义
 #include "action_planner/sword.hpp"
 // 躯干控制定义
+
+
+
 // ==================== 区域：头文件包含 结束 ====================
 
 // ==================== 区域：前置函数声明 开始 ====================
@@ -86,26 +89,27 @@ void actionPlannerNode::mainThread()
       plannerNode->upper_task_param_,
       GetMode());
 
+  if (plannerNode->UpperTask == leg_pos || plannerNode->UpperTask == leg_pvt || plannerNode->UpperTask == leg_vel)
+    {
+      static int32_t initFlag = 0;
+      if (initFlag == 0)
+      {
+        // leg.T2InitThetaProfile();
+        leg.SetPlateMaxVel(2400);
+        leg.SinInit();
+        
+        initFlag = 1;
+        this->logger()->info("leg init ok");
+      }
+    }
+  
+    if (plannerNode->UpperTask == leg_test )
+    {
+      leg.SinInit();
+      this->logger()->info("legtest init ok");
+    }
 
-  // ==================== 区域：腿控制模式与 PID 参数初始化 开始 ====================
-  // leg.LegOne.SetTarPosKpKd(1.4, 1.0);
-  // // 设置腿 1 位置环 Kp、Kd
-  // leg.LegTwo.SetTarPosKpKd(0.5, 0.5);
-  // // 设置腿 2 位置环 Kp、Kd
-  // leg.LegThree.SetTarPosKpKd(1.2, 0.2);
-  // // 设置腿 3 位置环 Kp、Kd
-  // leg.LegFour.SetTarPosKpKd(0.4, 0.2);
-  // // 设置腿 4 位置环 Kp、Kd
-
-  // leg.LegOne.SetTarVelKpKi(1.2, 0.35);
-  // // 设置腿 1 速度环 Kp、Ki
-  // leg.LegTwo.SetTarVelKpKi(0.8, 0.5);
-  // // 设置腿 2 速度环 Kp、Ki
-  // leg.LegThree.SetTarVelKpKi(0.6, 0.7);
-  // // 设置腿 3 速度环 Kp、Ki
-  // leg.LegFour.SetTarVelKpKi(0.6, 1.5);
-  // // 设置腿 4 速度环 Kp、Ki
-  // ==================== 区域：腿控制模式与 PID 参数初始化 结束 ====================
+    static int waitForReset = 0;
 
   // ==================== 区域：主循环 开始 ====================
   while(1)
@@ -160,7 +164,6 @@ void actionPlannerNode::mainThread()
 
       // myflag.getPosFlag = 1;
       // // 标记已获取位置
-
       // PublishToLxChoose();
       // // 发布选择数据给 Lx
       
@@ -168,13 +171,8 @@ void actionPlannerNode::mainThread()
       // 发送控制数据到底层
       RecordData();
       // 记录数据
-
       // ==================== 区域：re_area2 模式等待与初始化 开始 ====================
       if (plannerNode->mode == "re_area2")
-      {
-      }
-      // ==================== 区域：启动信号状态机变量 开始 ====================
-      if (plannerNode->mode == "re_area3")
       {
       }
       static int start_flag = 0;
@@ -183,47 +181,74 @@ void actionPlannerNode::mainThread()
       // 启动过程中 PS 信号无效计数
       static bool ps_flag = 0;
       // 当前选择的 PS 启动信号
-      // ==================== 区域：启动信号状态机变量 结束 ====================
-
-
-  
-
       // // ==================== 区域：等待 reset 就绪 开始 ====================
       if (!plannerNode->myFlags.reset_flag)
       // 如果 reset 就绪标志无效
       {
         if (plannerNode->UpperTask == arm  || plannerNode->UpperTask == serve)
         {
-            sword.Arm1.SetTarPosKpKd(3, 0.0005);
-            sword.Arm2.SetTarPosKpKd(3, 0.0005);
-            sword.Arm1.SetTarVelKpKi(1, 1);
-            sword.Arm2.SetTarVelKpKi(1, 1);
-            sword.Arm1.SetTarPara(0, ARMSTARTPOS1, 0);
-            sword.Arm2.SetTarPara(0, -ARMSTARTPOS1, 0);
+            // sword.Arm1.SetTarPosKpKd(2.5, 0.0005);
+            // sword.Arm2.SetTarPosKpKd(2.5, 0.0005);
+            // sword.Arm1.SetTarVelKpKi(1, 0.1);
+            // sword.Arm2.SetTarVelKpKi(1, 0.1);
+            if (waitForReset <= 200)
+            {
+              waitForReset++;
+            }
+            else
+            {
+              if(ARMSTARTPOS1 >= 0)
+              {
+                static float r = 0.0f;
+                if(r > -ARMSTARTPOS1)
+                {
+                  r = r - 0.05f;
+                  if(r <= -ARMSTARTPOS1)
+                    {
+                      r = -ARMSTARTPOS1;
+                    }
+                }
+                if(r <= -ARMSTARTPOS1)
+                {
+                  r=-ARMSTARTPOS1;
+                }
+                
+                sword.Arm1.SetTarPara(0, r - 0.01f, 0);
+                sword.Arm2.SetTarPara(0, -r , 0);//0.01575
+              }
+              if(ARMSTARTPOS1 < 0)
+              {
+                static float r = 0;
+                
+                if(r < -ARMSTARTPOS1)
+                {
+                  r = r + 0.05f;
+                  if(r >= -ARMSTARTPOS1)
+                  {
+                    r = -ARMSTARTPOS1; 
+                  }
+                }
+                if(r >= -ARMSTARTPOS1)
+                {
+                  r = -ARMSTARTPOS1;
+                }
+                sword.Arm1.SetTarPara(0, r - 0.01f, 0);
+                sword.Arm2.SetTarPara(0, -r, 0);
+              }
+            }
+            
+          if(plannerNode->UpperTask == serve)
+          {
+              
+          }
             protection_arm = false;
         }
-        if (plannerNode->UpperTask == leg_pos || plannerNode->UpperTask == leg_pvt || plannerNode->UpperTask == leg_vel)
-        {
-          static int32_t initFlag = 0;
-          if (initFlag == 0)
-          {
-            // leg.T2InitThetaProfile();
-            leg.SinInit();
-            initFlag = 1;
-            this->logger()->info("leg init ok");
-          }
-        }
-        if (plannerNode->UpperTask == leg_test )
-        {
-          leg.SinInit();
-          this->logger()->info("legtest init ok");
-        }
-
         plannerNode->logger()->info("waiting for reset...");
         // 打印等待 reset 信息
         continue;
         // 等待下一周期
       }
+
       // ==================== 区域：等待 reset 就绪 结束 ====================
             // ==================== 区域：等待指定时刻 开始 ====================
       // static int64_t target_us = 0;
@@ -267,7 +292,6 @@ void actionPlannerNode::mainThread()
         AutoCtl();
         // 执行自动控制
         start = 1;
-        
       }
       // ==================== 区域：自动控制执行 结束 ====================
       plannerNode->logger()->info("mode={}", GetMode());

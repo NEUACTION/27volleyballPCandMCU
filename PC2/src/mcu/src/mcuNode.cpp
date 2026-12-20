@@ -144,11 +144,9 @@ void mcuNode::AnalyzeData()//匹配主控返回来的数据
     receivedData.heartbag.arm1_hb = comMCU.getDataMcu[11];
     receivedData.heartbag.arm2_hb = comMCU.getDataMcu[12];
 
+    receivedData.ps_num1 = comMCU.getDataMcu[13];//
 
-    receivedData.ps_num1 = comMCU.getDataMcu[13];
-
-
-    receivedData.mcuflag.reset_flag = comMCU.getDataMcu[14];
+    receivedData.mcuflag.reset_flag = comMCU.getDataMcu[14];//
 
     receivedData.leg1.error = comMCU.getDataMcu[15];
     receivedData.leg2.error = comMCU.getDataMcu[16];
@@ -160,7 +158,7 @@ void mcuNode::AnalyzeData()//匹配主控返回来的数据
     receivedData.arm1.error = comMCU.getDataMcu[21];
     receivedData.arm2.error = comMCU.getDataMcu[22];
 
-    receivedData.mcuflag.only_need_start_flag = comMCU.getDataMcu[23];
+    receivedData.mcuflag.only_need_start_flag = comMCU.getDataMcu[23];//
 
     const uint8_t serve_status = comMCU.getDataMcu[24];
     receivedData.mcuflag.serve_button_flag = (serve_status & 0x01U) != 0U;
@@ -173,11 +171,11 @@ void mcuNode::AnalyzeData()//匹配主控返回来的数据
     // receivedData.leg4.enablestate = comMCU.getDataMcu[28];
 
     //std::cout << "ps_num: " << (int)receivedData.ps_num << std::endl;
-    std::cout << "ps_num:" ;
-    for(int  i = 0 ;i < 8; ++i){
-        cout << ((receivedData.ps_num1 >> (i)) & 0x01) << " "; 
-    }
-    cout << endl;
+    // std::cout << "ps_num:" ;
+    // for(int  i = 0 ;i < 8; ++i){
+    //     cout << ((receivedData.ps_num1 >> (i)) & 0x01) << " "; 
+    // }
+    // cout << endl;
 
     for (int i = RX_UINT8_NUM_MCU; i < RX_DATA_LEN_MCU - 4; i++)
     {
@@ -402,13 +400,18 @@ void mcuNode::ControlListnerCallback(const base_interfaces::msg::McuTransmit::Sh
     comMCU.txDataMcu[4] = static_cast<uint8_t>(serve_mode ^ 0xA5U);
     comMCU.txDataMcu[5] = serve_arm;
     comMCU.txDataMcu[6] = static_cast<uint8_t>(serve_arm ^ 0x5AU);
-    /* 原上层电机掩码协议已撤销；保留字节固定清零，避免改变 USB 帧布局。 */
+    /* 原上层电机掩码协议已撤销；[7..10] 用于保护和模式切换，[11] 保留固定为 0。 */
     
     const uint8_t protection =controlMsg->protection_arm ? 1U : 0U;
     comMCU.txDataMcu[7] = protection;
     comMCU.txDataMcu[8] =static_cast<uint8_t>(protection ^ 0xFFU);
-    comMCU.txDataMcu[9] = 0U;
-    comMCU.txDataMcu[10] = 0U;
+
+    const uint8_t change_mode =controlMsg->change_mode ? 1U : 0U;
+    comMCU.txDataMcu[9] = change_mode;
+    comMCU.txDataMcu[10] =static_cast<uint8_t>(change_mode ^ 0xFFU);
+
+    comMCU.txDataMcu[11] = 0U;
+
     // comMCU.txDataMcu[3] =
     //     ((controlMsg->leg1.controlmode  & 0x03) << 0) |
     //     ((controlMsg->leg2.controlmode  & 0x03) << 2) |

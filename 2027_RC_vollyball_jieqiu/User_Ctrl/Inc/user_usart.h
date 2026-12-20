@@ -10,7 +10,7 @@ extern "C" {
 
 
 /* 宏：调试与 VOFA 共用 UART8，由单一发送任务串行输出。 */
-#define DEBUG_UART_HANDLER             (huart5)          
+#define DEBUG_UART_HANDLER             (huart8)          
 #define DEBUG_LINE_MAX                 (768U)
 
 void Debug_Printf(const char *format, ...);

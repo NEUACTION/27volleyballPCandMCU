@@ -340,76 +340,85 @@ void User_Task(void *argument)
     	// PosCtrl(&hfdcan3, PTP_MODE, SLIDE,100.f, 1.f, 1.f)  ;                                                                                                                                                                                                                                                                                                                                                                           
 		// 心跳包自增
 		HB_Add();
+
+		
+		// static bool last_change_mode = false;
+		// const bool change_mode_now = gRobot.change_mode;
+		// if (change_mode_now && !last_change_mode)
+		// {
+			
+		// 	if ((gRobot.mode == WHEEL) || (gRobot.mode == LEGRESTART))
+		// 	{
+		// 		firstok = 1;
+		// 	}
+		// 	else
+		// 	{
+		// 		firstok = 0;
+		// 	}
+		// }
+		// last_change_mode = change_mode_now;
+		
+		// SILENCE(&hfdcan3, PTP_MODE, PLATE);
+		// SILENCE(&hfdcan3, PTP_MODE, ARM1);
+		// SILENCE(&hfdcan3, PTP_MODE, ARM2);
 		// Silence();
 		static int cntTest = 0;
 		cntTest++;
-		// GetPSNum();
-		// if(gRobot.runSucceedFlag)
-		// {
-		// wheel1Tar.vel = wheel2Tar.vel = wheel3Tar.vel = wheel4Tar.vel = 0.f;
-		// wheel1Tar.pos = wheel2Tar.pos = wheel3Tar.pos = wheel4Tar.pos = 0.f;
-
-		// {
-		// Silence();
-		// 	SteeringWheelCtrl(&hfdcan1, WHEEL1, wheel1Tar.vel, wheel1Tar.pos, wheel1Tar.hsv);
-		// 	SteeringWheelCtrl(&hfdcan1, WHEEL2, wheel3Tar.vel, wheel3Tar.pos, wheel3Tar.hsv);
-		// 	SteeringWheelCtrl(&hfdcan3, WHEEL3, wheel2Tar.vel, wheel2Tar.pos, wheel2Tar.hsv); 
-		// 	SteeringWheelCtrl(&hfdcan3, WHEEL4, wheel4Tar.vel, wheel4Tar.pos, wheel4Tar.hsv);
-		// }
+	
 /*阶段0复位*/
 		// DEBUG("mode%d",gRobot.mode);
+//
 		if(!reset_flag)
 		{
 			
 			reset_flag = reset_control();
-			
 			// continue;
 			
 		} // 复位完成后才执行正常控制逻辑
 		/*一阶段，成功返回ok,舵轮到常位，腿使能和控制模式，臂抬起且等完，放好球，按下开关*/
+		
+		
 		if (reset_flag)
 		{
 			changeMode();
 		}
 		
 		gRobot.reset_flag = reset_flag && firstok;
-		DEBUG("%f %f %f %f %f %f", arm1Tar.vel, arm1Tar.vel_kp, arm1Tar.vel_ki, arm2Tar.vel, arm2Tar.vel_kp, arm2Tar.vel_ki);
-			// DEBUG("%d %d /r /n", gRobot.reset_flag, plateMsg.reset_pos_ok_flag);
-		// DEBUG("%d ", gRobot.mode);	
-		// 		// gethit_pos();
-		// 		getHitPos();
-		// 		Leg_PosCtrl();
-			
-		// 		// PosCtrl(&FDCAN_WL, PTP_MODE, LEG1, (int32_t)(leg1Tar.pos * 4096.f), 2.0, 0.15);
-		// 		// PosCtrl(&FDCAN_WL, PTP_MODE, LEG2, (int32_t)(leg2Tar.pos * 4096.f), 2.0, 0.15);
-		// 		// PosCtrl(&FDCAN_WL, PTP_MODE, LEG3, (int32_t)(leg3Tar.pos * 4096.f), 2.0, 0.15);
-		// 		// PosCtrl(&FDCAN_WL, PTP_MODE, LEG4, (int32_t)(leg4Tar.pos * 4096.f), 2.0, 0.15);
-			
-		// tarVel = (lastTarPos1 - leg1Tar.pos) / 0.005;
-		// lastTarPos1 = leg1Tar.pos;
-		// DEBUG("%d %f  %f %f %f %f %f %f %f %f %f %f %f %f %f %d %d %d %d\r\n" , cntTest, -leg1Tar.pos,
-		// 		-leg1Msg.pos, leg2Msg.pos, -leg3Msg.pos, leg4Msg.pos,
-		// 		tarVel,-leg1Msg.vel, leg2Msg.vel, -leg3Msg.vel,
-		// 		leg4Msg.vel, leg1Msg.currQ, leg2Msg.currQ, leg3Msg.currQ, leg4Msg.currQ,
-		// 		leg1Msg.error, leg2Msg.error, leg3Msg.error, leg4Msg.error);
+//
+//
+		// if(firstok == 0)
+		// {
+		// 	SetDriverMode(&hfdcan1, PTP_MODE , LEG1 , PVT_MODE ,0);
+        //     SetDriverMode(&hfdcan1, PTP_MODE , LEG2 , PVT_MODE ,0);
+        //     SetDriverMode(&hfdcan1, PTP_MODE , LEG3 , PVT_MODE ,0);
+        //     SetDriverMode(&hfdcan1, PTP_MODE , LEG4 , PVT_MODE ,0);
+		// 	firstok = 1;
+		// }
 
-		/* 机器人控制 */
-		// gRobot.reset_flag = 1;
-		// Start_Info();
-		// DEBUG("restart2 pos%f vel%f \r\n", leg1Tar.pos, leg1Tar.vel);
 		if ( gRobot.reset_flag == 1)
 		{
-			if (gRobot.start == 1)
+			static int32_t timepvt = 0;
+			if( timepvt <= 0) 
 			{
-				MotorControl();//说是电机，其实舵轮也在里面
+				timepvt++;
+				Silence();
 			}
 			else
 			{
-				Silence();
+				if (gRobot.start == 1)
+				{
+					MotorControl();//说是电机，其实舵轮也在里面
+				}
+				else
+				{
+					Silence();
+				}
 			}
+			
 		}
-		// DEBUG("pvt %f %f %f %f")
-		
+//
+		// DEBUG("pvt %f %f %f %f",leg1Tar.mit_kp, leg2Tar.mit_kp, leg3Tar.mit_kp, leg4Tar.mit_kp);
+		// DEBUG("pvt %d", testData); 
 		// if ((cnt % 200U) == 0U)
 		// {
 		// 	DEBUG("RESET_STATE,done=%u,plate_reset_ok=%u,mode=%u,firstok=%u,reported_reset=%u,start=%u,motorcontrol=%u,plate_mode=%u,plate_vel=%.3f,logdrop=%lu\r\n",
@@ -901,6 +910,12 @@ void LegPVTCtrl(void)
 	// 	SetDriverState(&hfdcan3, PTP_MODE, LEG2, DISABLE);
 	// 	safe_flag = false;
 	// }
+//
+	//  leg1Tar.tor = 2.0f;
+	//  leg2Tar.tor = 2.0f;
+	//  leg3Tar.tor = 2.0f;
+	//  leg4Tar.tor = 2.0f;
+
 
 	if(safe_flag)
 	{

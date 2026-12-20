@@ -112,6 +112,7 @@ public:
     uint8_t serve_mode_code_ = 0;
     uint32_t period_cnt_pc_ = 0;
     bool protection_arm = false;
+    bool change_mode = false;
     
 
     base_interfaces::action::ActionPlan::Goal plannerGoalToCtrl;

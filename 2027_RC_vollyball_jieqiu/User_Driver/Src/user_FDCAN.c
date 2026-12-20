@@ -40,7 +40,7 @@ static volatile uint32_t s_fdcan3_tx_hal_failed = 0U;
 static volatile uint32_t s_fdcan3_hal_error = HAL_FDCAN_ERROR_NONE;
 static volatile uint32_t s_fdcan3_bus_off_events = 0U;
 static volatile uint32_t s_fdcan3_last_failed_std_id = 0U;
-
+ uint32_t testData = 0;
 // #define FDCAN1_TX_INTERFRAME_DELAY_US      (0U)
 // #define FDCAN3_TX_INTERFRAME_DELAY_US      (0U)
 
@@ -289,6 +289,7 @@ int User_FDCAN_SendMsg(FDCAN_HandleTypeDef *hfdcan, uint8_t *data, uint8_t data_
 	req.data_len = data_len;
 	req.timeout_ms = timeout_ms;
 	memcpy(req.data, data, data_len);
+	testData = req.data[7];
     req.header.Identifier = stdId;
     req.header.IdType = FDCAN_STANDARD_ID;
     req.header.TxFrameType = FDCAN_DATA_FRAME;
@@ -312,6 +313,7 @@ int User_FDCAN_SendMsg(FDCAN_HandleTypeDef *hfdcan, uint8_t *data, uint8_t data_
 	{
 		s_fdcan3_tx_queued++;
 	}
+
 	return 0;
 }
 

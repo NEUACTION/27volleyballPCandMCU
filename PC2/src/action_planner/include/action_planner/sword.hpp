@@ -11,7 +11,7 @@
 //宏，记录数值。下面举例用
 // #define SWORD_FLAT_WRIST            0.27778     //向下
 // #define SWORD_SAVE_WRIST            0.41308     //向下
-#define ARMSTARTPOS1 (-1.75)
+#define ARMSTARTPOS1 (1.75)
 
 
 class SWORD

@@ -1,0 +1,37 @@
+[0.010s] Invoking command in '/home/action/code/27volleyballmcu/2027_RC_vollyball_jieqiu/build/stm32cubemx': DEBUGINFOD_URLS=https://debuginfod.ubuntu.com /usr/bin/cmake /home/action/code/27volleyballmcu/2027_RC_vollyball_jieqiu/cmake/stm32cubemx -DCMAKE_INSTALL_PREFIX=/home/action/code/27volleyballmcu/2027_RC_vollyball_jieqiu/install/stm32cubemx
+[0.019s] [33mCMake Warning (dev) in CMakeLists.txt:
+[0.019s]   No project() command is present.  The top-level CMakeLists.txt file must
+[0.019s]   contain a literal, direct call to the project() command.  Add a line of
+[0.019s]   code such as
+[0.019s] 
+[0.019s]     project(ProjectName)
+[0.020s] 
+[0.020s]   near the top of the file, but after cmake_minimum_required().
+[0.020s] 
+[0.020s]   CMake is pretending there is a "project(Project)" command on the first
+[0.020s]   line.
+[0.020s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[0.020s] [0m
+[0.020s] [33mCMake Warning (dev) in CMakeLists.txt:
+[0.020s]   cmake_minimum_required() should be called prior to this top-level project()
+[0.020s]   call.  Please see the cmake-commands(7) manual for usage documentation of
+[0.020s]   both commands.
+[0.021s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[0.021s] [0m
+[0.032s] -- Configuring incomplete, errors occurred!
+[0.032s] [31mCMake Error at CMakeLists.txt:134 (target_sources):
+[0.032s]   Cannot specify sources for target "Project" which is not built by this
+[0.033s]   project.
+[0.033s] 
+[0.033s] [0m
+[0.033s] [31mCMake Error at CMakeLists.txt:137 (target_link_directories):
+[0.033s]   Cannot specify link directories for target "Project" which is not built by
+[0.033s]   this project.
+[0.033s] 
+[0.033s] [0m
+[0.033s] [31mCMake Error at CMakeLists.txt:140 (target_link_libraries):
+[0.034s]   Cannot specify link libraries for target "Project" which is not built by
+[0.034s]   this project.
+[0.034s] 
+[0.034s] [0m
+[0.036s] Invoked command in '/home/action/code/27volleyballmcu/2027_RC_vollyball_jieqiu/build/stm32cubemx' returned '1': DEBUGINFOD_URLS=https://debuginfod.ubuntu.com /usr/bin/cmake /home/action/code/27volleyballmcu/2027_RC_vollyball_jieqiu/cmake/stm32cubemx -DCMAKE_INSTALL_PREFIX=/home/action/code/27volleyballmcu/2027_RC_vollyball_jieqiu/install/stm32cubemx
