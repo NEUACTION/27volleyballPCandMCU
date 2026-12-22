@@ -648,10 +648,17 @@ bool reset_control(void)
 
                 if (plateMsg.reset_pos_ok_flag && arm1Msg.reset_pos_ok_flag)
                 {
-                    if (SetDriverZero(&hfdcan3, PTP_MODE, ARM2) == HAL_OK)
+                    if(SetDriverZero(&hfdcan3, PTP_MODE, ARM2) == HAL_OK)
                     {
-                        return true;
+                        static uint8_t cnt_3 = 0;
+                        cnt_3++;
+                        if(cnt_3 >= 100)
+                        {
+                            cnt_3 = 100;
+                            return true;
+                        }
                     }
+
                 }
 
                 return false;

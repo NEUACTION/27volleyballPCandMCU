@@ -204,6 +204,38 @@ void LEG::SinInit()
     profile_.acc_c0 = profile_.acc_c1 = profile_.acc_c2 = 0.0;
     profile_.dec_c0 = profile_.dec_c1 = profile_.dec_c2 = 0.0;
 }
+
+void LEG::MiInit()
+{
+    double h_start, h_end;
+    double mi = 0.35;
+    FindConstHeights(h_start, h_end);
+    double s_acc   = GetRevsByH(h_start);
+    double s_const = GetRevsByH(h_end) - GetRevsByH(h_start);
+    double s_dec   = GetRevsByH(TOTAL_H) - GetRevsByH(h_end);
+
+    profile_.h_start_const = h_start;
+    profile_.h_end_const   = h_end;
+    double theta = GetRevsByH(profile_.h_start_const) * PI_3;
+    double theta2 = GetRevsByH(profile_.h_end_const) * PI_3;
+    double j = GetJ(theta); if (j < 1e-6) j = 1e-6;
+    double j2 = GetJ(theta2); if (j2 < 1e-6) j2 = 1e-6;
+    double v_motor = (GetPlateMaxVel() / (j * PI_3));
+    double v_motor2 = (GetPlateMaxVel() / (j2 * PI_3));
+
+    profile_.t_acc = (mi + 1) * s_acc / v_motor;
+    profile_.t_const = ( - h_start + h_end) / GetPlateMaxVel();
+    profile_.t_dec = 2 * s_dec / v_motor2;
+    profile_.t_total = profile_.t_acc + profile_.t_const + profile_.t_dec;
+    profile_.vel = v_motor;
+    profile_.vel2 = v_motor2;
+    profile_.x1 = mi;
+    profile_.x2 = PI / profile_.t_dec;
+
+    profile_.acc_c0 = profile_.acc_c1 = profile_.acc_c2 = 0.0;
+    profile_.dec_c0 = profile_.dec_c1 = profile_.dec_c2 = 0.0;
+}
+
 /* 函数：T2 初始化——加速和减速段为严格电机域匀加速，匀速段为高度匀速。
  * 时间由位移反解，保证位置和速度完美无缝衔接。 */
 void LEG::T2InitThetaProfile()
@@ -446,6 +478,31 @@ float LEG::SinGetMotorRevsByT(double t)
     } 
     return 0.0f;
 }
+float LEG::MiGetMotorRevsByT(double t)
+{
+    
+    if (t <= 0.0) return static_cast<float>(profile_.acc_c0 / PI_3);
+    if (t > profile_.t_total + 1)
+        return ReturnMotorPosByT(t - profile_.t_total - 1);
+    if (t > profile_.t_total && t <= (profile_.t_total + 1)) return 1.0f;
+
+    if (t <= profile_.t_acc)
+    {
+         return static_cast<float>((std::pow((t ), profile_.x1 + 1.0)) / ( profile_.x1 + 1.0 ) * profile_.vel / (std::pow(profile_.t_acc, profile_.x1)));   // t^(p+1)
+        // return static_cast<float>( profile_.vel / profile_.x1) * (1 - cos(profile_.x1 * t));
+    }
+    if (t <= profile_.t_acc + profile_.t_const)
+    {
+        double h = profile_.h_start_const + GetPlateMaxVel() * (t - profile_.t_acc);
+        if (h > profile_.h_end_const) h = profile_.h_end_const;
+        return static_cast<float>(GetRevsByH(h));
+    }
+    if (t <= profile_.t_total)
+    {
+        return static_cast<float>(( (t - profile_.t_acc - profile_.t_const) * profile_.vel / 2 + (profile_.vel / profile_.x2 / 2) * cos(profile_.x2 * fabs(t - profile_.t_acc - profile_.t_const - profile_.t_dec / 2))) + GetRevsByH(profile_.h_end_const));
+    } 
+    return 0.0f;
+}
 /* 函数：T 模式返回指定时刻电机目标圈数（float）。 */
 float LEG::TGetMotorRevsByT(double t)
 {
@@ -605,6 +662,33 @@ float LEG::SinGetMotorVelByT(double t)
     {
         
         return static_cast<float>( profile_.vel * sin(profile_.x1 * t));
+    }
+    if (t <= profile_.t_acc + profile_.t_const)
+    {
+        double h = profile_.h_start_const + GetPlateMaxVel() * (t - profile_.t_acc);
+        if (h > profile_.h_end_const) h = profile_.h_end_const;
+        double theta = GetRevsByH(h) * PI_3;
+        double j = GetJ(theta); if (j < 1e-6) j = 1e-6;
+        return static_cast<float>(GetPlateMaxVel() / (j * PI_3));
+    }
+    if (t <= profile_.t_total)
+    {
+        return static_cast<float>(- profile_.vel2 / 2 * sin(profile_.x2 *(t - profile_.t_acc - profile_.t_const - profile_.t_dec / 2)) + profile_.vel2 / 2);
+    } 
+    return 0.0f;
+}
+
+float LEG::MiGetMotorVelByT(double t)
+{
+
+    if (t <= 0.0) return 0.0f;
+    if (t > profile_.t_total + 1)
+        return ReturnMotorVelByT(t - profile_.t_total - 1);
+    if (t > profile_.t_total && t <= (profile_.t_total + 1)) return 0.0f;
+    if (t <= profile_.t_acc)
+    {
+        
+        return static_cast<float>( profile_.vel * std::pow((t / profile_.t_acc), profile_.x1));
     }
     if (t <= profile_.t_acc + profile_.t_const)
     {

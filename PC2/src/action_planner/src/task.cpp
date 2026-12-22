@@ -69,9 +69,9 @@ void actionPlannerNode::UpperTaskF()
                     break;
                 case 3:  // LOW
                     slide_pos += 40.0f / 200.0f;
-                    if (slide_pos > 711.42f)
+                    if (slide_pos > 806.88f)
                     {
-                        slide_pos = 711.42f;
+                        slide_pos = 806.88f;
                     }
                     break;
                 case 4:  // LOWUP
@@ -109,7 +109,7 @@ void actionPlannerNode::UpperTaskF()
             RunPlateControl(serve_mode);
             static int cnt_1 = 0;
             cnt_1++;
-            if(cnt_1 >= 40)
+            if(cnt_1 >= 54)
             {
                 RunArmControl(serve_mode);
             }
@@ -118,9 +118,10 @@ void actionPlannerNode::UpperTaskF()
 
         case leg_pvt:
         {
-            
-            float vel = leg.SinGetMotorVelByT(t1);
-            float pos = leg.SinGetMotorRevsByT(t1);
+            float vel = leg.MiGetMotorVelByT(t1);
+            float pos = leg.MiGetMotorRevsByT(t1);
+            // float vel = leg.SinGetMotorVelByT(t1);
+            // float pos = leg.SinGetMotorRevsByT(t1);
             // float vel = 0;
             // float pos = 0;
             // float kp = 0;
@@ -153,8 +154,14 @@ void actionPlannerNode::UpperTaskF()
             // float a = 40;
             // float b = 0.1;
             // float kp = leg.PartPara(t1, a, a, a, a, a);
-            float kp = leg.PartPara(t1, 45, 5, 0.4, 5, 5);
-            float kd = leg.PartPara(t1, 1.5, 0.1, 1.7, 0.1, 0.2);
+            float kp1 = leg.PartPara(t1, 55, 20, 0.4, 5, 10);
+            float kd1 = leg.PartPara(t1, 0.5, 0.1, 1.7, 0.1, 1);
+            float kp2 = leg.PartPara(t1, 65, 20, 0.4, 5, 10);
+            float kd2 = leg.PartPara(t1, 0.5, 0.1, 1.7, 0.1, 1);
+            float kp3 = leg.PartPara(t1, 25, 20, 0.4, 5, 10);
+            float kd3 = leg.PartPara(t1, 3.0, 0.1, 1.7, 0.1, 1);
+            float kp4 = leg.PartPara(t1, 65, 20, 0.4, 5, 10);
+            float kd4 = leg.PartPara(t1, 0.5, 0.1, 1.7, 0.1, 1);
             // float kd = leg.PartPara(t1, b, b, b, b, b);
            
 
@@ -167,15 +174,15 @@ void actionPlannerNode::UpperTaskF()
             // leg.LegThree.SetTarPara(vel, pos, cur);
             // leg.LegFour.SetTarPara(vel, pos, cur);
 
-            leg.LegOne.SetTarVelKpKi(kp, 0);
-            leg.LegTwo.SetTarVelKpKi(kp, 0);
-            leg.LegThree.SetTarVelKpKi(kp, 0);
-            leg.LegFour.SetTarVelKpKi(kp, 0);
+            leg.LegOne.SetTarVelKpKi(kp1, 0);
+            leg.LegTwo.SetTarVelKpKi(kp2, 0);
+            leg.LegThree.SetTarVelKpKi(kp3, 0);
+            leg.LegFour.SetTarVelKpKi(kp4, 0);
 
-            leg.LegOne.SetTarPosKpKd(0, kd);
-            leg.LegTwo.SetTarPosKpKd(0, kd);
-            leg.LegThree.SetTarPosKpKd(0, kd);
-            leg.LegFour.SetTarPosKpKd(0, kd);
+            leg.LegOne.SetTarPosKpKd(0, kd1);
+            leg.LegTwo.SetTarPosKpKd(0, kd2);
+            leg.LegThree.SetTarPosKpKd(0, kd3);
+            leg.LegFour.SetTarPosKpKd(0, kd4);
 
             this->logger()->info("leg test: t1:{} pos:{} vel:{}", t1, leg.LegOne.GetActPos(), leg.LegOne.GetTarVel());
             break;
@@ -184,8 +191,10 @@ void actionPlannerNode::UpperTaskF()
 
         case leg_test:
         {
-            float vel = leg.SinGetMotorVelByT(t1);
-            float pos = leg.SinGetMotorRevsByT(t1);
+            // float vel = leg.SinGetMotorVelByT(t1);
+            // float pos = leg.SinGetMotorRevsByT(t1);
+            float vel = leg.MiGetMotorVelByT(t1);
+            float pos = leg.MiGetMotorRevsByT(t1);
             this->logger()->info("leg test: t1:{} pos:{} vel:{}", t1, pos, vel);
             break;
         }
@@ -414,7 +423,7 @@ void actionPlannerNode::RunPlateControl(int serve_mode)
     switch (serve_mode)
     {
         case 1:  // HIGH
-            tarvel2 = 31.8f;
+            tarvel2 = 32.5f;
             a1 = 1500.0f;
             break;
         case 2:  // HIGHDOWN
@@ -447,7 +456,7 @@ void actionPlannerNode::RunPlateControl(int serve_mode)
 
     if ((plannerNode->UpperTask == serve) && (serve_mode == 3))
     {
-        tarvel2 = 11.5f;
+        tarvel2 = 9.5f;
     }
 
     const float a2 = a1;
@@ -533,7 +542,7 @@ void actionPlannerNode::RunArmControl(int serve_mode)
     switch (serve_mode)
     {
         case 1:  // HIGH
-            tarvel = 55.0f;
+            tarvel = 60.0f;
             start_pos = -1.75f;
             d = 1.0f;
             s1 = 4.0f;
@@ -547,7 +556,7 @@ void actionPlannerNode::RunArmControl(int serve_mode)
             s2 = 2.0f;
             break;
         case 3:  // LOW
-            tarvel = 40.0f;
+            tarvel = 30.0f;
             start_pos = 1.5f;
             d = -1.0f;
             s1 = 4.0f;
@@ -634,7 +643,7 @@ void actionPlannerNode::RunArmControl(int serve_mode)
             break;
     }
 
-    if(fabsf(fabsf(sword.Arm1.GetActPos()) - fabsf(sword.Arm2.GetActPos())) > (((plannerNode->UpperTask == serve) && (serve_mode == 1)) ? 0.05f : 0.1f))
+    if(fabsf(fabsf(sword.Arm1.GetActPos()) - fabsf(sword.Arm2.GetActPos())) > (((plannerNode->UpperTask == serve) && (serve_mode == 1)) ? 0.05f : 0.06f))
     {
         protection_arm = true;
     }

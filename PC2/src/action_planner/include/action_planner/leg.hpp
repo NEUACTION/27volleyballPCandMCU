@@ -53,6 +53,7 @@ public:
         double dec_c0, dec_c1, dec_c2, dec_c3, dec_c4, dec_c5;
         /*电机三角函数规划参数*/
         double vel, vel2, x1, x2;//电机速度，加速段系数，减速段系数
+
     };
 
 public:
@@ -74,7 +75,8 @@ public:
     /* 初始化接口：每次规划开始前调用一次 */
     void TInitThetaProfile();                  // 梯形高度规划初始化
     void T2InitThetaProfile();                  // 梯形高度规划初始化
-    void SinInit(); 
+    void SinInit();
+    void MiInit();
 
     void FIVE1InitThetaProfile();              // 五次高度规划初始化
     void FIVE2InitThetaProfile();              // 五次角度规划初始化
@@ -85,6 +87,7 @@ public:
     float FIVE1GetMotorRevsByT(double t);
     float FIVE2GetMotorRevsByT(double t);
     float SinGetMotorRevsByT(double t);
+    float MiGetMotorRevsByT(double t);
 
     /* 电机目标速度输出（float） */
     float TGetMotorVelByT(double t);
@@ -92,6 +95,7 @@ public:
     float FIVE1GetMotorVelByT(double t);
     float FIVE2GetMotorVelByT(double t);
     float SinGetMotorVelByT(double t);
+    float MiGetMotorVelByT(double t);
     /*分段参数*/
     float PartPara(double t, double para1 ,double para2, double para3,double para4,double para5);
     // float PartKp(double t, double kp1, double kp2, double kp3);

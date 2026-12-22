@@ -96,7 +96,8 @@ void actionPlannerNode::mainThread()
       {
         // leg.T2InitThetaProfile();
         leg.SetPlateMaxVel(2400);
-        leg.SinInit();
+        leg.MiInit();
+        // leg.SinInit();
         
         initFlag = 1;
         this->logger()->info("leg init ok");
@@ -105,7 +106,8 @@ void actionPlannerNode::mainThread()
   
     if (plannerNode->UpperTask == leg_test )
     {
-      leg.SinInit();
+      leg.SetPlateMaxVel(2400);
+      leg.MiInit();
       this->logger()->info("legtest init ok");
     }
 
@@ -214,7 +216,7 @@ void actionPlannerNode::mainThread()
                 }
                 
                 sword.Arm1.SetTarPara(0, r - 0.01f, 0);
-                sword.Arm2.SetTarPara(0, -r , 0);//0.01575
+                sword.Arm2.SetTarPara(0, -r + 0.02f, 0);//0.01575
               }
               if(ARMSTARTPOS1 < 0)
               {
