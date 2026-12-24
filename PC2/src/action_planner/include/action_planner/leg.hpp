@@ -8,35 +8,16 @@
 #include <cstdio>
 #include <fstream>
 
-#define Gear0       (0.0)                // 腿初始档位，0mm
-#define GearUp1     (2.228)              // 腿1号档位，210mm
-#define GearUp2     (4.350)              // 腿2号档位，410mm
-#define GearDown1   (2.122)              // 200mm
-#define GearDown2   (4.244)              // 400mm
-#define Gear3       (2.33427)            // 腿3号档位，220mm
-#define Gear4       (3.7136)             // 310mm
-#define Gear5       (1.91)               // 180mm
-#define Gear6       (3.5014)             // 330mm
-#define Gear7       (1.305)
+#ifndef GearDown2
+#define GearDown2 (4.244)
+#endif
 
-//腿电机类
+
 class LEG_MOTOR : public BASE_MOTOR
 {
 public:
     float SpeedAdjust(float adjust);
     float vel_limit;
-
-public:
-    LEG_MOTOR() :BASE_MOTOR() {}
-};
-
-class LEG
-{
-public:
-    LEG_MOTOR LegOne;
-    LEG_MOTOR LegTwo;
-    LEG_MOTOR LegThree;
-    LEG_MOTOR LegFour;
 
     /* 规划参数：同一时刻只有一套规划活跃，T/FIVE1/FIVE2 共用本结构体。
      * - T / FIVE1：使用高度域字段 a_acc、a_dec、h_start_const、h_end_const，
@@ -68,15 +49,11 @@ public:
     };
 
 public:
-    LEG()
-    : LegOne(), LegTwo(), LegThree(), LegFour(),
-      profile_(){}
-
-    void SetAllCtrlMode(int tarctrlmode);
+    LEG_MOTOR() : BASE_MOTOR(), vplatemax(0.0), profile_() {}
 
     void SetPlateMaxVel(double vel);
 
-    double GetPlateMaxVel(void);
+    double GetPlateMaxVel(void) const;
 
     /* 几何/运动学工具接口（公有） */
     static double GetHByTheta(double theta);   // 由机构角度计算平台高度
@@ -109,6 +86,9 @@ public:
     float MiGetMotorVelByT(double t);
     /*分段参数*/
     float PartPara(double t, double para1 ,double para2, double para3,double para4,double para5);
+    float PartPara2(double t, double para1 ,double para2, double para3,double para4,double para5 ,double para6, double para7);
+    
+
     // float PartKp(double t, double kp1, double kp2, double kp3);
     // float PartKi(double t, double ki1, double ki2, double ki3);
 private:
@@ -141,6 +121,24 @@ private:
 
     /* FIVE2 内部雅可比导数 */
     static double FIVE2GetJPrime(double theta);
+};
+
+
+class LEG
+{
+public:
+    LEG_MOTOR LegOne;
+    LEG_MOTOR LegTwo;
+    LEG_MOTOR LegThree;
+    LEG_MOTOR LegFour;
+
+    LEG() : LegOne(), LegTwo(), LegThree(), LegFour() {}
+    void SetAllCtrlMode(int tarctrlmode);
+    void SetPlateMaxVel(double vel);
+    double GetPlateMaxVel(void) const { return LegOne.GetPlateMaxVel(); }
+    static double GetHByTheta(double theta);
+    static double GetRevsByH(double h);
+    static double GetJ(double theta);
 };
 
 extern LEG leg;

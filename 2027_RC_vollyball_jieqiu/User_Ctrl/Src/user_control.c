@@ -535,7 +535,7 @@ bool reset_control(void)
             HAL_StatusTypeDef reset_query_status = HAL_OK;
             if (reset_stage == 0U)
             {
-                reset_enable_status = SetDriverState(&hfdcan3, PTP_MODE, SLIDE, ENABLE);
+                reset_enable_status = SetDriverState(&hfdcan3, PTP_MODE, SLIDE, ENABLE); SetDriverMode(&hfdcan3, PTP_MODE, SLIDE, POS_MODE, 0.0f);
                 if (reset_enable_status == HAL_OK) reset_stage = 1U;
             }
             else if (reset_stage == 1U)
@@ -601,7 +601,7 @@ bool reset_control(void)
         case SERVE:
         {
             static uint8_t reset_stage = 0U;
-            DEBUG("%d %d %d\r\n", reset_stage, arm1Msg.reset_pos_ok_flag, arm2Msg.reset_pos_ok_flag);
+            // DEBUG("%d %d %d\r\n", reset_stage, arm1Msg.reset_pos_ok_flag, arm2Msg.reset_pos_ok_flag);
             if (reset_stage == 0U)
             {
                 if (!plateMsg.enableState)
@@ -616,10 +616,14 @@ bool reset_control(void)
                 {
                     SetDriverState(&hfdcan3, PTP_MODE, ARM2, ENABLE);
                 }
+                if(!slideMsg.enableState)
+                {
+                    SetDriverState(&hfdcan3, PTP_MODE, SLIDE, ENABLE); SetDriverMode(&hfdcan3, PTP_MODE, SLIDE, POS_MODE, 0.0f);
+                }
 
                 if (plateMsg.enableState &&
                     arm1Msg.enableState &&
-                    arm2Msg.enableState)
+                    arm2Msg.enableState && slideMsg.enableState)
                 {
                     reset_stage = 1U;
                 }
@@ -855,11 +859,50 @@ void changeMode()
             }
             case SERVE:
             {
+                static float pos = 0.0f; 
+                static bool pos_initialized = false; 
+                if (!pos_initialized) 
+                { 
+                    pos = slideMsg.pos; pos_initialized = true;
+                }
                 
-                PosCtrl(&hfdcan3, PTP_MODE, ARM1, arm1Tar.pos,
-                            1.2f, -1);
-                PosCtrl(&hfdcan3, PTP_MODE, ARM2, arm2Tar.pos,
-                            1.2f, -1);
+                float tarpos = slideTar.pos;
+                if(tarpos < 0.0f || pos < 0.0f)
+                {
+                    tarpos = 0.0f;
+                    pos = 0.0f;
+                }
+                if(tarpos > 850.0f)
+                {
+                    tarpos = 800.0f;
+                }
+
+                if(tarpos >= pos)
+                {
+                    pos = pos + 35.0f / 200.0f;
+                    if(pos >= tarpos)
+                    {
+                        pos = tarpos;
+                    }
+                }
+                else if(tarpos <= pos)
+                {
+                    pos = pos - 35.0f / 200.0f;
+                    if(pos <= tarpos)
+                    {
+                        pos = tarpos;
+                    }
+                }
+
+                PosCtrl(&hfdcan3, PTP_MODE, SLIDE, pos, 3.0f, 0.005f);
+                static bool slideokflag = 0;
+                if(fabsf(slideMsg.pos - tarpos) < 0.5f && !slideokflag)
+                {
+                    slideokflag = 1;
+                }
+
+                PosCtrl(&hfdcan3, PTP_MODE, ARM1, arm1Tar.pos, 1.2f, -1);
+                PosCtrl(&hfdcan3, PTP_MODE, ARM2, arm2Tar.pos, 1.2f, -1);
             
                 static uint32_t waiting_cnt = 0;
                 static bool waiting_flag = 0;
@@ -884,7 +927,7 @@ void changeMode()
                     }
                 }
 
-                if (waiting_flag)
+                if (waiting_flag && slideokflag)
                 {
                     static uint32_t cnt_2 = 0U;         
                     static uint8_t stableCount = 0U;     
@@ -1011,7 +1054,7 @@ void changeMode()
                         firstok = 1;
                         SetBeep(0U);
                     }
-                DEBUG("%d\r\n", cnt_2);
+                // DEBUG("%d\r\n", cnt_2);
                 }
                 break;
             }

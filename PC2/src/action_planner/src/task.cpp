@@ -118,20 +118,27 @@ void actionPlannerNode::UpperTaskF()
 
         case leg_pvt:
         {
-            if (t1 <= 1.3f)
+            if (t1 <= 2.0f)
             {
-                float pos = 0.0f;
-                if (t1 <= 1.0f)
-                {
-                    pos = t1 * 0.29f;
-                }
-                else
-                {
-                    pos = 0.29f;
-                }
+                float vel = 0.0f;
+                float pos = 0.01f;
+                // if (t1 <= 1.0f)
+                // {
+                //     pos = t1 * 0.167f;
+                // }
+                // else
+                // {
+                //     pos = 0.167f;
+                // }
+                // if  (t1 >= 1.9f && t1 <= 2.0f)
+                // {
+                //     vel = 1.5f;
+                //     pos = 0.2f;
+                // }
                 float turnTorToCur = 25.2f;
-                const std::array<double,4> outputDeg={{(leg.LegOne.GetActPos() * 60.f),(leg.LegOne.GetActPos() * 60.f),(leg.LegOne.GetActPos() * 60.f),(leg.LegOne.GetActPos() * 60.f)}};
-            
+                float angle = pos * 60.0f ;
+                // const std::array<double,4> outputDeg={{(leg.LegOne.GetActPos() * 60.f),(leg.LegOne.GetActPos() * 60.f),(leg.LegOne.GetActPos() * 60.f),(leg.LegOne.GetActPos() * 60.f)}};
+                const std::array<double,4> outputDeg={{angle,angle,angle,angle}};
                 // const std::array<double,4> outputDeg={{(leg.LegOne.GetActPos() * 60.f),(leg.LegTwo.GetActPos() * 60.f),(leg.LegThree.GetActPos() * 60.f),(leg.LegFour.GetActPos() * 60.f)}};
                 fourarm::Result r=solver.solve(outputDeg,state);
                 if(!r.valid) 
@@ -147,10 +154,11 @@ void actionPlannerNode::UpperTaskF()
                         outputDeg[0], outputDeg[1], outputDeg[2], outputDeg[3],
                         r.maxPositionM, r.maxAngleRad);
                 }
-                leg.LegOne.SetTarPara(0.33f, pos, (r.holdingMotorNm[0] * turnTorToCur));
-                leg.LegTwo.SetTarPara(0.33f, pos, r.holdingMotorNm[1]* turnTorToCur);
-                leg.LegThree.SetTarPara(0.33f, pos, r.holdingMotorNm[2]* turnTorToCur);
-                leg.LegFour.SetTarPara(0.33f, pos, r.holdingMotorNm[3]* turnTorToCur);
+                leg.LegOne.SetTarPara(vel, pos, r.holdingMotorNm[0] * turnTorToCur);
+                leg.LegTwo.SetTarPara(vel, pos, r.holdingMotorNm[1] * turnTorToCur);
+                leg.LegThree.SetTarPara(vel, pos, r.holdingMotorNm[2] * turnTorToCur);
+                leg.LegFour.SetTarPara(vel, pos, r.holdingMotorNm[3] * turnTorToCur);
+                
                  leg.LegOne.SetTarVelKpKi(20, 0);
                 leg.LegTwo.SetTarVelKpKi(20, 0);
                 leg.LegThree.SetTarVelKpKi(20, 0);
@@ -160,27 +168,63 @@ void actionPlannerNode::UpperTaskF()
                 leg.LegTwo.SetTarPosKpKd(0, 0.5);
                 leg.LegThree.SetTarPosKpKd(0, 0.5);
                 leg.LegFour.SetTarPosKpKd(0, 0.5);
-                if (t1 <= 1.1f && t1 >= 1.0f)
+                if (t1 <= 1.5f && t1 >= 1.0f)
                 {
                      leg.LegOne.SetTarVelKpKi(5, 0);
                     leg.LegTwo.SetTarVelKpKi(5, 0);
                     leg.LegThree.SetTarVelKpKi(5, 0);
                     leg.LegFour.SetTarVelKpKi(5, 0);
+                    leg.LegOne.SetTarPosKpKd(0, 0);
+                    leg.LegTwo.SetTarPosKpKd(0, 0);
+                    leg.LegThree.SetTarPosKpKd(0, 0);
+                    leg.LegFour.SetTarPosKpKd(0, 0);
                 }
-                else if (t1 <= 1.2f && t1 >= 1.1f)
+                else if (t1 <= 1.9f && t1 >= 1.5f)
                 {
-                     leg.LegOne.SetTarVelKpKi(0, 0);
+                    leg.LegOne.SetTarVelKpKi(0, 0);
                     leg.LegTwo.SetTarVelKpKi(0, 0);
                     leg.LegThree.SetTarVelKpKi(0, 0);
                     leg.LegFour.SetTarVelKpKi(0, 0);
+                    leg.LegOne.SetTarPosKpKd(0, 0);
+                    leg.LegTwo.SetTarPosKpKd(0, 0);
+                    leg.LegThree.SetTarPosKpKd(0, 0);
+                    leg.LegFour.SetTarPosKpKd(0, 0);
+                }
+                else if ( t1 >= 1.9f && t1 <= 2.0f)
+                {
+                    leg.LegOne.SetTarVelKpKi(0, 0);
+                    leg.LegTwo.SetTarVelKpKi(0, 0);
+                    leg.LegThree.SetTarVelKpKi(0, 0);
+                    leg.LegFour.SetTarVelKpKi(0, 0);
+                    leg.LegOne.SetTarPosKpKd(0, 1.5);
+                    leg.LegTwo.SetTarPosKpKd(0, 1.5);
+                    leg.LegThree.SetTarPosKpKd(0, 1.5);
+                    leg.LegFour.SetTarPosKpKd(0, 1.5);
                 }
                
             }
             else 
             {
-                t1 = t1 - 1.3f;
-                float vel = leg.MiGetMotorVelByT(t1);
-                float pos = leg.MiGetMotorRevsByT(t1);
+                t1 = t1 - 2.0f;
+                float vel1 = leg.LegOne.MiGetMotorVelByT(t1);
+                float vel2 = leg.LegTwo.MiGetMotorVelByT(t1);
+                float vel3 = leg.LegThree.MiGetMotorVelByT(t1);
+                float vel4 = leg.LegFour.MiGetMotorVelByT(t1);
+                float pos1 = leg.LegOne.MiGetMotorRevsByT(t1) + 0.0083f;
+                float pos2 = leg.LegTwo.MiGetMotorRevsByT(t1);
+                float pos3 = leg.LegThree.MiGetMotorRevsByT(t1);
+                float pos4 = leg.LegFour.MiGetMotorRevsByT(t1);
+                // if ( vel <= 1.5 && t1 <= 0.1f)
+                // {
+                //     vel = 1.5;
+                // }
+                // if (pos <= 0.35 && t1 <= 0.1f)
+                // {
+                //     pos = 0.35;
+                // }
+
+
+                
                 // float vel = leg.SinGetMotorVelByT(t1);
                 // float pos = leg.SinGetMotorRevsByT(t1);
                 // float vel = 0;
@@ -188,8 +232,8 @@ void actionPlannerNode::UpperTaskF()
                 // float kp = 0;
                 // float kd = 0;
                 float turnTorToCur = 25.2f;
-                float angle = pos * 60.0f ; // 将圈数转换为角度
-                const std::array<double,4> outputDeg={{angle,angle,angle,angle}};
+                const std::array<double,4> outputDeg={{pos1 * 60.0, pos2 * 60.0,
+                                                       pos3 * 60.0, pos4 * 60.0}};
                 // const std::array<double,4> outputDeg={{(leg.LegOne.GetActPos() * 60.f),(leg.LegOne.GetActPos() * 60.f),(leg.LegOne.GetActPos() * 60.f),(leg.LegOne.GetActPos() * 60.f)}};
                 
                 // const std::array<double,4> outputDeg={{(leg.LegOne.GetActPos() * 60.f),(leg.LegTwo.GetActPos() * 60.f),(leg.LegThree.GetActPos() * 60.f),(leg.LegFour.GetActPos() * 60.f)}};
@@ -215,21 +259,36 @@ void actionPlannerNode::UpperTaskF()
                 // float a = 40;
                 // float b = 0.1;
                 // float kp = leg.PartPara(t1, a, a, a, a, a);
-                float kp1 = leg.PartPara(t1, 55, 20, 0.4, 5, 10);
-                float kd1 = leg.PartPara(t1, 0.5, 0.1, 1.7, 0.1, 1);
-                float kp2 = leg.PartPara(t1, 65, 20, 0.4, 5, 10);
-                float kd2 = leg.PartPara(t1, 0.5, 0.1, 1.7, 0.1, 1);
-                float kp3 = leg.PartPara(t1, 25, 20, 0.4, 5, 10);
-                float kd3 = leg.PartPara(t1, 0.5, 0.1, 1.7, 0.1, 1);
-                float kp4 = leg.PartPara(t1, 65, 20, 0.4, 5, 10);
-                float kd4 = leg.PartPara(t1, 0.5, 0.1, 1.7, 0.1, 1);
-                // float kd = leg.PartPara(t1, b, b, b, b, b);
-            
+                // float kp1 = leg.PartPara(t1, 55, 20, 0.4, 5, 10);
+                // float kd1 = leg.PartPara(t1, 0.5, 0.1, 1.7, 0.1, 1);
+                // float kp2 = leg.PartPara(t1, 65, 20, 0.4, 5, 10);
+                // float kd2 = leg.PartPara(t1, 0.5, 0.1, 1.7, 0.1, 1);
+                // float kp3 = leg.PartPara(t1, 25, 20, 0.4, 5, 10);
+                // float kd3 = leg.PartPara(t1, 0.5, 0.1, 1.7, 0.1, 1);
+                // float kp4 = leg.PartPara(t1, 65, 20, 0.4, 5, 10);
+                // float kd4 = leg.PartPara(t1, 0.5, 0.1, 1.7, 0.1, 1);
+                //  float kp1 = leg.PartPara(t1, 25, 20, 0.4, 5, 10);
+                // float kd1 = leg.PartPara(t1, 1.9, 0.1, 1.7, 0.1, 1);
+                // float kp2 = leg.PartPara(t1, 25, 20, 0.4, 5, 10);
+                // float kd2 = leg.PartPara(t1, 1.9, 0.1, 1.7, 0.1, 1);
+                // float kp3 = leg.PartPara(t1, 25, 20, 0.4, 5, 10);
+                // float kd3 = leg.PartPara(t1, 2.05, 0.1, 1.7, 0.1, 1);
+                // float kp4 = leg.PartPara(t1, 25, 20, 0.4, 5, 10);
+                // float kd4 = leg.PartPara(t1, 1.9, 0.1, 1.7, 0.1, 1);
+                // // float kd = leg.PartPara(t1, b, b, b, b, b);
+                float kp1 = leg.LegOne.PartPara2(t1, 60, 20, 0.4, 5, 10, 60, 35);
+                float kd1 = leg.LegOne.PartPara2(t1, 1.85, 0.1, 1.7, 0.1, 1, 0.4, 1.5);
+                float kp2 = leg.LegTwo.PartPara2(t1, 60, 20, 0.4, 5, 10, 60, 35);
+                float kd2 = leg.LegTwo.PartPara2(t1, 1.85, 0.1, 1.7, 0.1, 1, 0.4, 1.5);
+                float kp3 = leg.LegThree.PartPara2(t1, 60, 20, 0.4, 5, 10, 60, 35);
+                float kd3 = leg.LegThree.PartPara2(t1, 1.8, 0.1, 1.7, 0.1, 1, 0.4, 1.5);
+                float kp4 = leg.LegFour.PartPara2(t1, 60, 20, 0.4, 5, 10, 60, 35);
+                float kd4 = leg.LegFour.PartPara2(t1, 1.85, 0.1, 1.7, 0.1, 1, 0.4, 1.5);
 
-                leg.LegOne.SetTarPara(vel, pos, (r.holdingMotorNm[0] * turnTorToCur));
-                leg.LegTwo.SetTarPara(vel, pos, r.holdingMotorNm[1]* turnTorToCur);
-                leg.LegThree.SetTarPara(vel, pos, r.holdingMotorNm[2]* turnTorToCur);
-                leg.LegFour.SetTarPara(vel, pos, r.holdingMotorNm[3]* turnTorToCur);
+                leg.LegOne.SetTarPara(vel1, pos1, r.holdingMotorNm[0] * turnTorToCur);
+                leg.LegTwo.SetTarPara(vel2, pos2, r.holdingMotorNm[1] * turnTorToCur);
+                leg.LegThree.SetTarPara(vel3, pos3, r.holdingMotorNm[2] * turnTorToCur);
+                leg.LegFour.SetTarPara(vel4, pos4, r.holdingMotorNm[3] * turnTorToCur);
                 // leg.LegOne.SetTarPara(vel, pos, cur);
                 // leg.LegTwo.SetTarPara(vel, pos, cur);
                 // leg.LegThree.SetTarPara(vel, pos, cur);
@@ -254,9 +313,16 @@ void actionPlannerNode::UpperTaskF()
         {
             // float vel = leg.SinGetMotorVelByT(t1);
             // float pos = leg.SinGetMotorRevsByT(t1);
-            float vel = leg.MiGetMotorVelByT(t1);
-            float pos = leg.MiGetMotorRevsByT(t1);
-            this->logger()->info("leg test: t1:{} pos:{} vel:{}", t1, pos, vel);
+            const float vel1 = leg.LegOne.MiGetMotorVelByT(t1);
+            const float vel2 = leg.LegTwo.MiGetMotorVelByT(t1);
+            const float vel3 = leg.LegThree.MiGetMotorVelByT(t1);
+            const float vel4 = leg.LegFour.MiGetMotorVelByT(t1);
+            const float pos1 = leg.LegOne.MiGetMotorRevsByT(t1);
+            const float pos2 = leg.LegTwo.MiGetMotorRevsByT(t1);
+            const float pos3 = leg.LegThree.MiGetMotorRevsByT(t1);
+            const float pos4 = leg.LegFour.MiGetMotorRevsByT(t1);
+            this->logger()->info("leg test: t1:{} pos:[{},{},{},{}] vel:[{},{},{},{}]",
+                                 t1, pos1, pos2, pos3, pos4, vel1, vel2, vel3, vel4);
             break;
         }
         case leg_vel:
@@ -301,12 +367,27 @@ void actionPlannerNode::UpperTaskF()
             
             // float pos = leg.T2GetMotorRevsByT(t1);
             // float vel = leg.T2GetMotorVelByT(t1);
-            float vel = leg.SinGetMotorVelByT(t1);
-            float pos = leg.SinGetMotorRevsByT(t1);
-            float cur = leg.PartPara(t1, 40, 20, -10, 20, 0);
-            float kp = leg.PartPara(t1, 2.5, 1, 2.8, 1.0, 1);
-            float ki = leg.PartPara(t1, 0.5, 2.3, 0.5, 2.5, 1);
-            leg.LegOne.SetTarVelOld(vel);
+            float vel1 = leg.LegOne.SinGetMotorVelByT(t1);
+            float vel2 = leg.LegTwo.SinGetMotorVelByT(t1);
+            float vel3 = leg.LegThree.SinGetMotorVelByT(t1);
+            float vel4 = leg.LegFour.SinGetMotorVelByT(t1);
+            float pos1 = leg.LegOne.SinGetMotorRevsByT(t1);
+            float pos2 = leg.LegTwo.SinGetMotorRevsByT(t1);
+            float pos3 = leg.LegThree.SinGetMotorRevsByT(t1);
+            float pos4 = leg.LegFour.SinGetMotorRevsByT(t1);
+            float cur1 = leg.LegOne.PartPara(t1, 40, 20, -10, 20, 0);
+            float cur2 = leg.LegTwo.PartPara(t1, 40, 20, -10, 20, 0);
+            float cur3 = leg.LegThree.PartPara(t1, 40, 20, -10, 20, 0);
+            float cur4 = leg.LegFour.PartPara(t1, 40, 20, -10, 20, 0);
+            float kp1 = leg.LegOne.PartPara(t1, 2.5, 1, 2.8, 1.0, 1);
+            float kp2 = leg.LegTwo.PartPara(t1, 2.5, 1, 2.8, 1.0, 1);
+            float kp3 = leg.LegThree.PartPara(t1, 2.5, 1, 2.8, 1.0, 1);
+            float kp4 = leg.LegFour.PartPara(t1, 2.5, 1, 2.8, 1.0, 1);
+            float ki1 = leg.LegOne.PartPara(t1, 0.5, 2.3, 0.5, 2.5, 1);
+            float ki2 = leg.LegTwo.PartPara(t1, 0.5, 2.3, 0.5, 2.5, 1);
+            float ki3 = leg.LegThree.PartPara(t1, 0.5, 2.3, 0.5, 2.5, 1);
+            float ki4 = leg.LegFour.PartPara(t1, 0.5, 2.3, 0.5, 2.5, 1);
+            leg.LegOne.SetTarVelOld(vel1);
             // float leg1vel = leg.LegOne.ChangeVel(vel, pos,5.f,10.f, 
             //     leg.LegTwo.GetActPos());
             // float leg2vel = leg.LegTwo.ChangeVel(vel, pos,5.f,10.f, 
@@ -316,27 +397,27 @@ void actionPlannerNode::UpperTaskF()
             // float leg4vel = leg.LegFour.ChangeVel(vel, pos,5.f,10.f, 
             //     leg.LegThree.GetActPos());
 
-            float leg1vel = leg.LegOne.ChangeVel(vel, pos,5.f,3.f, 
+            float leg1vel = leg.LegOne.ChangeVel(vel1, pos1,5.f,3.f, 
                 leg.LegTwo.GetActPos());
-            float leg2vel = leg.LegTwo.ChangeVel(vel, pos,5.f,3.f, 
+            float leg2vel = leg.LegTwo.ChangeVel(vel2, pos2,5.f,3.f, 
                 leg.LegOne.GetActPos());
-            float leg3vel = leg.LegThree.ChangeVel(vel, pos,5.f,3.f, 
+            float leg3vel = leg.LegThree.ChangeVel(vel3, pos3,5.f,3.f, 
                 leg.LegFour.GetActPos());
-            float leg4vel = leg.LegFour.ChangeVel(vel, pos,5.f,3.f, 
+            float leg4vel = leg.LegFour.ChangeVel(vel4, pos4,5.f,3.f, 
                 leg.LegThree.GetActPos());
             // leg.LegOne.SetTarPara(0, pos, 0);
             // leg.LegTwo.SetTarPara(0, pos, 0);
             // leg.LegThree.SetTarPara(0, pos, 0);
             // leg.LegFour.SetTarPara(0, pos, 0);
-            leg.LegOne.SetTarPara(leg1vel, pos, cur);
-            leg.LegTwo.SetTarPara(leg2vel, pos, cur);
-            leg.LegThree.SetTarPara(leg3vel, pos, cur);
-            leg.LegFour.SetTarPara(leg4vel, pos, cur);
+            leg.LegOne.SetTarPara(leg1vel, pos1, cur1);
+            leg.LegTwo.SetTarPara(leg2vel, pos2, cur2);
+            leg.LegThree.SetTarPara(leg3vel, pos3, cur3);
+            leg.LegFour.SetTarPara(leg4vel, pos4, cur4);
 
-            leg.LegOne.SetTarVelKpKi(kp, ki);
-            leg.LegTwo.SetTarVelKpKi(kp, ki);
-            leg.LegThree.SetTarVelKpKi(kp, ki);
-            leg.LegFour.SetTarVelKpKi(kp, ki);
+            leg.LegOne.SetTarVelKpKi(kp1, ki1);
+            leg.LegTwo.SetTarVelKpKi(kp2, ki2);
+            leg.LegThree.SetTarVelKpKi(kp3, ki3);
+            leg.LegFour.SetTarVelKpKi(kp4, ki4);
 
             // leg.LegOne.SetTarPosKpKd(4, 0.005);
             // leg.LegTwo.SetTarPosKpKd(4, 0.005);
@@ -352,14 +433,14 @@ void actionPlannerNode::UpperTaskF()
                 "nowvel1:{} 2:{} 3:{} 4:{} tar1:{} tar2:{}",
                 leg.GetHByTheta((double)leg.LegOne.GetActPos()*3.1415/3), leg.GetHByTheta((double)leg.LegTwo.GetActPos()*3.1415/3) ,
                 leg.GetHByTheta((double)leg.LegThree.GetActPos()*3.1415/3) ,leg.GetHByTheta((double)leg.LegFour.GetActPos()*3.1415/3), 
-                leg.GetHByTheta((double)pos*3.1415/3), last1platepos, last2platepos, last3platepos,
-                leg.LegOne.GetActPos(), leg.LegTwo.GetActPos(), leg.LegThree.GetActPos(), leg.LegFour.GetActPos(), pos,
-                leg.LegOne.GetActVel(), leg.LegTwo.GetActVel(), leg.LegThree.GetActVel(), leg.LegFour.GetActVel(), vel, leg.LegFour.ChangeVel(vel, pos,5.f,5.f, 
+                leg.GetHByTheta((double)pos1*3.1415/3), last1platepos, last2platepos, last3platepos,
+                leg.LegOne.GetActPos(), leg.LegTwo.GetActPos(), leg.LegThree.GetActPos(), leg.LegFour.GetActPos(), pos1,
+                leg.LegOne.GetActVel(), leg.LegTwo.GetActVel(), leg.LegThree.GetActVel(), leg.LegFour.GetActVel(), vel1, leg.LegFour.ChangeVel(vel4, pos4,5.f,5.f, 
                 leg.LegThree.GetActPos()));
             
             last3platepos = last2platepos;
             last2platepos = last1platepos;
-            last1platepos = leg.GetHByTheta((double)pos*3.1415/3);
+            last1platepos = leg.GetHByTheta((double)pos1*3.1415/3);
             
             if(leg.GetHByTheta((double)leg.LegOne.GetActPos()) >= 147.05 && legok == 0)
             {
@@ -400,12 +481,15 @@ void actionPlannerNode::UpperTaskF()
             //     leg.FIVE2InitThetaProfile();
             // }
 
-            float pos = leg.T2GetMotorRevsByT(t1);
-            // float vel = leg.FIVE2GetMotorVelByT(t1);
-            leg.LegOne.SetTarPara(0, pos, 0);
-            leg.LegTwo.SetTarPara(0, pos, 0);
-            leg.LegThree.SetTarPara(0, pos, 0);
-            leg.LegFour.SetTarPara(0, pos, 0);
+            const float pos1 = leg.LegOne.T2GetMotorRevsByT(t1);
+            const float pos2 = leg.LegTwo.T2GetMotorRevsByT(t1);
+            const float pos3 = leg.LegThree.T2GetMotorRevsByT(t1);
+            const float pos4 = leg.LegFour.T2GetMotorRevsByT(t1);
+            // float vel = leg.LegOne.FIVE2GetMotorVelByT(t1);
+            leg.LegOne.SetTarPara(0, pos1, 0);
+            leg.LegTwo.SetTarPara(0, pos2, 0);
+            leg.LegThree.SetTarPara(0, pos3, 0);
+            leg.LegFour.SetTarPara(0, pos4, 0);
 
             leg.LegOne.SetTarVelKpKi(1, 1);
             leg.LegTwo.SetTarVelKpKi(1, 1);

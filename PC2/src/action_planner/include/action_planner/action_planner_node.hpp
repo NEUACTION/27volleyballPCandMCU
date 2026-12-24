@@ -209,6 +209,7 @@ private:
     void SetMode(int32_t mode);
     void RunPlateControl(int serve_mode);
     void RunArmControl(int serve_mode);
+    void RunSlideControl(int serve_mode);
     static upper_task UpperTaskFromName(const std::string& name);
     static int32_t CtrlModeForUpperTask(upper_task task);
     int32_t modesafe = 0;

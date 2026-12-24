@@ -95,8 +95,11 @@ void actionPlannerNode::mainThread()
       if (initFlag == 0)
       {
         // leg.T2InitThetaProfile();
-        leg.SetPlateMaxVel(2000);
-        leg.MiInit(0.29f);
+        leg.SetPlateMaxVel(2900);
+        leg.LegOne.MiInit(0.01f);
+        leg.LegTwo.MiInit(0.01f);
+        leg.LegThree.MiInit(0.01f);
+        leg.LegFour.MiInit(0.01f);
         // leg.SinInit();
         
         initFlag = 1;
@@ -107,7 +110,10 @@ void actionPlannerNode::mainThread()
     if (plannerNode->UpperTask == leg_test )
     {
       leg.SetPlateMaxVel(2400);
-      leg.MiInit(0.29f);
+      leg.LegOne.MiInit(0.29f);
+      leg.LegTwo.MiInit(0.29f);
+      leg.LegThree.MiInit(0.29f);
+      leg.LegFour.MiInit(0.29f);
       this->logger()->info("legtest init ok");
     }
 
@@ -193,6 +199,9 @@ void actionPlannerNode::mainThread()
             // sword.Arm2.SetTarPosKpKd(2.5, 0.0005);
             // sword.Arm1.SetTarVelKpKi(1, 0.1);
             // sword.Arm2.SetTarVelKpKi(1, 0.1);
+            static float slide_pos = SLIDETARPOS;
+            sword.Slide.SetTarPara(0.0f, slide_pos, 0.0f);
+            
             if (waitForReset <= 200)
             {
               waitForReset++;
