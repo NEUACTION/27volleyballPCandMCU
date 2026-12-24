@@ -95,8 +95,8 @@ void actionPlannerNode::mainThread()
       if (initFlag == 0)
       {
         // leg.T2InitThetaProfile();
-        leg.SetPlateMaxVel(2400);
-        leg.MiInit();
+        leg.SetPlateMaxVel(2000);
+        leg.MiInit(0.29f);
         // leg.SinInit();
         
         initFlag = 1;
@@ -107,7 +107,7 @@ void actionPlannerNode::mainThread()
     if (plannerNode->UpperTask == leg_test )
     {
       leg.SetPlateMaxVel(2400);
-      leg.MiInit();
+      leg.MiInit(0.29f);
       this->logger()->info("legtest init ok");
     }
 

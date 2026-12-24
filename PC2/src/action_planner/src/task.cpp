@@ -69,9 +69,9 @@ void actionPlannerNode::UpperTaskF()
                     break;
                 case 3:  // LOW
                     slide_pos += 40.0f / 200.0f;
-                    if (slide_pos > 806.88f)
+                    if (slide_pos > 801.42f)
                     {
-                        slide_pos = 806.88f;
+                        slide_pos = 801.42f;
                     }
                     break;
                 case 4:  // LOWUP
@@ -109,7 +109,7 @@ void actionPlannerNode::UpperTaskF()
             RunPlateControl(serve_mode);
             static int cnt_1 = 0;
             cnt_1++;
-            if(cnt_1 >= 54)
+            if(cnt_1 >= 43)//54shang zheng
             {
                 RunArmControl(serve_mode);
             }
@@ -118,72 +118,133 @@ void actionPlannerNode::UpperTaskF()
 
         case leg_pvt:
         {
-            float vel = leg.MiGetMotorVelByT(t1);
-            float pos = leg.MiGetMotorRevsByT(t1);
-            // float vel = leg.SinGetMotorVelByT(t1);
-            // float pos = leg.SinGetMotorRevsByT(t1);
-            // float vel = 0;
-            // float pos = 0;
-            // float kp = 0;
-            // float kd = 0;
-            float turnTorToCur = 25.2f;
-            float angle = pos * 60.0f ; // 将圈数转换为角度
-            const std::array<double,4> outputDeg={{angle,angle,angle,angle}};
-            // const std::array<double,4> outputDeg={{(leg.LegOne.GetActPos() * 60.f),(leg.LegOne.GetActPos() * 60.f),(leg.LegOne.GetActPos() * 60.f),(leg.LegOne.GetActPos() * 60.f)}};
+            if (t1 <= 1.3f)
+            {
+                float pos = 0.0f;
+                if (t1 <= 1.0f)
+                {
+                    pos = t1 * 0.29f;
+                }
+                else
+                {
+                    pos = 0.29f;
+                }
+                float turnTorToCur = 25.2f;
+                const std::array<double,4> outputDeg={{(leg.LegOne.GetActPos() * 60.f),(leg.LegOne.GetActPos() * 60.f),(leg.LegOne.GetActPos() * 60.f),(leg.LegOne.GetActPos() * 60.f)}};
             
-            // const std::array<double,4> outputDeg={{(leg.LegOne.GetActPos() * 60.f),(leg.LegTwo.GetActPos() * 60.f),(leg.LegThree.GetActPos() * 60.f),(leg.LegFour.GetActPos() * 60.f)}};
-            fourarm::Result r=solver.solve(outputDeg,state);
-            if(!r.valid) 
-            { 
-                r.holdingMotorNm[0] = 0;
-                r.holdingMotorNm[1] = 0;
-                r.holdingMotorNm[2] = 0;    
-                r.holdingMotorNm[3] = 0;
-                this->logger()->info(
-                    "leg pvt: invalid solution status:{} inputDeg:[{},{},{},{}] "
-                    "maxPositionM:{} maxAngleRad:{}",
-                    r.status,
-                    outputDeg[0], outputDeg[1], outputDeg[2], outputDeg[3],
-                    r.maxPositionM, r.maxAngleRad);
+                // const std::array<double,4> outputDeg={{(leg.LegOne.GetActPos() * 60.f),(leg.LegTwo.GetActPos() * 60.f),(leg.LegThree.GetActPos() * 60.f),(leg.LegFour.GetActPos() * 60.f)}};
+                fourarm::Result r=solver.solve(outputDeg,state);
+                if(!r.valid) 
+                { 
+                    r.holdingMotorNm[0] = 0;
+                    r.holdingMotorNm[1] = 0;
+                    r.holdingMotorNm[2] = 0;    
+                    r.holdingMotorNm[3] = 0;
+                    this->logger()->info(
+                        "leg pvt: invalid solution status:{} inputDeg:[{},{},{},{}] "
+                        "maxPositionM:{} maxAngleRad:{}",
+                        r.status,
+                        outputDeg[0], outputDeg[1], outputDeg[2], outputDeg[3],
+                        r.maxPositionM, r.maxAngleRad);
+                }
+                leg.LegOne.SetTarPara(0.33f, pos, (r.holdingMotorNm[0] * turnTorToCur));
+                leg.LegTwo.SetTarPara(0.33f, pos, r.holdingMotorNm[1]* turnTorToCur);
+                leg.LegThree.SetTarPara(0.33f, pos, r.holdingMotorNm[2]* turnTorToCur);
+                leg.LegFour.SetTarPara(0.33f, pos, r.holdingMotorNm[3]* turnTorToCur);
+                 leg.LegOne.SetTarVelKpKi(20, 0);
+                leg.LegTwo.SetTarVelKpKi(20, 0);
+                leg.LegThree.SetTarVelKpKi(20, 0);
+                leg.LegFour.SetTarVelKpKi(20, 0);
+
+                leg.LegOne.SetTarPosKpKd(0, 0.5);
+                leg.LegTwo.SetTarPosKpKd(0, 0.5);
+                leg.LegThree.SetTarPosKpKd(0, 0.5);
+                leg.LegFour.SetTarPosKpKd(0, 0.5);
+                if (t1 <= 1.1f && t1 >= 1.0f)
+                {
+                     leg.LegOne.SetTarVelKpKi(5, 0);
+                    leg.LegTwo.SetTarVelKpKi(5, 0);
+                    leg.LegThree.SetTarVelKpKi(5, 0);
+                    leg.LegFour.SetTarVelKpKi(5, 0);
+                }
+                else if (t1 <= 1.2f && t1 >= 1.1f)
+                {
+                     leg.LegOne.SetTarVelKpKi(0, 0);
+                    leg.LegTwo.SetTarVelKpKi(0, 0);
+                    leg.LegThree.SetTarVelKpKi(0, 0);
+                    leg.LegFour.SetTarVelKpKi(0, 0);
+                }
+               
             }
-            // this->logger()->info("leg pvt t: t1:{} 2:{} 3:{} 4:{}" , r.holdingMotorNm[0], r.holdingMotorNm[1], r.holdingMotorNm[2], r.holdingMotorNm[3]);
+            else 
+            {
+                t1 = t1 - 1.3f;
+                float vel = leg.MiGetMotorVelByT(t1);
+                float pos = leg.MiGetMotorRevsByT(t1);
+                // float vel = leg.SinGetMotorVelByT(t1);
+                // float pos = leg.SinGetMotorRevsByT(t1);
+                // float vel = 0;
+                // float pos = 0;
+                // float kp = 0;
+                // float kd = 0;
+                float turnTorToCur = 25.2f;
+                float angle = pos * 60.0f ; // 将圈数转换为角度
+                const std::array<double,4> outputDeg={{angle,angle,angle,angle}};
+                // const std::array<double,4> outputDeg={{(leg.LegOne.GetActPos() * 60.f),(leg.LegOne.GetActPos() * 60.f),(leg.LegOne.GetActPos() * 60.f),(leg.LegOne.GetActPos() * 60.f)}};
+                
+                // const std::array<double,4> outputDeg={{(leg.LegOne.GetActPos() * 60.f),(leg.LegTwo.GetActPos() * 60.f),(leg.LegThree.GetActPos() * 60.f),(leg.LegFour.GetActPos() * 60.f)}};
+                fourarm::Result r=solver.solve(outputDeg,state);
+                if(!r.valid) 
+                { 
+                    r.holdingMotorNm[0] = 0;
+                    r.holdingMotorNm[1] = 0;
+                    r.holdingMotorNm[2] = 0;    
+                    r.holdingMotorNm[3] = 0;
+                    this->logger()->info(
+                        "leg pvt: invalid solution status:{} inputDeg:[{},{},{},{}] "
+                        "maxPositionM:{} maxAngleRad:{}",
+                        r.status,
+                        outputDeg[0], outputDeg[1], outputDeg[2], outputDeg[3],
+                        r.maxPositionM, r.maxAngleRad);
+                }
+                // this->logger()->info("leg pvt t: t1:{} 2:{} 3:{} 4:{}" , r.holdingMotorNm[0], r.holdingMotorNm[1], r.holdingMotorNm[2], r.holdingMotorNm[3]);
 
-       
-            // float cur = leg.PartPara(t1, 30, 30, 30, 30, 30);
-            // float kp = leg.PartPara(t1, 4.5, 4.5, 4.5, 4.5, 4.5);
-            // float a = 40;
-            // float b = 0.1;
-            // float kp = leg.PartPara(t1, a, a, a, a, a);
-            float kp1 = leg.PartPara(t1, 55, 20, 0.4, 5, 10);
-            float kd1 = leg.PartPara(t1, 0.5, 0.1, 1.7, 0.1, 1);
-            float kp2 = leg.PartPara(t1, 65, 20, 0.4, 5, 10);
-            float kd2 = leg.PartPara(t1, 0.5, 0.1, 1.7, 0.1, 1);
-            float kp3 = leg.PartPara(t1, 25, 20, 0.4, 5, 10);
-            float kd3 = leg.PartPara(t1, 3.0, 0.1, 1.7, 0.1, 1);
-            float kp4 = leg.PartPara(t1, 65, 20, 0.4, 5, 10);
-            float kd4 = leg.PartPara(t1, 0.5, 0.1, 1.7, 0.1, 1);
-            // float kd = leg.PartPara(t1, b, b, b, b, b);
-           
+        
+                // float cur = leg.PartPara(t1, 30, 30, 30, 30, 30);
+                // float kp = leg.PartPara(t1, 4.5, 4.5, 4.5, 4.5, 4.5);
+                // float a = 40;
+                // float b = 0.1;
+                // float kp = leg.PartPara(t1, a, a, a, a, a);
+                float kp1 = leg.PartPara(t1, 55, 20, 0.4, 5, 10);
+                float kd1 = leg.PartPara(t1, 0.5, 0.1, 1.7, 0.1, 1);
+                float kp2 = leg.PartPara(t1, 65, 20, 0.4, 5, 10);
+                float kd2 = leg.PartPara(t1, 0.5, 0.1, 1.7, 0.1, 1);
+                float kp3 = leg.PartPara(t1, 25, 20, 0.4, 5, 10);
+                float kd3 = leg.PartPara(t1, 0.5, 0.1, 1.7, 0.1, 1);
+                float kp4 = leg.PartPara(t1, 65, 20, 0.4, 5, 10);
+                float kd4 = leg.PartPara(t1, 0.5, 0.1, 1.7, 0.1, 1);
+                // float kd = leg.PartPara(t1, b, b, b, b, b);
+            
 
-            leg.LegOne.SetTarPara(vel, pos, (r.holdingMotorNm[0] * turnTorToCur));
-            leg.LegTwo.SetTarPara(vel, pos, r.holdingMotorNm[1]* turnTorToCur);
-            leg.LegThree.SetTarPara(vel, pos, r.holdingMotorNm[2]* turnTorToCur);
-            leg.LegFour.SetTarPara(vel, pos, r.holdingMotorNm[3]* turnTorToCur);
-            // leg.LegOne.SetTarPara(vel, pos, cur);
-            // leg.LegTwo.SetTarPara(vel, pos, cur);
-            // leg.LegThree.SetTarPara(vel, pos, cur);
-            // leg.LegFour.SetTarPara(vel, pos, cur);
+                leg.LegOne.SetTarPara(vel, pos, (r.holdingMotorNm[0] * turnTorToCur));
+                leg.LegTwo.SetTarPara(vel, pos, r.holdingMotorNm[1]* turnTorToCur);
+                leg.LegThree.SetTarPara(vel, pos, r.holdingMotorNm[2]* turnTorToCur);
+                leg.LegFour.SetTarPara(vel, pos, r.holdingMotorNm[3]* turnTorToCur);
+                // leg.LegOne.SetTarPara(vel, pos, cur);
+                // leg.LegTwo.SetTarPara(vel, pos, cur);
+                // leg.LegThree.SetTarPara(vel, pos, cur);
+                // leg.LegFour.SetTarPara(vel, pos, cur);
 
-            leg.LegOne.SetTarVelKpKi(kp1, 0);
-            leg.LegTwo.SetTarVelKpKi(kp2, 0);
-            leg.LegThree.SetTarVelKpKi(kp3, 0);
-            leg.LegFour.SetTarVelKpKi(kp4, 0);
+                leg.LegOne.SetTarVelKpKi(kp1, 0);
+                leg.LegTwo.SetTarVelKpKi(kp2, 0);
+                leg.LegThree.SetTarVelKpKi(kp3, 0);
+                leg.LegFour.SetTarVelKpKi(kp4, 0);
 
-            leg.LegOne.SetTarPosKpKd(0, kd1);
-            leg.LegTwo.SetTarPosKpKd(0, kd2);
-            leg.LegThree.SetTarPosKpKd(0, kd3);
-            leg.LegFour.SetTarPosKpKd(0, kd4);
-
+                leg.LegOne.SetTarPosKpKd(0, kd1);
+                leg.LegTwo.SetTarPosKpKd(0, kd2);
+                leg.LegThree.SetTarPosKpKd(0, kd3);
+                leg.LegFour.SetTarPosKpKd(0, kd4);
+            }
             this->logger()->info("leg test: t1:{} pos:{} vel:{}", t1, leg.LegOne.GetActPos(), leg.LegOne.GetTarVel());
             break;
         }
@@ -415,7 +476,7 @@ void actionPlannerNode::RunPlateControl(int serve_mode)
         r = 0.0f;
     }
 
-    const float tarvel = 10.0f;
+    const float tarvel = 5.0f;
     float tarvel2 = 0.0f;
     float a1 = 0.0f;
     bool valid_mode = true;
@@ -456,7 +517,7 @@ void actionPlannerNode::RunPlateControl(int serve_mode)
 
     if ((plannerNode->UpperTask == serve) && (serve_mode == 3))
     {
-        tarvel2 = 9.5f;
+        tarvel2 = 6.5f;
     }
 
     const float a2 = a1;
@@ -556,15 +617,15 @@ void actionPlannerNode::RunArmControl(int serve_mode)
             s2 = 2.0f;
             break;
         case 3:  // LOW
-            tarvel = 30.0f;
-            start_pos = 1.5f;
+            tarvel = 60.0f;
+            start_pos = -1.5f;
             d = -1.0f;
             s1 = 4.0f;
             s2 = 2.0f;
             break;
         case 4:  // LOWUP
             tarvel = 60.0f;
-            start_pos = 1.75f;
+            start_pos = -1.75f;
             d = -1.0f;
             s1 = 4.0f;
             s2 = 2.0f;

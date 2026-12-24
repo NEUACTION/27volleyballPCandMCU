@@ -115,16 +115,7 @@ public:
      //zlr
 };
 
-//腿电机类
-class LEG_MOTOR : public BASE_MOTOR
-{
-public:
-    float SpeedAdjust(float adjust);
-    float vel_limit;
 
-public:
-    LEG_MOTOR() :BASE_MOTOR() {}
-};
 
 //电机类
 class SWORD_MOTOR : public BASE_MOTOR

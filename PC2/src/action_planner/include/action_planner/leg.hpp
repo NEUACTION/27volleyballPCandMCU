@@ -19,6 +19,17 @@
 #define Gear6       (3.5014)             // 330mm
 #define Gear7       (1.305)
 
+//腿电机类
+class LEG_MOTOR : public BASE_MOTOR
+{
+public:
+    float SpeedAdjust(float adjust);
+    float vel_limit;
+
+public:
+    LEG_MOTOR() :BASE_MOTOR() {}
+};
+
 class LEG
 {
 public:
@@ -52,7 +63,7 @@ public:
          * T / FIVE1 只用 c3~c5；FIVE2 用 c0~c5 */
         double dec_c0, dec_c1, dec_c2, dec_c3, dec_c4, dec_c5;
         /*电机三角函数规划参数*/
-        double vel, vel2, x1, x2;//电机速度，加速段系数，减速段系数
+        double vel, vel2, x1, x2, s0;//电机速度，加速段系数，减速段系数
 
     };
 
@@ -76,7 +87,7 @@ public:
     void TInitThetaProfile();                  // 梯形高度规划初始化
     void T2InitThetaProfile();                  // 梯形高度规划初始化
     void SinInit();
-    void MiInit();
+    void MiInit(float s0);
 
     void FIVE1InitThetaProfile();              // 五次高度规划初始化
     void FIVE2InitThetaProfile();              // 五次角度规划初始化
