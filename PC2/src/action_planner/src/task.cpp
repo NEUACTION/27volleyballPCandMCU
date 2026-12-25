@@ -210,8 +210,12 @@ void actionPlannerNode::UpperTaskF()
                 float vel2 = leg.LegTwo.MiGetMotorVelByT(t1);
                 float vel3 = leg.LegThree.MiGetMotorVelByT(t1);
                 float vel4 = leg.LegFour.MiGetMotorVelByT(t1);
-                float pos1 = leg.LegOne.MiGetMotorRevsByT(t1) + 0.0083f;
-                float pos2 = leg.LegTwo.MiGetMotorRevsByT(t1);
+            //
+                // float pos1 = leg.LegOne.MiGetMotorRevsByT(t1) + 0.0063f;
+                float pos2 = leg.LegTwo.MiGetMotorRevsByT(t1) - 0.021f;
+            //
+                float pos1 = leg.LegOne.MiGetMotorRevsByT(t1) ;
+                // float pos2 = leg.LegTwo.MiGetMotorRevsByT(t1) ;
                 float pos3 = leg.LegThree.MiGetMotorRevsByT(t1);
                 float pos4 = leg.LegFour.MiGetMotorRevsByT(t1);
                 // if ( vel <= 1.5 && t1 <= 0.1f)
@@ -276,15 +280,26 @@ void actionPlannerNode::UpperTaskF()
                 // float kp4 = leg.PartPara(t1, 25, 20, 0.4, 5, 10);
                 // float kd4 = leg.PartPara(t1, 1.9, 0.1, 1.7, 0.1, 1);
                 // // float kd = leg.PartPara(t1, b, b, b, b, b);
-                float kp1 = leg.LegOne.PartPara2(t1, 60, 20, 0.4, 5, 10, 60, 35);
+//1225下午之前，电流基本顶着走，发现莫名的|跟上|事件，决定增大d
+                float kp1 = leg.LegOne.PartPara2(t1, 60, 20, 0.4, 15, 10, 60, 35);
                 float kd1 = leg.LegOne.PartPara2(t1, 1.85, 0.1, 1.7, 0.1, 1, 0.4, 1.5);
-                float kp2 = leg.LegTwo.PartPara2(t1, 60, 20, 0.4, 5, 10, 60, 35);
+                float kp2 = leg.LegTwo.PartPara2(t1, 60, 20, 0.4, 15, 10, 60, 35);
                 float kd2 = leg.LegTwo.PartPara2(t1, 1.85, 0.1, 1.7, 0.1, 1, 0.4, 1.5);
-                float kp3 = leg.LegThree.PartPara2(t1, 60, 20, 0.4, 5, 10, 60, 35);
+                float kp3 = leg.LegThree.PartPara2(t1, 60, 20, 0.4, 15, 10, 60, 35);
                 float kd3 = leg.LegThree.PartPara2(t1, 1.8, 0.1, 1.7, 0.1, 1, 0.4, 1.5);
-                float kp4 = leg.LegFour.PartPara2(t1, 60, 20, 0.4, 5, 10, 60, 35);
+                float kp4 = leg.LegFour.PartPara2(t1, 60, 20, 0.4, 15, 10, 60, 35);
                 float kd4 = leg.LegFour.PartPara2(t1, 1.85, 0.1, 1.7, 0.1, 1, 0.4, 1.5);
-
+//
+ //wo bu ming bai 
+                // float kp1 = leg.LegOne.PartPara2(t1, 60, 20, 0.4, 15, 10, 40, 35);
+                // float kd1 = leg.LegOne.PartPara2(t1, 1.85, 0.1, 1.7, 0.1, 1, 1.9, 1.5);
+                // float kp2 = leg.LegTwo.PartPara2(t1, 60, 20, 0.4, 15, 10, 40, 35);
+                // float kd2 = leg.LegTwo.PartPara2(t1, 1.85, 0.1, 1.7, 0.1, 1, 1.9, 1.5);
+                // float kp3 = leg.LegThree.PartPara2(t1, 60, 20, 0.4, 15, 10, 40, 35);
+                // float kd3 = leg.LegThree.PartPara2(t1, 1.8, 0.1, 1.7, 0.1, 1, 1.9, 1.5);
+                // float kp4 = leg.LegFour.PartPara2(t1, 60, 20, 0.4, 15, 10, 40, 35);
+                // float kd4 = leg.LegFour.PartPara2(t1, 1.85, 0.1, 1.7, 0.1, 1, 1.9, 1.5);
+//
                 leg.LegOne.SetTarPara(vel1, pos1, r.holdingMotorNm[0] * turnTorToCur);
                 leg.LegTwo.SetTarPara(vel2, pos2, r.holdingMotorNm[1] * turnTorToCur);
                 leg.LegThree.SetTarPara(vel3, pos3, r.holdingMotorNm[2] * turnTorToCur);

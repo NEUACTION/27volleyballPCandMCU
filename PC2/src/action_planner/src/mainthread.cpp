@@ -95,7 +95,7 @@ void actionPlannerNode::mainThread()
       if (initFlag == 0)
       {
         // leg.T2InitThetaProfile();
-        leg.SetPlateMaxVel(2900);
+        leg.SetPlateMaxVel(2500);
         leg.LegOne.MiInit(0.01f);
         leg.LegTwo.MiInit(0.01f);
         leg.LegThree.MiInit(0.01f);
