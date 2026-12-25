@@ -1,6 +1,6 @@
 #include "user_usart.h"
 #include "user_control.h"
-#include "user_rs485.h"
+
 
 #include "main.h"
 #include "usart.h"
@@ -79,11 +79,7 @@ void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
 	{
 		return;
 	}
-	if (huart->Instance == USART3)
-	{
-		User_RS485_OnRxEventFromISR(Size);
-		return;
-	}
+
 	if (huart->Instance != UART8)
 	{
 		return;
@@ -123,10 +119,7 @@ void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
 
 void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart)
 {
-	if ((huart != NULL) && (huart->Instance == USART3))
-	{
-		User_RS485_OnTxCompleteFromISR();
-	}
+
 }
 
 static void PS_RxQueueEnsureInit(void)

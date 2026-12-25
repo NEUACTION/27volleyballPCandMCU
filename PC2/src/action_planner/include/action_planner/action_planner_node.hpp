@@ -92,19 +92,13 @@ public:
     base_interfaces::msg::GridState dataFromLxstate;
     base_interfaces::msg::Align dataFromtlr;
     base_interfaces::msg::Pick dataFromtlrkfs;
-    // HeartBag heartBags;
-    // Lrz lrz;
-    // Flag myFlags;
+
     pathToFollow mypaths;
-    // lx_data_t lxData;
+
     //zlr
     std_msgs::msg::Int64 zhutxdata;
     std_msgs::msg::Int64 dataFromZhu;
-    // zhu_data_t zhuData;
-    // Grid grid;
-    // tlr_data_t tlrData;
-    // tlrkfs_data_t tlrkfsData;
-    // R1StarData_t R1StarData;
+
 
     std::string mode;
     std::string upper_task_param_;

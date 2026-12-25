@@ -46,7 +46,7 @@ set (dependencies
 #匹配所有符合条件的文件并把路径存在SOURCE_LIST中
 #FILE(GLOB 变量 模式)
 #GLOB：FILE子命令，使用匹配模式
-FILE(GLOB SOURCE_LIST "src/*.cpp")
+FILE(GLOB SOURCE_LIST CONFIGURE_DEPENDS "src/*.cpp")
 ##
 #添加可执行文件
 #add_executable(可执行文件名 源文件1 源文件2...)

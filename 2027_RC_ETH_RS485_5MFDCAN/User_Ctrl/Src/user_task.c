@@ -3,7 +3,6 @@
 #include "motor_driver.h"
 #include "chassis_driver.h"
 #include "user_usart.h"
-#include "user_rs485.h"
 #include "vofa.h"
 
 /* 回调：在 FDCAN 接收任务上下文解析腿部反馈；当前仅 FDCAN_WL 的 LEG1-LEG4 分支启用，轮和 FDCAN_TK 解析保持屏蔽。 */
@@ -250,7 +249,7 @@ void User_Task_Init(void)
 	FDCAN_ENABLE();
 	// 光电串口初始化
 	USART_ENABLE();
-	User_RS485_Init();
+
 	// 注册FDCAN回调
 	User_FDCAN_RegisterRxCallback(User_FDCAN_RxTaskParse);
 

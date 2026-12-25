@@ -342,6 +342,7 @@ void actionPlannerNode::UpperTaskF()
         }
         case leg_vel:
         {
+            
             static int64_t target_us = 0;
             static int64_t last_dataFromZhu = -1;
             static bool fired = false;

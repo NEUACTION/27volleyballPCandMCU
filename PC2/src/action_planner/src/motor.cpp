@@ -10,7 +10,7 @@
  */
 #include "action_planner/motor.hpp"
 #include "action_planner/fpath.hpp"
-#include "action_planner/kfs.hpp"
+
 
 namespace
 {

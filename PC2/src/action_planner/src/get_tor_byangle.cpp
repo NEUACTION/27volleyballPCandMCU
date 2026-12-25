@@ -1,14 +1,4 @@
-// Four-motor full-limit rigid static torque evaluator -- 2026-12-16
-// Distribution: this single C++11 file contains all geometry, mass/COM,
-// closure frames and 923 initialization seeds. No runtime data files,
-// MATLAB, Eigen or downloaded dependencies are required.
-// This is the original corrected 39-mm mechanism, not the R-S-R redesign.
-// See --help / --mapping / --self-test. Define FOURARM_NO_MAIN to use as library.
-// Masses updated per user; geometry, COM, limits and solver are retained.
-// Numeric limits and model-review statuses are intentionally retained.
 
-// Self-contained C++11 core. Generated model data functions are defined below
-// this header in the distributable single-file program.
 #ifndef FOURARM_SOLVER_CORE_HPP
 #define FOURARM_SOLVER_CORE_HPP
 #include <algorithm>
