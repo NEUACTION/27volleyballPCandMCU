@@ -47,6 +47,8 @@ set (dependencies
 #FILE(GLOB 变量 模式)
 #GLOB：FILE子命令，使用匹配模式
 FILE(GLOB SOURCE_LIST CONFIGURE_DEPENDS "src/*.cpp")
+# The solver implementation is included by task.cpp with its standalone main disabled.
+list(REMOVE_ITEM SOURCE_LIST "${CMAKE_CURRENT_SOURCE_DIR}/src/get_tor_byangle.cpp")
 ##
 #添加可执行文件
 #add_executable(可执行文件名 源文件1 源文件2...)

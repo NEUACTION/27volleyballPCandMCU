@@ -56,7 +56,8 @@ upper_task actionPlannerNode::UpperTaskFromName(const std::string& name)
 
 int32_t actionPlannerNode::CtrlModeForUpperTask(upper_task task)
 {
-    switch (task) {
+    switch (task) 
+    {
         case plate:   return 4;
         case slide:   return 3;
         case arm:     return 2;
@@ -74,47 +75,33 @@ actionPlannerNode::actionPlannerNode(): Node("actionPlannerNode")
 {
     logger_ = common_logger::Logger::getInstance("action_planner_node");
     timer_callback_group_ = this->create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
-    odom_callback_group_ = this->create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
-    pps_callback_group_ = this->create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
+    //移动相关
+    // odom_callback_group_ = this->create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
+    // pps_callback_group_ = this->create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
+    // odin1_record_ = std::make_shared<frecord>("odin1");
+    // imu_msg_subscriber = this->create_subscription<base_interfaces::msg::PosData>("/pps_data",10, 
+    //             std::bind(&actionPlannerNode::PosCallback, this, std::placeholders::_1));
+    // encoded_grid_publisher_ = this->create_publisher<std_msgs::msg::Int32>("/encoded_grid", 10);
 
-    odin1_record_ = std::make_shared<frecord>("odin1");
+// 
     //zlr
     zhutianxiang_publisher = this->create_publisher<std_msgs::msg::Bool>("tti/reload", 10);
     zhutianxing_subscriber = this->create_subscription<std_msgs::msg::Int64>("tti/plate_us", 10,
                 std::bind(&actionPlannerNode::ZhuCallback, this, std::placeholders::_1));
     //zlr
 
-    lx_task_publisher = this->create_publisher<base_interfaces::msg::CameraTask>("/lx_task", 10);
-    lx_msg_subscriber = this->create_subscription<base_interfaces::msg::Camera>("/weapon_camera_miao",10, 
-                std::bind(&actionPlannerNode::LxCallback, this, std::placeholders::_1));
-    kfs_msg_subscriber = this->create_subscription<base_interfaces::msg::CameraKfs>("/kfs_distance",10, 
-                std::bind(&actionPlannerNode::KfsCallback, this, std::placeholders::_1));
-    grid_lx_msg_subscriber = this->create_subscription<base_interfaces::msg::GridState>("d455/gridstate",10, 
-                std::bind(&actionPlannerNode::Grid_lx_Callback, this, std::placeholders::_1));
-    grid_distances_subscriber = this->create_subscription<base_interfaces::msg::GridDistances>("d455/griddist",10, 
-                std::bind(&actionPlannerNode::GridDistancesCallback, this, std::placeholders::_1));
-    tlr_msg_subscriber = this->create_subscription<base_interfaces::msg::Align>("d455/align",10, 
-                std::bind(&actionPlannerNode::TlrCallback, this, std::placeholders::_1));
-    tlrkfs_msg_subscriber = this->create_subscription<base_interfaces::msg::Pick>("d455/pick",10, 
-                std::bind(&actionPlannerNode::TlrKFSCallback, this, std::placeholders::_1));
-    imu_msg_subscriber = this->create_subscription<base_interfaces::msg::PosData>("/pps_data",10, 
-                std::bind(&actionPlannerNode::PosCallback, this, std::placeholders::_1));
-    // grid_zhu_msg_subscriber = this->create_subscription<std_msgs::msg::Int32>("/encoded_grid_pythonqqq", 10, 
-    //             std::bind(&actionPlannerNode::Grid_zhu_Callback, this, std::placeholders::_1));//10864712
-    kfs_num_msg_subscriber = this->create_subscription<std_msgs::msg::Int32>("/selected_value", 10, 
-                std::bind(&actionPlannerNode::KfsNumCallback, this, std::placeholders::_1));
-    encoded_grid_publisher_ = this->create_publisher<std_msgs::msg::Int32>("/encoded_grid", 10);
-    lx_choose_publisher = this->create_publisher<base_interfaces::msg::CameraChoose>("/camera_mode", 10);
-    lx_kfs_publisher = this->create_publisher<base_interfaces::msg::D455Task>("/d455task", 10);
-    yyy_change_publisher = this->create_publisher<base_interfaces::msg::PoseCorrection>("/pose_correction", 10);
-    lx_posz_publisher = this->create_publisher<base_interfaces::msg::D455Posz>("/d455posz", 10);
-    lyx_publisher = this->create_publisher<base_interfaces::msg::LidarState>("/site", 10);
+
     
     this->declare_parameter<std::string>("mode", "run");
+
     mode = this->get_parameter("mode").as_string();
+
     assert(mode == "run" || mode == "self-check" || mode == "re_area2" || mode == "re_area3" || mode == "test");
+
     this->declare_parameter<std::string>("upper_task", "leg_vel");
+
     upper_task_param_ = this->get_parameter("upper_task").as_string();
+    
     try {
         UpperTask = UpperTaskFromName(upper_task_param_);
         SetMode(CtrlModeForUpperTask(UpperTask));
@@ -184,6 +171,7 @@ actionPlannerNode::actionPlannerNode(): Node("actionPlannerNode")
         this,
         "action_plan"
     );
+
     // 等待 Action Server
     if (!action_plan_client_->wait_for_action_server(std::chrono::seconds(5))) {
         // logger_->error("Action server not available!");
@@ -324,61 +312,6 @@ void actionPlannerNode::PublishToZhuTX()
     this->zhutianxiang_publisher->publish(dataToZhuTX);
 }
 
-// void actionPlannerNode::PublishToYyy(float x, float y, float z, float roll, float pitch, float yaw, bool need_correction)
-// {
-//     dataToYyy.pose.position.x = x / 1000.0; 
-//     dataToYyy.pose.position.y = y / 1000.0; 
-//     dataToYyy.pose.position.z = z / 1000.0; 
-//     dataToYyy.need_correction = need_correction;
-//     dataToYyy.pose.orientation = tf2::toMsg(tf2::Quaternion(tf2::Vector3(1,0,0), roll * M_PI / 180.0) *
-//                                             tf2::Quaternion(tf2::Vector3(0,1,0), pitch * M_PI / 180.0) *
-//                                             tf2::Quaternion(tf2::Vector3(0,0,1), yaw * M_PI / 180.0));
-
-//     this->yyy_change_publisher->publish(dataToYyy);
-// }
-
-// void actionPlannerNode::PublishToLyx()
-// {
-//     mtx.lock();
-//     dataToLyx.field_color = plannerNode->myFlags.RB_flag;
-//     dataToLyx.field_num = plannerNode->myFlags.field_num;
-//     mtx.unlock();
-//     this->lyx_publisher->publish(dataToLyx);
-// }
-
-// void actionPlannerNode::PublishToLx()
-// {
-//     mtx.lock();
-//     dataToLx.task = plannerNode->lxData.task;
-//     mtx.unlock();
-//     this->lx_task_publisher->publish(dataToLx);
-// }
-
-// void actionPlannerNode::PublishToLxChoose()
-// {
-//     mtx.lock();
-//     dataToLxChoose.camera = plannerNode->lxData.mode;
-//     mtx.unlock();
-//     this->lx_choose_publisher->publish(dataToLxChoose);
-// }
-
-// void actionPlannerNode::PublishToLxKfs()
-// {
-//     // this->logger_->info("Send kfs data");
-//     mtx.lock();
-//     dataToLxKfs.start_test = plannerNode->lxData.start_test;
-//     mtx.unlock();
-//     this->lx_kfs_publisher->publish(dataToLxKfs);
-// }
-
-// void actionPlannerNode::PublishToLxPosz()
-// {
-//     // this->logger_->info("Send posz data");
-//     mtx.lock();
-//     dataTolxposz.z = plannerNode->lxData.lx_posz;
-//     mtx.unlock();
-//     this->lx_posz_publisher->publish(dataTolxposz);
-// }
 
 void actionPlannerNode::publish_encoded_grid(int32_t encoded_value) 
 {
@@ -428,11 +361,6 @@ void actionPlannerNode::feedback_callback(
     // 处理反馈
 }
 
-void actionPlannerNode::LxCallback(const base_interfaces::msg::Camera::SharedPtr msg)
-{
-    std::lock_guard<std::mutex> lock(mtx);
-    dataFromLx = *msg;
-}
 //zlr
 void actionPlannerNode::ZhuCallback(const std_msgs::msg::Int64::SharedPtr msg)
 {
@@ -440,17 +368,9 @@ void actionPlannerNode::ZhuCallback(const std_msgs::msg::Int64::SharedPtr msg)
     dataFromZhu = *msg;
 }
 
-void actionPlannerNode::KfsCallback(const base_interfaces::msg::CameraKfs::SharedPtr msg)
-{
-    std::lock_guard<std::mutex> lock(mtx);
-    dataFromLxKfs = *msg;
-}
 
-void actionPlannerNode::Grid_lx_Callback(const base_interfaces::msg::GridState::SharedPtr msg)
-{
-    std::lock_guard<std::mutex> lock(mtx);
-    dataFromLxstate = *msg;
-}
+
+
 
 void actionPlannerNode::GridDistancesCallback(const base_interfaces::msg::GridDistances::SharedPtr msg)
 {
@@ -460,45 +380,8 @@ void actionPlannerNode::GridDistancesCallback(const base_interfaces::msg::GridDi
     mtx.unlock();
 }
 
-// void actionPlannerNode::Grid_zhu_Callback(const std_msgs::msg::Int32::SharedPtr msg)
-// {
-//     // logger_->info("Received grid_zhu data");
-//     mtx.lock();
-//     Grid decoded_result = decode_grid(msg->data);
-//     for(int i = 0; i < 4; i++) 
-//     {
-//         for(int j = 0; j < 3; j++) 
-//         {
-//             plannerNode->grid.data[i][j] = decoded_result.data[i][j];
-//         }
-//     }
-//     for (int i = 0; i < 4 ; i++)
-//     {
-//         for (int j = 0; j < 3; j++)
-//         {
-//             KFS[i * 3 + j] = grid.data[i][j];
-//         }
-//     }
-//     mtx.unlock();
-// }
 
-void actionPlannerNode::KfsNumCallback(const std_msgs::msg::Int32::SharedPtr msg)
-{
-    std::lock_guard<std::mutex> lock(mtx);
-    re_area_num = msg->data;
-}
 
-void actionPlannerNode::TlrCallback(const base_interfaces::msg::Align::SharedPtr msg)
-{
-    std::lock_guard<std::mutex> lock(mtx);
-    dataFromtlr = *msg;
-}
-
-void actionPlannerNode::TlrKFSCallback(const base_interfaces::msg::Pick::SharedPtr msg)
-{
-    std::lock_guard<std::mutex> lock(mtx);
-    dataFromtlrkfs = *msg;
-}
 
 void actionPlannerNode::result_callback(const rclcpp_action::ClientGoalHandle<base_interfaces::action::ActionPlan>::WrappedResult& result)
 {
@@ -704,7 +587,7 @@ void actionPlannerNode::Tf_Callback()
         last_yaw = yaw;
         nowPos.pitch = pitch / M_PI * 180.f;
         nowPos.roll  = roll / M_PI * 180.f;
-        cout << "rpy: " << nowPos.roll << " " << nowPos.pitch << " " <<nowPos.yaw << endl;
+        std::cout << "rpy: " << nowPos.roll << " " << nowPos.pitch << " " <<nowPos.yaw << std::endl;
     }
     catch (tf2::TransformException &ex) {
         logger_->error("Could not transform odom to base_link: {}", ex.what());
@@ -794,27 +677,6 @@ void actionPlannerNode::odom_callback(const nav_msgs::msg::Odometry::ConstShared
 
 
 
-void actionPlannerNode::Vavle_Upper_Ctrl(bool vavle1, bool vavle2, bool vavle3, bool vavle4)
-{
-    this->Vavle_Num[0] = vavle1;//倒
-    this->Vavle_Num[1] = vavle2;//伸
-    this->Vavle_Num[2] = vavle3;//夹
-    this->Vavle_Num[3] = vavle4;//压块
-}
 
-void actionPlannerNode::Vavle_Chassis_Ctrl(bool vavle5, bool vavle6)
-{
-    this->Vavle_Num[4] = vavle5;//缓冲
-    this->Vavle_Num[6] = vavle6;//从动
-}
 
-void actionPlannerNode::Led_Ctrl(bool vavle8, bool vavle9)
-{
-    this->Vavle_Num[7] = vavle8;
-    this->Vavle_Num[8] = vavle9;
-}
 
-void actionPlannerNode::Raw_Ctrl(bool vavle10)
-{
-    this->Vavle_Num[9] = vavle10;
-}

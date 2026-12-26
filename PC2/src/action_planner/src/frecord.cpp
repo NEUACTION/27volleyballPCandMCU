@@ -184,7 +184,7 @@ void Recorder::PrintToFile()
 
 void RecordData(){
   auto time = rclcpp::Clock().now();
-  string time_str = std::to_string((int)time.seconds()) + "." + std::to_string((int)((time.seconds() - (int)time.seconds()) * 1e6));
+  std::string time_str = std::to_string((int)time.seconds()) + "." + std::to_string((int)((time.seconds() - (int)time.seconds()) * 1e6));
   RECORD(time_str, time);
   RECORD(plannerNode->cnt, cnt);
 
@@ -235,7 +235,7 @@ RECORD(plannerNode->heartBags.wheel4_hb, HeartBagWheel4Hb);
 RECORD(plannerNode->heartBags.mcu_hb,       HeartBagMcuHb);
 RECORD(plannerNode->heartBags.mcu_to_pc_hb, HeartBagMcuToPcHb);
 
-constexpr float wyz = 4096.0f;
+constexpr float wyz = 4096.0f;//?
 
 RECORD(sword.Slide.GetTarPos(), SlideTarpos);
 RECORD(sword.Slide.GetTarVel(), SlideTarVel);

@@ -53,7 +53,6 @@ using namespace Eigen;
 
 #define YES_R1
 // #define NO_R1
-extern bool start;
 
 class actionPlannerNode: public rclcpp::Node 
 {
@@ -64,34 +63,34 @@ public:
     std::shared_ptr<common_logger::Logger> logger() const { return logger_; }
     
     std::atomic_bool time_5msFlag{false};
-    bool Ps_Num[22];
-    bool Vavle_Num[10];
-    bool throw_flag = 0;
-    int KFS[12] = {0};
-    int re_area_num = -1;
+
+
 
     int lidar_time = 0;
 
+    bool needinit = true;
+    bool leginit_ok = false;
+
     upper_task UpperTask = slide;
-    chassis_task ChassisTask = pass_chassis;
-    chassis_task LastChassisTask = pass_chassis;
-    upper_work upperwork = noupperwork;
-    chassis_work chassiswork = nochassiswork;
-    chassis_work lastchassiswork = nochassiswork;
-    step mystep = nostep;
-    ctrl_mode ctrlMode = AUTO_MODE;
+ //可用但没有用
+    // chassis_task ChassisTask = ;
+    // chassis_task LastChassisTask = ;
+    // chassis_work chassiswork = ;
+    // chassis_work lastchassiswork = ;
+    // upper_work upperwork = ;
+    // step mystep = ;
+
+
+
     vel_data_t tarVel;
     vel_data_t actVel;
     pos_data_t nowPos;
     pos_data_t tarPos;
     pos_data_t ppsPos;
+
     base_interfaces::msg::HeartBag heartBags;
     base_interfaces::msg::Flag myFlags;
-    base_interfaces::msg::Camera dataFromLx;
-    base_interfaces::msg::CameraKfs dataFromLxKfs;
-    base_interfaces::msg::GridState dataFromLxstate;
-    base_interfaces::msg::Align dataFromtlr;
-    base_interfaces::msg::Pick dataFromtlrkfs;
+
 
     pathToFollow mypaths;
 
@@ -111,32 +110,23 @@ public:
 
     base_interfaces::action::ActionPlan::Goal plannerGoalToCtrl;
     base_interfaces::msg::ActionPlanState feedBackFromCtrl;
-    // base_interfaces::msg::Camera dataFromLx;
-    // base_interfaces::msg::CameraKfs dataFromLxKfs;
-    // base_interfaces::msg::GridState dataFromLxstate;
+ 
     base_interfaces::msg::GridDistances dataFromGridDistances;
-    // base_interfaces::msg::Align dataFromtlr;
-    // base_interfaces::msg::CameraTask dataToLx;
+
     //zlr
     std_msgs::msg::Bool dataToZhuTX;
     //zlr
-    // base_interfaces::msg::CameraChoose dataToLxChoose;
-    // base_interfaces::msg::D455Task dataToLxKfs;
+
     base_interfaces::msg::PosData posData;
-    // base_interfaces::msg::PoseCorrection dataToYyy;
-    // base_interfaces::msg::Pick dataFromtlrkfs;
-    // base_interfaces::msg::D455Posz dataTolxposz;
-    // base_interfaces::msg::LidarState dataToLyx;
+
     void UpperTaskF();
     void ChassisTaskF();
     void mainThread();
     void LoadToCtrlData();
     void SendToCtrl();
     void Tf_Callback();
-    void Vavle_Upper_Ctrl(bool vavle1, bool vavle2, bool vavle3, bool vavle4);
-    void Vavle_Chassis_Ctrl(bool vavle5, bool vavle6);
-    void Led_Ctrl(bool vavle8, bool vavle9);
-    void Raw_Ctrl(bool vavle10);
+
+
     void PublishToLxChoose();
     void PublishToLxKfs();
     void PublishToYyy(float x, float y, float z, float roll, float pitch, float yaw, bool need_correction);
@@ -215,7 +205,7 @@ private:
     void KfsCallback(const base_interfaces::msg::CameraKfs::SharedPtr msg);
     void Grid_lx_Callback(const base_interfaces::msg::GridState::SharedPtr msg);
     // void Grid_zhu_Callback(const std_msgs::msg::Int32::SharedPtr msg);
-    void KfsNumCallback(const std_msgs::msg::Int32::SharedPtr msg);
+
     void GridDistancesCallback(const base_interfaces::msg::GridDistances::SharedPtr msg);
 
     void TlrCallback(const base_interfaces::msg::Align::SharedPtr msg);

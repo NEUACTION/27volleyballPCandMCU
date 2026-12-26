@@ -21,6 +21,9 @@
 #include "get_tor_byangle.cpp"
 #include <iostream>
 
+extern bool needinit;
+extern bool leginit_ok;
+
 fourarm::Solver solver;   // 程序启动时构造一次，一直存活
 fourarm::State  state;    // 跨 5ms 周期保留
 
@@ -135,7 +138,6 @@ void actionPlannerNode::UpperTaskF()
                 //     vel = 1.5f;
                 //     pos = 0.2f;
                 // }
-                float turnTorToCur = 25.2f;
                 float angle = pos * 60.0f ;
                 // const std::array<double,4> outputDeg={{(leg.LegOne.GetActPos() * 60.f),(leg.LegOne.GetActPos() * 60.f),(leg.LegOne.GetActPos() * 60.f),(leg.LegOne.GetActPos() * 60.f)}};
                 const std::array<double,4> outputDeg={{angle,angle,angle,angle}};
@@ -154,10 +156,10 @@ void actionPlannerNode::UpperTaskF()
                         outputDeg[0], outputDeg[1], outputDeg[2], outputDeg[3],
                         r.maxPositionM, r.maxAngleRad);
                 }
-                leg.LegOne.SetTarPara(vel, pos, r.holdingMotorNm[0] * turnTorToCur);
-                leg.LegTwo.SetTarPara(vel, pos, r.holdingMotorNm[1] * turnTorToCur);
-                leg.LegThree.SetTarPara(vel, pos, r.holdingMotorNm[2] * turnTorToCur);
-                leg.LegFour.SetTarPara(vel, pos, r.holdingMotorNm[3] * turnTorToCur);
+                leg.LegOne.SetTarPara(vel, pos, r.holdingMotorNm[0]);
+                leg.LegTwo.SetTarPara(vel, pos, r.holdingMotorNm[1]);
+                leg.LegThree.SetTarPara(vel, pos, r.holdingMotorNm[2]);
+                leg.LegFour.SetTarPara(vel, pos, r.holdingMotorNm[3]);
                 
                  leg.LegOne.SetTarVelKpKi(20, 0);
                 leg.LegTwo.SetTarVelKpKi(20, 0);
@@ -227,15 +229,12 @@ void actionPlannerNode::UpperTaskF()
                 //     pos = 0.35;
                 // }
 
-
-                
                 // float vel = leg.SinGetMotorVelByT(t1);
                 // float pos = leg.SinGetMotorRevsByT(t1);
                 // float vel = 0;
                 // float pos = 0;
                 // float kp = 0;
                 // float kd = 0;
-                float turnTorToCur = 25.2f;
                 const std::array<double,4> outputDeg={{pos1 * 60.0, pos2 * 60.0,
                                                        pos3 * 60.0, pos4 * 60.0}};
                 // const std::array<double,4> outputDeg={{(leg.LegOne.GetActPos() * 60.f),(leg.LegOne.GetActPos() * 60.f),(leg.LegOne.GetActPos() * 60.f),(leg.LegOne.GetActPos() * 60.f)}};
@@ -300,10 +299,10 @@ void actionPlannerNode::UpperTaskF()
                 // float kp4 = leg.LegFour.PartPara2(t1, 60, 20, 0.4, 15, 10, 40, 35);
                 // float kd4 = leg.LegFour.PartPara2(t1, 1.85, 0.1, 1.7, 0.1, 1, 1.9, 1.5);
 //
-                leg.LegOne.SetTarPara(vel1, pos1, r.holdingMotorNm[0] * turnTorToCur);
-                leg.LegTwo.SetTarPara(vel2, pos2, r.holdingMotorNm[1] * turnTorToCur);
-                leg.LegThree.SetTarPara(vel3, pos3, r.holdingMotorNm[2] * turnTorToCur);
-                leg.LegFour.SetTarPara(vel4, pos4, r.holdingMotorNm[3] * turnTorToCur);
+                leg.LegOne.SetTarPara(vel1, pos1, r.holdingMotorNm[0]);
+                leg.LegTwo.SetTarPara(vel2, pos2, r.holdingMotorNm[1]);
+                leg.LegThree.SetTarPara(vel3, pos3, r.holdingMotorNm[2]);
+                leg.LegFour.SetTarPara(vel4, pos4, r.holdingMotorNm[3]);
                 // leg.LegOne.SetTarPara(vel, pos, cur);
                 // leg.LegTwo.SetTarPara(vel, pos, cur);
                 // leg.LegThree.SetTarPara(vel, pos, cur);
@@ -481,6 +480,8 @@ void actionPlannerNode::UpperTaskF()
                 leg.LegTwo.SetTarPara(0, 0, 0);
                 leg.LegThree.SetTarPara(0, 0, 0);
                 leg.LegFour.SetTarPara(0, 0, 0);
+                this->leginit_ok = false;
+                this->needinit = true;
             }
 
 
@@ -535,38 +536,15 @@ void actionPlannerNode::UpperTaskF()
 
 void actionPlannerNode::ChassisTaskF()
 {
-    switch (plannerNode->ChassisTask)
-    { 
-        case chassis_test:
-        {
-
-            leg.SetAllCtrlMode(DISABLE);
-
-            static int flag = 0;
-            if (flag == 0)
-            {
-                if (Up400())
-                {
-                    flag = 1;
-                }
-            }
-            else if (flag == 1)
-            {
-                plannerNode->tarVel.SetVel2(0, 200, 0);
-                plannerNode->tarPos.x = plannerNode->nowPos.x;
-                plannerNode->tarPos.yaw = plannerNode->nowPos.yaw;
-            }
-
-            static bool leg_flag = 0;
-            if (!leg_flag)
-            {
-                // 预留腿部控制逻辑
-            }
-            break;
-        }
-        default:
-            break;
-    }
+    // switch (plannerNode->ChassisTask)//要是要用的话去搜chassis_task写枚举和初始
+    // { 
+    //     case :
+    //     {
+    //         break;
+    //     }
+    //     default:
+    //         break;
+    // }
 }
 
 void actionPlannerNode::RunPlateControl(int serve_mode)
@@ -1085,38 +1063,5 @@ void actionPlannerNode::RunArmControl(int serve_mode)
 // }
 
 
-bool CheckSelf(void)
-{
-    return false;
-}
 
-bool DockWeapon(void)
-{
-    return false;
-}
 
-bool Turn_left(void)
-{
-    return false;
-}
-
-bool Turn_right(void)
-{
-    return false;
-}
-
-bool Up400(void)
-{
-    const auto set_target = [](LEG_MOTOR &motor) {
-        motor.SetCtrlMode(POS_MODE);
-        motor.SetTarPara(5.0f, GearDown2, 0.0f);
-        return motor.IsArrive();
-    };
-
-    const bool leg_one_arrived = set_target(leg.LegOne);
-    const bool leg_two_arrived = set_target(leg.LegTwo);
-    const bool leg_three_arrived = set_target(leg.LegThree);
-    const bool leg_four_arrived = set_target(leg.LegFour);
-
-    return leg_one_arrived && leg_two_arrived && leg_three_arrived && leg_four_arrived;
-}

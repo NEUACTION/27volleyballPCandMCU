@@ -19,7 +19,7 @@
 // 线程库，用于当前线程休眠
 #include "action_planner/action_planner_node.hpp"
 // 动作规划节点主头文件
-#include "action_planner/robot.hpp"
+
 // 机器人对象定�?
 #include "action_planner/task.hpp"
 // 任务定义
@@ -47,10 +47,11 @@ void RecordData();
 // 声明数据记录函数
 // ==================== 区域：前置函数声�?结束 ====================
 
-// ==================== 区域：全局同步与坐标校正变�?开�?====================
+// ==================== 区域：全局同步====================
 std::mutex mtx;
+
 // 全局互斥锁，用于保护主线程和反馈数据之间的共享数�?
-// ==================== 区域：全局同步与坐标校正变�?结束 ====================
+// ==================== 区域：全局同步?结束 ====================
 
 
 
@@ -59,20 +60,16 @@ void actionPlannerNode::mainThread()
 
   // ==================== 区域：按运行模式初始化任务状态：run 开�?====================
   if (plannerNode->mode == "run")
-  // 如果当前模式�?run
   {
-    plannerNode->ctrlMode = AUTO_MODE;
-    start = 0;
-  }
 
+  }
   // ==================== 区域：按运行模式初始化任务状态：run 结束 ====================
   SetMode(CtrlModeForUpperTask(plannerNode->UpperTask));
   plannerNode->logger()->info(
-      "upper_task={} ctrl_mode={}",
+      "upper_task={} now_mode={}",
       plannerNode->upper_task_param_,
       GetMode());
     static int waitForReset = 0;
-    static bool needinit = 1;
 
   // ==================== 区域：主循环 开�?====================
   while(1)
@@ -84,32 +81,30 @@ void actionPlannerNode::mainThread()
     {
       // ==================== 区域：加锁拷贝反馈数�?开�?====================
       mtx.lock();
-      // 加锁，保护共享反馈数�?
       CopyData();
       // 拷贝底层反馈数据到规划器内部对象
       mtx.unlock();
-      // 解锁
-      // ==================== 区域：加锁拷贝反馈数�?结束 ====================
+      // ==================== 区域：加锁拷贝反馈数� ====================
 
-      // ==================== 区域：等待雷达位置有�?开�?====================
+      // ==================== 区域：等待雷达位置====================
  
-      // ==================== 区域：等待雷达位置有�?结束 ====================
-
+      // ==================== 区域：等待雷达位置 ====================
       SendToCtrl();
       // 发送控制数据到底层
       RecordData();
       // 记录数据
       if ( needinit == 1)
       {
-        if (plannerNode->UpperTask == leg_pos || plannerNode->UpperTask == leg_pvt || 
-          plannerNode->UpperTask == leg_vel || plannerNode->UpperTask == leg_test)
+        if ((plannerNode->UpperTask == leg_pos || plannerNode->UpperTask == leg_pvt || 
+          plannerNode->UpperTask == leg_vel || plannerNode->UpperTask == leg_test ) && leginit_ok == 0)
         {
           LegInit();
           this->logger()->info("leg init ok");
+          leginit_ok = 1;
         }
         needinit = 0;
       }
-      // // ==================== 区域：等�?reset 就绪 开�?====================
+      // // ==================== 区域：reset 就绪====================
       if (!plannerNode->myFlags.reset_flag)
       {
         if (plannerNode->UpperTask == arm  || plannerNode->UpperTask == serve)
@@ -175,19 +170,19 @@ void actionPlannerNode::mainThread()
       }
       // ==================== 区域：等reset 就绪 结束 ====================
      
-      // ==================== 区域：自动控制执====================
-      if (plannerNode->ctrlMode == AUTO_MODE) 
-      {
-        AutoCtl();
-        start = 1;
-      }
+    // ==================== 区域：自动控制执====================
+  
+      plannerNode->UpperTaskF();
+    // 执行上层任务控制
+    // plannerNode->ChassisTaskF();
+    // 执行底盘任务控制
       // ==================== 区域：自动控制执�?结束 ====================
       plannerNode->logger()->info("mode={}", GetMode());
 
     }
     else
     {
-      // ==================== 区域：非 5ms 周期休眠 开�?====================
+      // ==================== 区域：非 5ms 周期休眠 ====================
       // 避免空转占满 CPU，同时降低线程调度抖动
       std::this_thread::sleep_for(std::chrono::milliseconds(1));
       // 当前线程休眠 1ms
@@ -318,17 +313,8 @@ void CopyData()
   plannerNode->myFlags.serve_state = plannerNode->feedBackFromCtrl.mcuflag.serve_state;
   plannerNode->myFlags.serve_error = plannerNode->feedBackFromCtrl.mcuflag.serve_error;
   // ==================== 区域：拷�?PPS 姿态与 reset 就绪标志 结束 ====================
-  }
-
-void AutoCtl()
-{
-  // ==================== 区域：自动控制分发：上层任务与底盘任�?开�?====================
-  plannerNode->UpperTaskF();
-  // 执行上层任务控制
-  // plannerNode->ChassisTaskF();
-  // 执行底盘任务控制
-  // ==================== 区域：自动控制分发：上层任务与底盘任�?结束 ====================
 }
+
 void LegInit()
 {
   leg.SetPlateMaxVel(2500);
@@ -336,5 +322,5 @@ void LegInit()
   leg.LegTwo.MiInit(0.01f);
   leg.LegThree.MiInit(0.01f);
   leg.LegFour.MiInit(0.01f);
-  initFlag = 1;
+
 }

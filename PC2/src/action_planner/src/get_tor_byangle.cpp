@@ -10,6 +10,7 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
+#include "action_planner/task.hpp"
 
 namespace fourarm {
 static const double kPi = 3.141592653589793238462643383279502884;
@@ -376,7 +377,7 @@ public:
         for(int j=0;j<4;++j) {
             if(!std::isfinite(tau[j])) return reject(r,"NONFINITE_TORQUE");
 /*乘个系数*/
-            tau[j] = tau[j] * 1.17;
+            tau[j] = tau[j] * 1.17 * TURN_TOR_TO_CUR;
 /*乘个系数*/
             r.holdingOutputNm[j]=tau[j];r.holdingMotorNm[j]=tau[j]/6.0;r.loadMotorNm[j]=-tau[j]/6.0;
         }

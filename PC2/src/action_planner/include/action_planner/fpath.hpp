@@ -7,7 +7,7 @@
 #include <string.h>
 #include <stdint.h>
 #include <string_view>
-#include "action_planner/robot.hpp"
+
 #include <rclcpp/rclcpp.hpp>
 #define MAX_TAR_VEL (10000.f)
 #define PERCENT (1.0f)

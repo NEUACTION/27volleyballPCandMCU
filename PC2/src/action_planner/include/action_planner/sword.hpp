@@ -4,7 +4,7 @@
 #include "stdint.h"
 #include "action_planner/motor.hpp"
 #include "action_planner/action_planner_node.hpp"
-#include "action_planner/esc.hpp"
+
 #include <vector>
 #include <cstdio>
 #include <fstream>
