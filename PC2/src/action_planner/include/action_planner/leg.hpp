@@ -65,6 +65,9 @@ public:
     void T2InitThetaProfile();                  // 梯形高度规划初始化
     void SinInit();
     void MiInit(float s0);
+    void SetDelta(float delta);
+    float GetDelta();
+
 
     void FIVE1InitThetaProfile();              // 五次高度规划初始化
     void FIVE2InitThetaProfile();              // 五次角度规划初始化
@@ -104,6 +107,7 @@ private:
     static constexpr double V_CONST       = 2500.0;
 
     double vplatemax;
+    float deltasafe;
 
     PlanProfile profile_;   // 规划参数（唯一一份）
 
@@ -131,8 +135,9 @@ public:
     LEG_MOTOR LegTwo;
     LEG_MOTOR LegThree;
     LEG_MOTOR LegFour;
+    LEG_MOTOR LegNight;
 
-    LEG() : LegOne(), LegTwo(), LegThree(), LegFour() {}
+    LEG() : LegOne(), LegTwo(), LegThree(), LegFour(), LegNight() {}
     void SetAllCtrlMode(int tarctrlmode);
     void SetPlateMaxVel(double vel);
     double GetPlateMaxVel(void) const { return LegOne.GetPlateMaxVel(); }

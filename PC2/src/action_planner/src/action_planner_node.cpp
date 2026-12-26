@@ -96,7 +96,7 @@ actionPlannerNode::actionPlannerNode(): Node("actionPlannerNode")
 
     mode = this->get_parameter("mode").as_string();
 
-    assert(mode == "run" || mode == "self-check" || mode == "re_area2" || mode == "re_area3" || mode == "test");
+    assert(mode == "run"  || mode == "test");
 
     this->declare_parameter<std::string>("upper_task", "leg_vel");
 

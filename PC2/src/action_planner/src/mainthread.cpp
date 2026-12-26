@@ -39,7 +39,7 @@ void CopyData();
 // 声明反馈数据拷贝函数
 void AutoCtl();
 // 声明自动控制函数
-void LegInit();
+void LegInit(double maxvel, double delta1, double delta2);
 // 声明腿部初始化函数
 void SendToCtrl();
 // 声明发送控制数据函数
@@ -98,7 +98,7 @@ void actionPlannerNode::mainThread()
         if ((plannerNode->UpperTask == leg_pos || plannerNode->UpperTask == leg_pvt || 
           plannerNode->UpperTask == leg_vel || plannerNode->UpperTask == leg_test ) && leginit_ok == 0)
         {
-          LegInit();
+          LegInit(2000, 0, 0);
           this->logger()->info("leg init ok");
           leginit_ok = 1;
         }
@@ -315,12 +315,18 @@ void CopyData()
   // ==================== 区域：拷�?PPS 姿态与 reset 就绪标志 结束 ====================
 }
 
-void LegInit()
+void LegInit(double maxvel, double delta1, double delta2)
 {
-  leg.SetPlateMaxVel(2500);
-  leg.LegOne.MiInit(0.01f);
-  leg.LegTwo.MiInit(0.01f);
-  leg.LegThree.MiInit(0.01f);
-  leg.LegFour.MiInit(0.01f);
+  leg.SetPlateMaxVel(maxvel);
+  // leg.LegOne.MiInit(0.01f);
+  // leg.LegTwo.MiInit(0.01f);
+  // leg.LegThree.MiInit(0.01f);
+  // leg.LegFour.MiInit(0.01f);
+  leg.LegNight.MiInit(0.01f);
+  leg.LegOne.SetDelta(delta1);
+  leg.LegTwo.SetDelta(delta2);
+  leg.LegThree.SetDelta(-delta1);
+  leg.LegFour.SetDelta(-delta2);
+
 
 }

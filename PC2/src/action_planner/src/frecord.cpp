@@ -188,8 +188,10 @@ void RecordData(){
   RECORD(time_str, time);
   RECORD(plannerNode->cnt, cnt);
 
+  RECORD(leg.LegNight.GetTarPos(), LegNightTarPos);
+  RECORD(leg.LegNight.GetTarVel(), LegNightTarVel);
+
   RECORD(leg.LegOne.GetTarPos(), LegOneTarPos);
-  RECORD(leg.LegOne.GetTarVel(), LegOneTarVel);
   RECORD(leg.LegOne.GetTarTor(), LegOneTarTor);
   RECORD(leg.LegOne.GetActVel(), LegOneActVel);
   RECORD(leg.LegOne.GetActPos(), LegOneActPos);
@@ -197,21 +199,18 @@ void RecordData(){
 
 
   RECORD(leg.LegTwo.GetTarPos(), LegTwoTarPos);
-  RECORD(leg.LegTwo.GetTarVel(), LegTwoTarVel);
   RECORD(leg.LegTwo.GetTarTor(), LegTwoTarTor);
   RECORD(leg.LegTwo.GetActVel(), LegTwoActVel);
   RECORD(leg.LegTwo.GetActPos(), LegTwoActPos);
   RECORD(leg.LegTwo.GetActTor(), LegTwoActTor);
 
     RECORD(leg.LegThree.GetTarPos(), LegThreeTarPos);
-    RECORD(leg.LegThree.GetTarVel(), LegThreeTarVel);
     RECORD(leg.LegThree.GetTarTor(), LegThreeTarTor);
     RECORD(leg.LegThree.GetActVel(), LegThreeActVel);
     RECORD(leg.LegThree.GetActPos(), LegThreeActPos);
     RECORD(leg.LegThree.GetActTor(), LegThreeActTor);
 
     RECORD(leg.LegFour.GetTarPos(), LegFourTarPos);
-    RECORD(leg.LegFour.GetTarVel(), LegFourTarVel);
     RECORD(leg.LegFour.GetTarTor(), LegFourTarTor);
     RECORD(leg.LegFour.GetActVel(), LegFourActVel);
     RECORD(leg.LegFour.GetActPos(), LegFourActPos);

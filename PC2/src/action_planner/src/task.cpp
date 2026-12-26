@@ -15,6 +15,7 @@
 #include "action_planner/leg.hpp"
 #include "action_planner/wheel_motor.hpp"
 #include "action_planner/sword.hpp"
+#include "action_planner/get_tor_by_angle2.hpp"
 #include "math.h"
 
 #define FOURARM_NO_MAIN
@@ -140,28 +141,22 @@ void actionPlannerNode::UpperTaskF()
                 // }
                 float angle = pos * 60.0f ;
                 // const std::array<double,4> outputDeg={{(leg.LegOne.GetActPos() * 60.f),(leg.LegOne.GetActPos() * 60.f),(leg.LegOne.GetActPos() * 60.f),(leg.LegOne.GetActPos() * 60.f)}};
-                const std::array<double,4> outputDeg={{angle,angle,angle,angle}};
-                // const std::array<double,4> outputDeg={{(leg.LegOne.GetActPos() * 60.f),(leg.LegTwo.GetActPos() * 60.f),(leg.LegThree.GetActPos() * 60.f),(leg.LegFour.GetActPos() * 60.f)}};
-                fourarm::Result r=solver.solve(outputDeg,state);
-                if(!r.valid) 
-                { 
-                    r.holdingMotorNm[0] = 0;
-                    r.holdingMotorNm[1] = 0;
-                    r.holdingMotorNm[2] = 0;    
-                    r.holdingMotorNm[3] = 0;
-                    this->logger()->info(
-                        "leg pvt: invalid solution status:{} inputDeg:[{},{},{},{}] "
-                        "maxPositionM:{} maxAngleRad:{}",
-                        r.status,
-                        outputDeg[0], outputDeg[1], outputDeg[2], outputDeg[3],
-                        r.maxPositionM, r.maxAngleRad);
-                }
-                leg.LegOne.SetTarPara(vel, pos, r.holdingMotorNm[0]);
-                leg.LegTwo.SetTarPara(vel, pos, r.holdingMotorNm[1]);
-                leg.LegThree.SetTarPara(vel, pos, r.holdingMotorNm[2]);
-                leg.LegFour.SetTarPara(vel, pos, r.holdingMotorNm[3]);
+                int errorCode = fourarm2::OK;
+                auto torque = fourarm2::solve(angle, angle, &errorCode, false);
+                if (errorCode != fourarm2::OK) 
+                {
+                    for ( int i = 0; i <= 3; i++)
+                    {
+                        torque[i] = 0;
+                    }
+                    this->logger()->info("leg tor fail {}", errorCode);
+                } 
+                leg.LegOne.SetTarPara(vel, pos, torque[i]);
+                leg.LegTwo.SetTarPara(vel, pos, torque[i]);
+                leg.LegThree.SetTarPara(vel, pos, torque[i]);
+                leg.LegFour.SetTarPara(vel, pos, torque[i]);
                 
-                 leg.LegOne.SetTarVelKpKi(20, 0);
+                leg.LegOne.SetTarVelKpKi(20, 0);
                 leg.LegTwo.SetTarVelKpKi(20, 0);
                 leg.LegThree.SetTarVelKpKi(20, 0);
                 leg.LegFour.SetTarVelKpKi(20, 0);
@@ -208,18 +203,28 @@ void actionPlannerNode::UpperTaskF()
             else 
             {
                 t1 = t1 - 2.0f;
-                float vel1 = leg.LegOne.MiGetMotorVelByT(t1);
-                float vel2 = leg.LegTwo.MiGetMotorVelByT(t1);
-                float vel3 = leg.LegThree.MiGetMotorVelByT(t1);
-                float vel4 = leg.LegFour.MiGetMotorVelByT(t1);
-            //
-                // float pos1 = leg.LegOne.MiGetMotorRevsByT(t1) + 0.0063f;
-                float pos2 = leg.LegTwo.MiGetMotorRevsByT(t1) - 0.021f;
-            //
-                float pos1 = leg.LegOne.MiGetMotorRevsByT(t1) ;
-                // float pos2 = leg.LegTwo.MiGetMotorRevsByT(t1) ;
-                float pos3 = leg.LegThree.MiGetMotorRevsByT(t1);
-                float pos4 = leg.LegFour.MiGetMotorRevsByT(t1);
+                float vel = leg.LegNight.MiGetMotorVelByT(t1);
+                float pos0 = leg.GetHByTheta(leg.LegNight.MiGetMotorRevsByT(t1) * 3.1415/3);
+                float pos1 = leg.GetRevsByH(pos0 + leg.LegOne.GetDelta());
+                float pos2 = leg.GetRevsByH(pos0 + leg.LegTwo.GetDelta());
+                float pos3 = leg.GetRevsByH(pos0 + leg.LegThree.GetDelta());
+                float pos4 = leg.GetRevsByH(pos0 + leg.LegFour.GetDelta());
+
+
+                // float vel1 = leg.LegOne.MiGetMotorVelByT(t1);
+                // float vel2 = leg.LegTwo.MiGetMotorVelByT(t1);
+                // float vel3 = leg.LegThree.MiGetMotorVelByT(t1);
+                // float vel4 = leg.LegFour.MiGetMotorVelByT(t1);
+//
+            // //
+            //     // float pos1 = leg.LegOne.MiGetMotorRevsByT(t1) + 0.0063f;
+            //     float pos2 = leg.LegTwo.MiGetMotorRevsByT(t1) - 0.021f;
+            // //
+            //     float pos1 = leg.LegOne.MiGetMotorRevsByT(t1) ;
+            //     // float pos2 = leg.LegTwo.MiGetMotorRevsByT(t1) ;
+            //     float pos3 = leg.LegThree.MiGetMotorRevsByT(t1);
+            //     float pos4 = leg.LegFour.MiGetMotorRevsByT(t1);
+//
                 // if ( vel <= 1.5 && t1 <= 0.1f)
                 // {
                 //     vel = 1.5;
@@ -235,25 +240,35 @@ void actionPlannerNode::UpperTaskF()
                 // float pos = 0;
                 // float kp = 0;
                 // float kd = 0;
-                const std::array<double,4> outputDeg={{pos1 * 60.0, pos2 * 60.0,
-                                                       pos3 * 60.0, pos4 * 60.0}};
-                // const std::array<double,4> outputDeg={{(leg.LegOne.GetActPos() * 60.f),(leg.LegOne.GetActPos() * 60.f),(leg.LegOne.GetActPos() * 60.f),(leg.LegOne.GetActPos() * 60.f)}};
+                int errorCode = fourarm2::OK;
+                auto torque = fourarm2::solve(pos1* 60, pos2* 60, &errorCode, false);
+                if (errorCode != fourarm2::OK) 
+                {
+                    for ( int i = 0; i <= 3; i++)
+                    {
+                        torque[i] = 0;
+                    }
+                    this->logger()->info("leg tor fail {}", errorCode);
+                } 
+                // const std::array<double,4> outputDeg={{pos1 * 60.0, pos2 * 60.0,
+                //                                        pos3 * 60.0, pos4 * 60.0}};
+                // // const std::array<double,4> outputDeg={{(leg.LegOne.GetActPos() * 60.f),(leg.LegOne.GetActPos() * 60.f),(leg.LegOne.GetActPos() * 60.f),(leg.LegOne.GetActPos() * 60.f)}};
                 
-                // const std::array<double,4> outputDeg={{(leg.LegOne.GetActPos() * 60.f),(leg.LegTwo.GetActPos() * 60.f),(leg.LegThree.GetActPos() * 60.f),(leg.LegFour.GetActPos() * 60.f)}};
-                fourarm::Result r=solver.solve(outputDeg,state);
-                if(!r.valid) 
-                { 
-                    r.holdingMotorNm[0] = 0;
-                    r.holdingMotorNm[1] = 0;
-                    r.holdingMotorNm[2] = 0;    
-                    r.holdingMotorNm[3] = 0;
-                    this->logger()->info(
-                        "leg pvt: invalid solution status:{} inputDeg:[{},{},{},{}] "
-                        "maxPositionM:{} maxAngleRad:{}",
-                        r.status,
-                        outputDeg[0], outputDeg[1], outputDeg[2], outputDeg[3],
-                        r.maxPositionM, r.maxAngleRad);
-                }
+                // // const std::array<double,4> outputDeg={{(leg.LegOne.GetActPos() * 60.f),(leg.LegTwo.GetActPos() * 60.f),(leg.LegThree.GetActPos() * 60.f),(leg.LegFour.GetActPos() * 60.f)}};
+                // fourarm::Result r=solver.solve(outputDeg,state);
+                // if(!r.valid) 
+                // { 
+                //     r.holdingMotorNm[0] = 0;
+                //     r.holdingMotorNm[1] = 0;
+                //     r.holdingMotorNm[2] = 0;    
+                //     r.holdingMotorNm[3] = 0;
+                //     this->logger()->info(
+                //         "leg pvt: invalid solution status:{} inputDeg:[{},{},{},{}] "
+                //         "maxPositionM:{} maxAngleRad:{}",
+                //         r.status,
+                //         outputDeg[0], outputDeg[1], outputDeg[2], outputDeg[3],
+                //         r.maxPositionM, r.maxAngleRad);
+                // }
                 // this->logger()->info("leg pvt t: t1:{} 2:{} 3:{} 4:{}" , r.holdingMotorNm[0], r.holdingMotorNm[1], r.holdingMotorNm[2], r.holdingMotorNm[3]);
 
         
@@ -299,10 +314,12 @@ void actionPlannerNode::UpperTaskF()
                 // float kp4 = leg.LegFour.PartPara2(t1, 60, 20, 0.4, 15, 10, 40, 35);
                 // float kd4 = leg.LegFour.PartPara2(t1, 1.85, 0.1, 1.7, 0.1, 1, 1.9, 1.5);
 //
-                leg.LegOne.SetTarPara(vel1, pos1, r.holdingMotorNm[0]);
-                leg.LegTwo.SetTarPara(vel2, pos2, r.holdingMotorNm[1]);
-                leg.LegThree.SetTarPara(vel3, pos3, r.holdingMotorNm[2]);
-                leg.LegFour.SetTarPara(vel4, pos4, r.holdingMotorNm[3]);
+                leg.LegNight.SetActPara(vel, pos0, 0);
+                leg.LegOne.SetTarPara(vel, pos1, torque[0]);
+                leg.LegTwo.SetTarPara(vel, pos2, torque[1]);
+                leg.LegThree.SetTarPara(vel, pos3, torque[2]);
+                leg.LegFour.SetTarPara(vel, pos4, torque[3]);
+
                 // leg.LegOne.SetTarPara(vel, pos, cur);
                 // leg.LegTwo.SetTarPara(vel, pos, cur);
                 // leg.LegThree.SetTarPara(vel, pos, cur);
@@ -327,16 +344,24 @@ void actionPlannerNode::UpperTaskF()
         {
             // float vel = leg.SinGetMotorVelByT(t1);
             // float pos = leg.SinGetMotorRevsByT(t1);
-            const float vel1 = leg.LegOne.MiGetMotorVelByT(t1);
-            const float vel2 = leg.LegTwo.MiGetMotorVelByT(t1);
-            const float vel3 = leg.LegThree.MiGetMotorVelByT(t1);
-            const float vel4 = leg.LegFour.MiGetMotorVelByT(t1);
-            const float pos1 = leg.LegOne.MiGetMotorRevsByT(t1);
-            const float pos2 = leg.LegTwo.MiGetMotorRevsByT(t1);
-            const float pos3 = leg.LegThree.MiGetMotorRevsByT(t1);
-            const float pos4 = leg.LegFour.MiGetMotorRevsByT(t1);
-            this->logger()->info("leg test: t1:{} pos:[{},{},{},{}] vel:[{},{},{},{}]",
-                                 t1, pos1, pos2, pos3, pos4, vel1, vel2, vel3, vel4);
+            float vel = leg.LegNight.MiGetMotorVelByT(t1);
+            float pos0 = leg.GetHByTheta(leg.LegNight.MiGetMotorRevsByT(t1) * 3.1415/3);
+            float pos1 = leg.GetRevsByH(pos0 + leg.LegOne.GetDelta());
+            float pos2 = leg.GetRevsByH(pos0 + leg.LegTwo.GetDelta());
+            float pos3 = leg.GetRevsByH(pos0 + leg.LegThree.GetDelta());
+            float pos4 = leg.GetRevsByH(pos0 + leg.LegFour.GetDelta());
+            int errorCode = fourarm2::OK;
+            auto torque = fourarm2::solve(pos1* 60, pos2* 60, &errorCode, false);
+            if (errorCode != fourarm2::OK) 
+            {
+                for ( int i = 0; i <= 3; i++)
+                {
+                    torque[i] = 0;
+                }
+                this->logger()->info("leg tor fail {}", errorCode);
+            } 
+            this->logger()->info("leg test: t1:{} pos:[{},{},{},{},{}] vel:{} torque:[{},{},{},{},{}]",
+                                 t1, pos0, pos1, pos2, pos3, pos4, vel, torque[0], torque[1], torque[2], torque[3]);
             break;
         }
         case leg_vel:
@@ -463,7 +488,7 @@ void actionPlannerNode::UpperTaskF()
 //            
             if(((leg.GetHByTheta((double)leg.LegOne.GetActPos()) + leg.GetHByTheta((double)leg.LegOne.GetActPos())
         + leg.GetHByTheta((double)leg.LegOne.GetActPos()) + leg.GetHByTheta((double)leg.LegOne.GetActPos())
-        ) /4 ) >= 147.05 && legok == 0)
+        ) /4 * 3.1415/3) >= 147.05 && legok == 0)
             {
                 plannerNode->logger()->info("t{} {}", t1, t);
                 auto now2 = std::chrono::system_clock::now();

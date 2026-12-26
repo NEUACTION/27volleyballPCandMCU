@@ -905,3 +905,12 @@ float LEG_MOTOR::GetVelToGoToTarPos(double tar_pos, double totol_time, double ti
 {
     return static_cast<float>(tar_pos / 2) * sin(PI * time_now / totol_time);
 }
+
+void LEG_MOTOR::SetDelta(float delta)
+{
+    deltasafe = delta;
+}
+float LEG_MOTOR::GetDelta(void)
+{
+    return deltasafe;
+}
