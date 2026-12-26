@@ -900,3 +900,8 @@ double LEG_MOTOR::GetPlateMaxVel(void) const
 {
     return vplatemax;
 }
+
+float LEG_MOTOR::GetVelToGoToTarPos(double tar_pos, double totol_time, double time_now)
+{
+    return static_cast<float>(tar_pos / 2) * sin(PI * time_now / totol_time);
+}

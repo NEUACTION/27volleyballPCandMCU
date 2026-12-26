@@ -342,11 +342,15 @@ void actionPlannerNode::UpperTaskF()
         }
         case leg_vel:
         {
-            
+//            
             static int64_t target_us = 0;
             static int64_t last_dataFromZhu = -1;
             static bool fired = false;
-
+            if ( t1 >= 1)
+            {
+                SetMode(8);
+            }
+            //先动到位
             // 收到新的 dataFromZhu 时，设定目标时刻（统一用 us）
             if (dataFromZhu.data > 0 && dataFromZhu.data != last_dataFromZhu)
             {
@@ -358,10 +362,12 @@ void actionPlannerNode::UpperTaskF()
             auto now = std::chrono::system_clock::now();
             int64_t now_us = std::chrono::duration_cast<std::chrono::microseconds>(
             now.time_since_epoch()).count();
+// 
             leg.LegOne.SetTarPara(0, 0, 0);
             leg.LegTwo.SetTarPara(0, 0, 0);
             leg.LegThree.SetTarPara(0, 0, 0);
             leg.LegFour.SetTarPara(0, 0, 0);
+//
             this->logger()->info("zhu: {} my:{} target_us:{}", dataFromZhu.data, now_us, target_us);
             zhutxdata.data = 0;
             PublishToZhuTX();
@@ -369,18 +375,15 @@ void actionPlannerNode::UpperTaskF()
 
             if (!fired && target_us > 0 && now_us < target_us)
             {
-                
                 return;
             }
-            
             // 到点了，只触发一次
             if (!fired && target_us > 0 && now_us >= target_us)
             {
                 fired = true;
                 t = 0;
-                
             }
-            
+// 
             // float pos = leg.T2GetMotorRevsByT(t1);
             // float vel = leg.T2GetMotorVelByT(t1);
             float vel1 = leg.LegOne.SinGetMotorVelByT(t1);
@@ -439,26 +442,29 @@ void actionPlannerNode::UpperTaskF()
             // leg.LegTwo.SetTarPosKpKd(4, 0.005);
             // leg.LegThree.SetTarPosKpKd(4, 0.005);
             // leg.LegFour.SetTarPosKpKd(4, 0.005);
-            /*隔周期匹配*/
-            static float last1platepos = 0;
-            static float last2platepos = 0;
-            static float last3platepos = 0;
+//
+            // /*隔周期匹配*/
+            // static float last1platepos = 0;
+            // static float last2platepos = 0;
+            // static float last3platepos = 0;
             
-            plannerNode->logger()->info("nowposplate1:{} 2:{} 3:{} 4:{} nowtar:{} last1:{} last2:{} last3:{};"
-                "nowposmotor1:{} 2:{} 3:{} 4:{} tar:{};"
-                "nowvel1:{} 2:{} 3:{} 4:{} tar1:{} tar2:{}",
-                leg.GetHByTheta((double)leg.LegOne.GetActPos()*3.1415/3), leg.GetHByTheta((double)leg.LegTwo.GetActPos()*3.1415/3) ,
-                leg.GetHByTheta((double)leg.LegThree.GetActPos()*3.1415/3) ,leg.GetHByTheta((double)leg.LegFour.GetActPos()*3.1415/3), 
-                leg.GetHByTheta((double)pos1*3.1415/3), last1platepos, last2platepos, last3platepos,
-                leg.LegOne.GetActPos(), leg.LegTwo.GetActPos(), leg.LegThree.GetActPos(), leg.LegFour.GetActPos(), pos1,
-                leg.LegOne.GetActVel(), leg.LegTwo.GetActVel(), leg.LegThree.GetActVel(), leg.LegFour.GetActVel(), vel1, leg.LegFour.ChangeVel(vel4, pos4,5.f,5.f, 
-                leg.LegThree.GetActPos()));
+            // plannerNode->logger()->info("nowposplate1:{} 2:{} 3:{} 4:{} nowtar:{} last1:{} last2:{} last3:{};"
+            //     "nowposmotor1:{} 2:{} 3:{} 4:{} tar:{};"
+            //     "nowvel1:{} 2:{} 3:{} 4:{} tar1:{} tar2:{}",
+            //     leg.GetHByTheta((double)leg.LegOne.GetActPos()*3.1415/3), leg.GetHByTheta((double)leg.LegTwo.GetActPos()*3.1415/3) ,
+            //     leg.GetHByTheta((double)leg.LegThree.GetActPos()*3.1415/3) ,leg.GetHByTheta((double)leg.LegFour.GetActPos()*3.1415/3), 
+            //     leg.GetHByTheta((double)pos1*3.1415/3), last1platepos, last2platepos, last3platepos,
+            //     leg.LegOne.GetActPos(), leg.LegTwo.GetActPos(), leg.LegThree.GetActPos(), leg.LegFour.GetActPos(), pos1,
+            //     leg.LegOne.GetActVel(), leg.LegTwo.GetActVel(), leg.LegThree.GetActVel(), leg.LegFour.GetActVel(), vel1, leg.LegFour.ChangeVel(vel4, pos4,5.f,5.f, 
+            //     leg.LegThree.GetActPos()));
             
-            last3platepos = last2platepos;
-            last2platepos = last1platepos;
-            last1platepos = leg.GetHByTheta((double)pos1*3.1415/3);
-            
-            if(leg.GetHByTheta((double)leg.LegOne.GetActPos()) >= 147.05 && legok == 0)
+            // last3platepos = last2platepos;
+            // last2platepos = last1platepos;
+            // last1platepos = leg.GetHByTheta((double)pos1*3.1415/3);
+//            
+            if(((leg.GetHByTheta((double)leg.LegOne.GetActPos()) + leg.GetHByTheta((double)leg.LegOne.GetActPos())
+        + leg.GetHByTheta((double)leg.LegOne.GetActPos()) + leg.GetHByTheta((double)leg.LegOne.GetActPos())
+        ) /4 ) >= 147.05 && legok == 0)
             {
                 plannerNode->logger()->info("t{} {}", t1, t);
                 auto now2 = std::chrono::system_clock::now();
@@ -466,7 +472,7 @@ void actionPlannerNode::UpperTaskF()
                     now2.time_since_epoch()).count();
                 plannerNode->logger()->info("my:{}",  now_us2);
             }
-            if ( t >= 500)
+            if ( t >= 500)//2.5s
             {
                 target_us = 0;
                 fired = false;
@@ -478,14 +484,12 @@ void actionPlannerNode::UpperTaskF()
             }
 
 
-            if ( t == 400)
+            if ( t == 400)//2s
             {
                 zhutxdata.data = 1;
                 PublishToZhuTX();
                 zhutxdata.data = 0;
             }
-            
-
             break;
         }
         case leg_pos:
