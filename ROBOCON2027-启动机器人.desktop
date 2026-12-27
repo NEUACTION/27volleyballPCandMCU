@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=ROBOCON2027 启动机器人
+Comment=启动机器人节点并自动完成定位初始化
+Exec=/usr/bin/bash /home/action/Desktop/open2.sh
+Path=/home/action/code/27volleyballmcu/PC2
+Icon=utilities-terminal
+Terminal=true
+Categories=Development;
