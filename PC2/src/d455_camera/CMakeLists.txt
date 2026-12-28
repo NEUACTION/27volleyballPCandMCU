@@ -46,7 +46,7 @@ target_link_libraries(camera
   ${PCL_LIBRARIES}
   CUDA::cudart
   Eigen3::Eigen
-  realsense2
+  realsense2::realsense2
 )
 
 ament_target_dependencies(camera

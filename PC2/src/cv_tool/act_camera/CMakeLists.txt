@@ -20,7 +20,6 @@ find_package(rclcpp REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(OpenCV REQUIRED)
-set(realsense2_DIR "/usr/local/lib/cmake/realsense2" CACHE PATH "" FORCE)
 find_package(realsense2 REQUIRED)
 find_package(record_and_buffer REQUIRED)
 
@@ -37,9 +36,11 @@ target_include_directories(act_camera PUBLIC
     ${OpenCV_INCLUDE_DIRS}
 )
 
+set_target_properties(act_camera PROPERTIES INSTALL_RPATH_USE_LINK_PATH TRUE)
+
 target_link_libraries(act_camera PUBLIC
     ${OpenCV_LIBS}
-    realsense2
+    realsense2::realsense2
 )
 
 ament_target_dependencies(act_camera PUBLIC
