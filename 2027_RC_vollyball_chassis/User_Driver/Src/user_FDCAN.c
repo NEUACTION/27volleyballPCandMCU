@@ -28,8 +28,8 @@
 // #define FDCAN1_TX_INTERFRAME_DELAY_US      (500U)
 // #define FDCAN3_TX_INTERFRAME_DELAY_US      (500U) 
 
-/* 宏：FDCAN1 两帧发送间隔；当前启用值为 200 微秒，旧的 500/0 值保持屏蔽。 */
-#define FDCAN1_TX_INTERFRAME_DELAY_US      (200U)
+/* CAN1 发送任务沿用 R1 舵轮总线的帧间延时，单位微秒。 */
+#define FDCAN1_TX_INTERFRAME_DELAY_US      (540U)
 /* 宏：FDCAN3 两帧发送间隔；当前启用值为 450 微秒，旧的 500/0 值保持屏蔽。 */
 #define FDCAN3_TX_INTERFRAME_DELAY_US      (450U) 
 
@@ -267,6 +267,14 @@ int User_FDCAN_SendMsg(FDCAN_HandleTypeDef *hfdcan, uint8_t *data, uint8_t data_
 	QueueHandle_t tx_queue = NULL;
 	if (hfdcan == &hfdcan1)
 	{
+		/* 同一总线上的驱动器会先复制整帧再判断 ID，不能靠更换 ID 隔离长帧。 */
+		const uint32_t id = stdId - DRIVER_SERVER_BASE_ID;
+		const bool wheel = id == WHEEL1 || id == WHEEL2 ||
+		                   id == WHEEL3 || id == WHEEL4;
+		if (wheel ? data_len != CHASSIS_CTRL_FRAME_LEN : CHASSIS_CAN1_ONLY)
+		{
+			return -3;
+		}
 		tx_queue = s_fdcan1_tx_queue;
 	}
 	else if (hfdcan == &hfdcan3)

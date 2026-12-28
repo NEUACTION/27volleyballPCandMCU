@@ -5,6 +5,7 @@
         }
     ],
     "settings": {
+        "EIDE.ARM.GCC.InstallDirectory": "C:/Users/Administrator/AppData/Local/stm32cube/bundles/gnu-tools-for-stm32/14.3.1+st.2",
         "terminal.integrated.shellIntegration.enabled": false,
         "clangd.arguments": [
             "--header-insertion=never"

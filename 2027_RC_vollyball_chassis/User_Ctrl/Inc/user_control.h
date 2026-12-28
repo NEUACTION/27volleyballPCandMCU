@@ -12,12 +12,7 @@ extern "C" {
 #include "user_FDCAN.h"
 #include "user_communication.h"
 
-//各电机ID宏定义
-#define WHEEL1          (0x0B)//11
-#define WHEEL2          (0x0C)//12
-#define WHEEL3          (9)//9
-#define WHEEL4          (0x0A)//10
-
+/* 舵轮编号由 user_FDCAN.h 统一定义，以下为上层机构编号。 */
 #define LEG1			 (5)
 /* 宏：腿部电机 2 的驱动器 ID；当前启用并用于上层 CAN 的控制与解析。 */
 #define LEG2			 (6)

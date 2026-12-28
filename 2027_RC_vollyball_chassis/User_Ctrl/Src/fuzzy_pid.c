@@ -47,8 +47,7 @@ static float ClampFloat(float value, float lower, float upper)
  * @param right 三角形右端点。
  * @return 范围为0至1的隶属度。
  */
-static float TriangleMembership(float value, float left,
-                                float peak, float right)
+static float triangular_mf(float value, float left, float peak, float right)
 {
   if (value <= left || value >= right)
   {
@@ -72,7 +71,7 @@ static float TriangleMembership(float value, float left,
  * @param set 需要计算的模糊集合。
  * @return 当前误差属于指定集合的程度，范围为0至1。
  */
-static float ErrorMembership(float error, float initialError, FuzzySet_t set)
+static float get_error_membership(float error, float initialError, FuzzySet_t set)
 {
   float normalizedError;
 
@@ -89,27 +88,27 @@ static float ErrorMembership(float error, float initialError, FuzzySet_t set)
   switch (set)
   {
     case FUZZY_NB:
-      return TriangleMembership(normalizedError, -0.8f, -0.6f, -0.4f);
+      return triangular_mf(normalizedError, -0.8f, -0.6f, -0.4f);
     case FUZZY_NM:
-      return TriangleMembership(normalizedError, -0.5f, -0.3f, -0.25f);
+      return triangular_mf(normalizedError, -0.5f, -0.3f, -0.25f);
     case FUZZY_NE:
-      return TriangleMembership(normalizedError, -0.3f, -0.22f, -0.16f);
+      return triangular_mf(normalizedError, -0.3f, -0.22f, -0.16f);
     case FUZZY_NS:
-      return TriangleMembership(normalizedError, -0.2f, -0.05f, -0.049f);
+      return triangular_mf(normalizedError, -0.2f, -0.05f, -0.049f);
     case FUZZY_ZO:
-      return TriangleMembership(normalizedError, -0.05f, 0.0f, 0.05f);
+      return triangular_mf(normalizedError, -0.05f, 0.0f, 0.05f);
     case FUZZY_PL:
-      return TriangleMembership(normalizedError, 0.06f, 0.1f, 0.13f);
+      return triangular_mf(normalizedError, 0.06f, 0.1f, 0.13f);
     case FUZZY_PF:
-      return TriangleMembership(normalizedError, 0.0f, 0.04f, 0.08f);
+      return triangular_mf(normalizedError, 0.0f, 0.04f, 0.08f);
     case FUZZY_PS:
-      return TriangleMembership(normalizedError, 0.1f, 0.17f, 0.24f);
+      return triangular_mf(normalizedError, 0.1f, 0.17f, 0.24f);
     case FUZZY_PM:
-      return TriangleMembership(normalizedError, 0.2f, 0.45f, 0.53f);
+      return triangular_mf(normalizedError, 0.2f, 0.45f, 0.53f);
     case FUZZY_PG:
-      return TriangleMembership(normalizedError, 0.5f, 0.6f, 0.8f);
+      return triangular_mf(normalizedError, 0.5f, 0.6f, 0.8f);
     case FUZZY_PB:
-      return TriangleMembership(normalizedError, 0.7f, 1.0f, 1.1f);
+      return triangular_mf(normalizedError, 0.7f, 1.0f, 1.1f);
     default:
       return 0.0f;
   }
@@ -122,7 +121,7 @@ static float ErrorMembership(float error, float initialError, FuzzySet_t set)
  * @param set 需要计算的模糊集合。
  * @return 当前误差变化量属于指定集合的程度，范围为0至1。
  */
-static float ErrorChangeMembership(float errorChange, float initialError, FuzzySet_t set)
+static float get_error_change_membership(float errorChange, float initialError, FuzzySet_t set)
 {
   float normalizedChange;
 
@@ -135,23 +134,23 @@ static float ErrorChangeMembership(float errorChange, float initialError, FuzzyS
   switch (set)
   {
     case FUZZY_PB:
-      return TriangleMembership(normalizedChange, -1.0f, -0.72f, -0.7f);
+      return triangular_mf(normalizedChange, -1.0f, -0.72f, -0.7f);
     case FUZZY_PG:
-      return TriangleMembership(normalizedChange, -0.7f, -0.67f, -0.6f);
+      return triangular_mf(normalizedChange, -0.7f, -0.67f, -0.6f);
     case FUZZY_PM:
-      return TriangleMembership(normalizedChange, -0.6f, -0.5f, -0.45f);
+      return triangular_mf(normalizedChange, -0.6f, -0.5f, -0.45f);
     case FUZZY_PS:
-      return TriangleMembership(normalizedChange, -0.4f, -0.3f, -0.25f);
+      return triangular_mf(normalizedChange, -0.4f, -0.3f, -0.25f);
     case FUZZY_PF:
-      return TriangleMembership(normalizedChange, -0.3f, -0.2f, -0.1f);
+      return triangular_mf(normalizedChange, -0.3f, -0.2f, -0.1f);
     case FUZZY_ZO:
-      return TriangleMembership(normalizedChange, -0.1f, 0.0f, 0.1f);
+      return triangular_mf(normalizedChange, -0.1f, 0.0f, 0.1f);
     case FUZZY_NS:
-      return TriangleMembership(normalizedChange, 0.1f, 0.15f, 0.2f);
+      return triangular_mf(normalizedChange, 0.1f, 0.15f, 0.2f);
     case FUZZY_NE:
-      return TriangleMembership(normalizedChange, 0.2f, 0.4f, 0.6f);
+      return triangular_mf(normalizedChange, 0.2f, 0.4f, 0.6f);
     case FUZZY_NM:
-      return TriangleMembership(normalizedChange, 0.5f, 0.8f, 1.0f);
+      return triangular_mf(normalizedChange, 0.5f, 0.8f, 1.0f);
     default:
       return 0.0f;
   }
@@ -161,7 +160,7 @@ static float ErrorChangeMembership(float errorChange, float initialError, FuzzyS
  * @brief 根据误差和误差变化量构建模糊 PID 规则表。
  * @param pid 需要写入规则表的 PID 实例。
  */
-static void SetRules(FuzzyPID_t *pid)
+static void setup_fuzzy_rules(FuzzyPID_t *pid)
 {
   pid->rule_count = 0U;
   FUZZY_RULE(NB,PB,-.00200f,0,.00015f);
@@ -275,7 +274,7 @@ void FuzzyPID_Init(FuzzyPID_t *pid, float kp, float ki, float kd, float startErr
   pid->integral_limit = 1.0f;
   pid->output_limit = 16.0f;
   pid->speed_limit = 3000.0f;
-  SetRules(pid);
+  setup_fuzzy_rules(pid);
 }
 
 /**
@@ -303,40 +302,25 @@ void FuzzyPID_Reset(FuzzyPID_t *pid, float startError, float boost)
 }
 
 /**
- * @brief 根据当前误差及误差变化量计算模糊 PID 输出。
- * @param pid PID 实例指针。
+ * @brief 根据模糊规则和制动距离更新 PID 增益。
+ * @param pid 待调整的 PID 实例。
  * @param error 当前控制误差。
- * @param errorChange 当前误差变化量。
- * @return 经限幅后的控制输出。
+ * @param errorChange 限幅后的误差变化量。
  */
-float FuzzyPID_Compute(FuzzyPID_t *pid, float error, float errorChange)
+static void fuzzy_adjust_pid(FuzzyPID_t *pid, float error, float errorChange)
 {
   float sumKp = 0.0f;
   float sumKi = 0.0f;
   float sumKd = 0.0f;
   float totalWeight = 1.0e-7f;
-  float improve;
-  float output;
-
-  if (pid == NULL)
-  {
-    return 0.0f;
-  }
-  if (fabsf(error) < 1.0e-6f)
-  {
-    error = 0.0001f;
-  }
-
-  errorChange = ClampFloat(errorChange, -pid->speed_limit, pid->speed_limit);
-  pid->boost_factor = pid->init_error * pid->boost;
-  improve = fabsf((pid->boost_factor + error) / error);
 
   /* 采用取小规则激活度并加权合成各条模糊规则的增益修正量。 */
   for (uint8_t i = 0U; i < pid->rule_count; i++)
   {
     FuzzyRule_t *rule = &pid->rules[i];
-    float errorWeight = ErrorMembership(error, pid->init_error, rule->error_set);
-    float changeWeight = ErrorChangeMembership(errorChange, pid->init_error, rule->error_change_set);
+    float errorWeight = get_error_membership(error, pid->init_error, rule->error_set);
+    float changeWeight = get_error_change_membership(
+        errorChange, pid->init_error, rule->error_change_set);
     float weight = fminf(errorWeight, changeWeight);
 
     if (weight > 0.0f)
@@ -391,6 +375,34 @@ float FuzzyPID_Compute(FuzzyPID_t *pid, float error, float errorChange)
   pid->kp = ClampFloat(pid->kp, 0.002f, fabsf(error) >= 300.0f ? 0.023f : 0.028f);
   pid->ki = ClampFloat(pid->ki, 0.0f, 0.00035f);
   pid->kd = ClampFloat(pid->kd, 0.0f, 0.0002f);
+}
+
+/**
+ * @brief 根据当前误差及误差变化量计算模糊 PID 输出。
+ * @param pid PID 实例指针。
+ * @param error 当前控制误差。
+ * @param errorChange 当前误差变化量。
+ * @return 经限幅后的控制输出。
+ */
+float fuzzy_pid_compute(FuzzyPID_t *pid, float error, float errorChange)
+{
+  float improve;
+  float output;
+
+  if (pid == NULL)
+  {
+    return 0.0f;
+  }
+  if (fabsf(error) < 1.0e-6f)
+  {
+    error = 0.0001f;
+  }
+
+  errorChange = ClampFloat(errorChange, -pid->speed_limit, pid->speed_limit);
+  pid->boost_factor = pid->init_error * pid->boost;
+  improve = fabsf((pid->boost_factor + error) / error);
+
+  fuzzy_adjust_pid(pid, error, errorChange);
 
   pid->integral += error * improve * FUZZY_PID_DT;
   if (error * pid->prev_error <= 0.0f)
@@ -423,7 +435,7 @@ float FuzzyPID_Compute(FuzzyPID_t *pid, float error, float errorChange)
  * @param pid PID 实例指针。
  * @return 当前比例增益，空指针时返回零。
  */
-float FuzzyPID_GetKp(const FuzzyPID_t *pid)
+float Getadjustkp(const FuzzyPID_t *pid)
 {
   return pid != NULL ? pid->kp : 0.0f;
 }
@@ -433,7 +445,7 @@ float FuzzyPID_GetKp(const FuzzyPID_t *pid)
  * @param pid PID 实例指针。
  * @return 当前积分增益，空指针时返回零。
  */
-float FuzzyPID_GetKi(const FuzzyPID_t *pid)
+float Getadjustki(const FuzzyPID_t *pid)
 {
   return pid != NULL ? pid->ki : 0.0f;
 }
@@ -443,7 +455,7 @@ float FuzzyPID_GetKi(const FuzzyPID_t *pid)
  * @param pid PID 实例指针。
  * @return 当前微分增益，空指针时返回零。
  */
-float FuzzyPID_GetKd(const FuzzyPID_t *pid)
+float Getadjustkd(const FuzzyPID_t *pid)
 {
   return pid != NULL ? pid->kd : 0.0f;
 }

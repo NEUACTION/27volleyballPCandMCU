@@ -17,12 +17,12 @@ static int Fdcan_ReportStdIdToDriverNum(uint32_t stdId, uint8_t *outDriverNum)
 	}
 	
 	const uint32_t dn = stdId - DRIVER_CLIENT_BASE_ID;
-		if ((dn < 1U) || (dn > 64U))
-		{
-			return -1;
-		}
-		*outDriverNum = (uint8_t)dn;
-		return 0;
+	if ((dn < 1U) || (dn > 64U))
+	{
+		return -1;
+	}
+	*outDriverNum = (uint8_t)dn;
+	return 0;
 	
 }
 
@@ -42,22 +42,25 @@ static void User_FDCAN_RxTaskParse(const UserFDCAN_RxMsg_t *msg)
 		return;
 	}
 
-    /* 舵轮的角度和速度必须来自同一帧，静默回复不能刷新心跳。 */
-    if (msg->bus == &hfdcan1) {
+    /* 同一帧 32 字节反馈中，车轮航向角和轮向转速各占一个 8 字节数据块，二者齐全才刷新心跳。 */
+    if (msg->bus == &hfdcan1)
+	{
         SteeringWheelMsg_t *wheel = NULL;
         uint8_t *hb = NULL;
-        switch (dn) {
+        switch (dn)
+		{
             case WHEEL1: wheel = &wheel1Msg; hb = &HB.wheel1; break;
             case WHEEL2: wheel = &wheel2Msg; hb = &HB.wheel2; break;
             case WHEEL3: wheel = &wheel3Msg; hb = &HB.wheel3; break;
             case WHEEL4: wheel = &wheel4Msg; hb = &HB.wheel4; break;
             default: break;
         }
-        if (wheel) {
-            if (msg->header.IdType != FDCAN_STANDARD_ID ||
-                msg->header.RxFrameType != FDCAN_DATA_FRAME) return;
+        if (wheel)
+		{
+            if (msg->header.IdType != FDCAN_STANDARD_ID || msg->header.RxFrameType != FDCAN_DATA_FRAME) return;
             taskENTER_CRITICAL();
-            if (GetSteeringWheelMsg(wheel, msg->data, msg->data_len)) {
+            if (GetSteeringWheelMsg(wheel, msg->data, msg->data_len))
+			{
                 wheel->rx_tick = xTaskGetTickCount();
                 wheel->valid = true;
                 *hb = 0;
@@ -88,7 +91,7 @@ static void User_FDCAN_RxTaskParse(const UserFDCAN_RxMsg_t *msg)
 		// 			  (unsigned int)(msg_data[1] & 0x0FU));
 		// 	}
 		// }
-		/* FDCAN1: 四个舵轮与腿部反馈均由此总线解析。 */
+		/* FDCAN1：这里只解析四个腿部电机的反馈，舵轮反馈已在上方处理。 */
 		if (msg->bus == &hfdcan1)
 		{
 			switch (dn)
@@ -341,7 +344,8 @@ void User_Task(void *argument)
 
 		
         /* 独立调试路径负责准备、运行和停车，禁止同时调度上层电机。 */
-        if (ChassisControl()) {
+        if (ChassisControl())
+		{
             reset_flag = false;
             continue;
         }

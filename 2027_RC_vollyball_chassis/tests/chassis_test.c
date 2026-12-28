@@ -35,14 +35,23 @@ static void move(float x, float y)
     ChassisStep(a, true, true, true);
 }
 
-static void simulate(float x, float y)
+/* 从就绪或到达状态接受下一目标，模拟车轮航向响应和轮向反馈量化。 */
+static void follow_yaw(float x, float y, float yaw)
 {
-    prepare();
     move(x,y);
+    assert(chassis.state == CH_RUN && chassis.cycles == 1U);
+    assert(chassis.target_x == x && chassis.target_y == y);
+    /* 在接受目标后注入里程计偏航，后续仅靠模拟轮反馈闭环复位。 */
+    assert(chassis.yaw_rad == 0.0f);
+    chassis.yaw_rad = yaw;
     for (int t=0; t<4100 && chassis.state==CH_RUN; ++t) {
         for (int i=0; i<4; ++i) {
             ChWheel g = chassis.out[i];
             assert(fabsf(g.rps) <= CHASSIS_MAX_RPS);
+            if (yaw == 0.0f && chassis.yaw_cmd_rad_s == 0.0f) {
+                float speed = fabsf(g.rps) * CHASSIS_DIAMETER_MM * 3.14159265f;
+                assert(speed <= CHASSIS_MAX_MM_S + 0.01f);
+            }
             float diff = g.deg - a[i].deg;
             assert(fabsf(diff) <= 90.01f);
             if (fabsf(diff)>5.01f) zero_speed();
@@ -51,26 +60,87 @@ static void simulate(float x, float y)
             a[i].rps = truncf(g.rps*1000)/1000;
         }
         ChassisStep(a, true, true, true);
+        assert(fabsf(chassis.yaw_cmd_rad_s) <= CHASSIS_YAW_MAX_RAD_S);
+        if (t == 0 && yaw != 0.0f) {
+            assert(chassis.state == CH_RUN);
+            assert(chassis.yaw_cmd_rad_s * yaw < 0.0f);
+        }
     }
     assert(chassis.state==CH_DONE);
+    assert(fabsf(chassis.yaw_error_rad) <= CHASSIS_YAW_TOL_DEG * 0.017453293f);
+    assert(chassis.yaw_cmd_rad_s == 0.0f);
     assert(hypotf(x-chassis.x_mm,y-chassis.y_mm)<=CHASSIS_TOL_MM);
     zero_speed();
     printf("goal %.0f %.0f  estimated %.1f %.1f\n",x,y,chassis.x_mm,chassis.y_mm);
 }
 
+static void follow(float x, float y)
+{
+    follow_yaw(x,y,0.0f);
+}
+
+static void simulate(float x, float y)
+{
+    prepare();
+    follow(x,y);
+}
+
 int main(void)
 {
+    printf("CHASSIS_PID_MODE=%u\n", (unsigned)CHASSIS_PID_MODE);
     for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++)
         simulate(i*707.0f,j*707.0f);
     simulate(1000,500);
     simulate(1500,0);
+    /* 不重新使能，连续接受短程反向和斜向目标。 */
+    follow(-60,0);
+    follow(0,80);
+    follow(30,-40);
+    follow(6,0);
+    follow(0,0);
+    follow_yaw(0,0,0.25f);
+    follow_yaw(0,0,-0.25f);
+    follow_yaw(500,0,0.08f);
+    follow_yaw(0,-500,-0.08f);
+    follow_yaw(300,400,0.12f);
+    prepare(); move(0,0);
+    /* 跨过整圈时按最短角纠偏，禁用后立即清零。 */
+    chassis.yaw_rad = 6.2f;
+    ChassisStep(a,true,true,true);
+    assert(chassis.yaw_cmd_rad_s > 0.0f);
+    chassis_cmd.enable = 0;
+    ChassisStep(a,true,true,true);
+    assert(chassis.state == CH_OFF && chassis.yaw_cmd_rad_s == 0.0f);
+    zero_speed();
+    prepare(); move(0,0);
+    chassis.yaw_rad = 0.1f;
+    for (int i=0;i<405;++i) ChassisStep(a,true,true,true);
+    assert(chassis.fault==CH_STALLED);
+    zero_speed();
+    assert(chassis.yaw_cmd_rad_s==0.0f);
     ChWheel g[4];
-    a[0].deg = 149;
+    /* 从复位位置向右、左、前、后平移，独立检查车轮航向和轮向正负。 */
+    const ChWheel reset[4] = {0};
+    const float directions[4][2] = {{100,0},{-100,0},{0,100},{0,-100}};
+    const float angles[2][4] = {{15,-15,15,-15},{-75,75,-75,75}};
+    const int signs[2][4] = {{-1,1,1,1},{-1,-1,1,-1}};
+    for (int d=0; d<4; ++d) {
+        assert(ChassisInverse(directions[d][0],directions[d][1],0,reset,g));
+        for (int i=0; i<4; ++i) {
+            assert(fabsf(g[i].deg-angles[d/2][i]) < 0.01f);
+            assert(g[i].rps*signs[d/2][i]*(d%2 ? -1 : 1) > 0);
+        }
+        float x,y,wz;
+        ChassisForward(g,&x,&y,&wz);
+        assert(fabsf(x-directions[d][0])<0.01f && fabsf(y-directions[d][1])<0.01f && fabsf(wz)<0.001f);
+    }
+    /* 1 号轮跨越方向角边界时只转 2°，多圈反馈下也保持就近反转。 */
+    a[0].deg = 16;
     assert(ChassisInverse(-100,-1.7455f,0,a,g));
-    assert(fabsf(g[0].deg-151)<0.01f);
-    a[0].deg = 690;
-    assert(ChassisInverse(-100,0,0,a,g));
-    assert(g[0].deg==690 && g[0].rps<0);
+    assert(fabsf(g[0].deg-14)<0.01f);
+    a[0].deg = 735;
+    assert(ChassisInverse(100,0,0,a,g));
+    assert(g[0].deg==735 && g[0].rps<0);
     float vx,vy,w;
     assert(ChassisInverse(30,-50,0,a,g));
     ChassisForward(g,&vx,&vy,&w);

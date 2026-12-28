@@ -5,30 +5,54 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/* 横向和纵向半轮距可由编译选项覆盖，数值单位均为 mm。 */
-#ifndef CHASSIS_HALF_X_MM
 #define CHASSIS_HALF_X_MM (345.0f) /* 车体中心到左、右轮心的横向半距，单位 mm。 */
-#endif
-#ifndef CHASSIS_HALF_Y_MM
 #define CHASSIS_HALF_Y_MM (382.0f) /* 车体中心到前、后轮心的纵向半距，单位 mm。 */
-#endif
 
 #define CHASSIS_DIAMETER_MM       (52.0f)  //轮径
 /* 控制周期：底盘控制任务的目标周期，单位 s。 */
 #define CHASSIS_DT                (0.005f)
-/* 轮速上限：行走轮输出端转速限制，单位 r/s。 */
+/* 轮速上限：轮向输出端转速限制，单位 r/s。 */
 #define CHASSIS_MAX_RPS           (1.0f)
-/* 轮速变化率：行走轮输出端加减速限制，单位 r/s^2。 */
+/* 轮速变化率：轮向输出端加减速限制，单位 r/s^2。 */
 #define CHASSIS_ACCEL_RPS2        (2.0f)
 /* 车体速度上限：目标跟随控制的平移速度限制，单位 mm/s。 */
 #define CHASSIS_MAX_MM_S          (120.0f)
-/* 位置比例系数：位置误差到平移速度的比例增益，单位 1/s。 */
-#define CHASSIS_KP                (1.5f)
+#define NORMAL_PID 1 /* 普通位置 PID。 */
+#define FUZZY_PID  2 /* 模糊位置 PID。 */
+
+/* 选择平移控制方式，切换后重新编译并烧录。车体航向环始终使用普通 PID。 */
+#ifndef CHASSIS_PID_MODE
+#define CHASSIS_PID_MODE NORMAL_PID
+#endif
+#if CHASSIS_PID_MODE != NORMAL_PID && CHASSIS_PID_MODE != FUZZY_PID
+#error "CHASSIS_PID_MODE must be NORMAL_PID or FUZZY_PID"
+#endif
+
+/* 普通 PID 的 X、Y 轴共用以下增益，积分分别保存，输出单位为 mm/s。 */
+#define CHASSIS_KP                (1.5f)  /* 位置比例增益，单位 1/s。 */
+#define CHASSIS_KI                (0.0f)  /* 位置积分增益，单位 1/s²。 */
+#define CHASSIS_KD                (0.0f)  /* 速度反馈增益，无量纲。 */
+#define CHASSIS_I_LIMIT_MM_S      (20.0f) /* 单轴积分项速度上限，单位 mm/s。 */
+
+/* 模糊 PID 沿用 PC 端轮向转速尺度，自适应增益仅更新运行实例。 */
+#define CHASSIS_FUZZY_KP          (0.00220f) /* 初始比例增益。 */
+#define CHASSIS_FUZZY_KI          (0.0f)     /* 初始积分增益。 */
+#define CHASSIS_FUZZY_KD          (0.0f)     /* 初始微分增益。 */
+#define CHASSIS_FUZZY_BOOST       (0.0f)     /* 初始误差补偿系数。 */
+
+/* 两种位置环共用普通车体航向 PID，每次接受目标时以当前车头方向为零。 */
+#define CHASSIS_YAW_KP            (1.5f)  /* 车体航向比例增益，单位 1/s。 */
+#define CHASSIS_YAW_KI            (0.0f)  /* 车体航向积分增益，单位 1/s²。 */
+#define CHASSIS_YAW_KD            (0.0f)  /* 角速度反馈增益，无量纲。 */
+#define CHASSIS_YAW_I_LIMIT       (0.02f) /* 车体航向积分项限幅，单位 rad/s。 */
+#define CHASSIS_YAW_MAX_RAD_S     (0.08f) /* 最大纠偏角速度，单位 rad/s。 */
+#define CHASSIS_YAW_TOL_DEG       (1.0f)  /* 车体航向误差容许范围，单位度。 */
+
 /* 到达误差：估算位置与目标位置允许的距离，单位 mm。 */
 #define CHASSIS_TOL_MM            (5.0f)
 /* 目标距离上限：限制单次调试运动的最大距离，单位 mm。 */
 #define CHASSIS_MAX_TRAVEL_MM     (1500.0f)
-/* 反馈有效期：舵角和轮速反馈允许的最大年龄，单位 ms。 */
+/* 反馈有效期：车轮航向角和轮速反馈允许的最大年龄，单位 ms。 */
 #define CHASSIS_FEEDBACK_MS       (40U)
 
 /* 底盘运行状态。 */
@@ -52,8 +76,8 @@ typedef enum
   CH_TIMEOUT,   /* 单次运动超过允许时间。 */
   CH_QUEUE,     /* CAN 发送队列无法接收舵轮指令。 */
   CH_TIMING,    /* 运动控制周期超出允许时限。 */
-  CH_CONFIG,    /* 机械几何参数配置无效。 */
-  CH_STALLED    /* 位置估算长期没有接近目标。 */
+  CH_CONFIG,    /* 逆解输入或计算结果无效。 */
+  CH_STALLED    /* 平移或原地纠偏长期无进展。 */
 } ChFault;
 
 /* 调试命令：由调试器或上层控制逻辑写入。 */
@@ -65,11 +89,11 @@ typedef struct
   uint32_t go;     /* 写 1 接受一次目标，读取后自动清零。 */
 } ChCommand;
 
-/* 舵轮数据：舵角用 degree 表示，行走轮转速用 r/s 表示。 */
+/* 舵轮数据：车轮航向角用 degree 表示，轮向转速用 r/s 表示。 */
 typedef struct
 {
-  float deg; /* 舵向实际值或目标值，单位 degree。 */
-  float rps; /* 行走轮实际转速或目标转速，单位 r/s。 */
+  float deg; /* 车轮航向反馈或目标，单位 °，复位为零，俯视顺时针为正。 */
+  float rps; /* 轮向实际转速或目标转速，单位 r/s。 */
 } ChWheel;
 
 /* 底盘运行数据：保存里程计、目标、轮目标和故障诊断计数。 */
@@ -79,7 +103,10 @@ typedef struct
   ChFault fault;        /* 最近一次故障原因。 */
   float x_mm;           /* 起始坐标系下估算的 X 位置，单位 mm。 */
   float y_mm;           /* 起始坐标系下估算的 Y 位置，单位 mm。 */
-  float yaw_rad;        /* 起始坐标系下估算的航向变化，单位 rad。 */
+  float yaw_rad;        /* 相对起步方向的车体航向，单位 rad，俯视逆时针为正。 */
+  float yaw_error_rad;  /* 回到起步时的车体航向所需的最短转角，单位 rad。 */
+  float yaw_cmd_rad_s;  /* 送入逆解的纠偏角速度，单位 rad/s。 */
+  float yaw_i_rad_s;    /* 车体航向积分项，单位 rad/s。 */
   float vx_mm_s;        /* 估算的车体 X 速度，单位 mm/s。 */
   float vy_mm_s;        /* 估算的车体 Y 速度，单位 mm/s。 */
   float wz_rad_s;       /* 估算的车体角速度，单位 rad/s。 */
@@ -89,7 +116,9 @@ typedef struct
   ChWheel out[4];       /* WHEEL1 至 WHEEL4 的角度和轮速目标。 */
   uint32_t cycles;      /* 当前阶段累计控制周期数。 */
   uint32_t settled;     /* 连续满足静止或到达条件的周期数。 */
-  uint32_t no_progress; /* 位置未有效接近目标的连续周期数。 */
+  uint32_t no_progress; /* 平移或原地纠偏无进展的连续周期数。 */
+  float best_yaw_rad;   /* 位置达标后用于判断纠偏进展的车体航向误差绝对值。 */
+  bool correcting_yaw;  /* 位置已达标，仅剩车体航向需要纠正。 */
   float best_mm;        /* 本次运动中最小的目标剩余距离，单位 mm。 */
 } ChMotion;
 
@@ -105,9 +134,9 @@ extern ChMotion chassis;
  * @param vx 车体 X 方向速度，单位 mm/s。
  * @param vy 车体 Y 方向速度，单位 mm/s。
  * @param wz 车体角速度，单位 rad/s。
- * @param actual 四个舵轮当前角度和行走轮转速。
- * @param goal 输出四个舵轮目标角度和行走轮转速。
- * @return 参数和机械几何配置有效时返回 true，否则返回 false。
+ * @param actual 四个舵轮当前角度和轮向转速。
+ * @param goal 输出四个舵轮目标角度和轮向转速。
+ * @return 输入指针和运动数据有效时返回 true，否则返回 false。
  * @note 旋转解算需要填写有效的 X、Y 半轮距。
  */
 bool ChassisInverse(float vx, float vy, float wz,
@@ -115,23 +144,23 @@ bool ChassisInverse(float vx, float vy, float wz,
 
 /**
  * @brief 根据舵轮反馈估算车体平移速度和角速度。
- * @param actual 四个舵轮实际角度和行走轮转速。
+ * @param actual 四个舵轮实际角度和轮向转速。
  * @param vx 输出车体 X 方向速度，单位 mm/s。
  * @param vy 输出车体 Y 方向速度，单位 mm/s。
  * @param wz 输出车体角速度，单位 rad/s。
- * @note 未填写半轮距时，角速度输出为零。
+ * @note 角速度由四个轮心的速度和安装位置共同估算。
  */
 void ChassisForward(const ChWheel actual[4], float *vx, float *vy, float *wz);
 
 /**
- * @brief 记录底盘故障并清除行走轮目标速度。
+ * @brief 记录底盘故障并清除轮向目标速度。
  * @param reason 需要记录的故障原因。
  */
 void ChassisFault(ChFault reason);
 
 /**
  * @brief 执行一次准备、里程计和目标点跟随控制。
- * @param actual 四个舵轮实际角度和行走轮转速。
+ * @param actual 四个舵轮实际角度和轮向转速。
  * @param fresh 四个反馈是否全部有效且未过期。
  * @param permitted 安全保护和运行模式是否许可控制。
  * @param start 上层启动信号或独立调试模式许可。

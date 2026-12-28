@@ -19,6 +19,16 @@ extern "C" {
 /* 宏：主控下发标准帧 ID 基值；命令帧 ID 按基值及驱动器编号/模式生成。 */
 #define DRIVER_SERVER_BASE_ID	                (0x300) /* 主控下发：0x300 + DriverNum (+ CMDmode) */
 
+/* 底盘调试时 CAN1 只发舵轮点对点指令。该限制无法过滤其他节点的反馈。 */
+#ifndef CHASSIS_CAN1_ONLY
+#define CHASSIS_CAN1_ONLY (1U)
+#endif
+#define CHASSIS_CTRL_FRAME_LEN (16U) /* 驱动器接收的完整指令长度，单位字节。 */
+#define WHEEL1 (0x0BU) /* 一号舵轮驱动器编号。 */
+#define WHEEL2 (0x0CU) /* 二号舵轮驱动器编号。 */
+#define WHEEL3 (0x09U) /* 三号舵轮驱动器编号。 */
+#define WHEEL4 (0x0AU) /* 四号舵轮驱动器编号。 */
+
 /* 错误标识符 */
 /* 宏：编码器错误回报标识；驱动器协议解析时识别。 */
 #define IDENTIFIER_ENCODER_ERROR                (0xEE)
@@ -92,7 +102,7 @@ void User_FDCAN_Init(void);
 /* 函数声明：启用工程配置的 FDCAN 控制器；启动流程调用。 */
 void FDCAN_ENABLE(void);
 
-/* 函数声明：向指定总线发送标准 ID 数据；timeout_ms 控制等待时间，返回发送状态。 */
+/* 发送标准帧，timeout_ms 为入队等待时间。返回 0 表示成功，-1 表示参数或队列无效，-2 表示入队失败，-3 表示 CAN1 指令被拦截。 */
 int User_FDCAN_SendMsg(FDCAN_HandleTypeDef *hfdcan, uint8_t *data, uint8_t data_len, uint32_t stdId, uint32_t timeout_ms);
 typedef struct
 {

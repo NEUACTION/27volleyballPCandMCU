@@ -85,28 +85,28 @@ void FuzzyPID_Reset(FuzzyPID_t *pid, float start_error, float boost);
  * @param error_change 当前误差变化量。
  * @return 经过输出限幅的控制量。
  */
-float FuzzyPID_Compute(FuzzyPID_t *pid, float error, float error_change);
+float fuzzy_pid_compute(FuzzyPID_t *pid, float error, float error_change);
 
 /**
  * @brief 读取当前比例增益。
  * @param pid PID 实例指针。
  * @return 当前比例增益，空指针时返回零。
  */
-float FuzzyPID_GetKp(const FuzzyPID_t *pid);
+float Getadjustkp(const FuzzyPID_t *pid);
 
 /**
  * @brief 读取当前积分增益。
  * @param pid PID 实例指针。
  * @return 当前积分增益，空指针时返回零。
  */
-float FuzzyPID_GetKi(const FuzzyPID_t *pid);
+float Getadjustki(const FuzzyPID_t *pid);
 
 /**
  * @brief 读取当前微分增益。
  * @param pid PID 实例指针。
  * @return 当前微分增益，空指针时返回零。
  */
-float FuzzyPID_GetKd(const FuzzyPID_t *pid);
+float Getadjustkd(const FuzzyPID_t *pid);
 
 #ifdef __cplusplus
 }

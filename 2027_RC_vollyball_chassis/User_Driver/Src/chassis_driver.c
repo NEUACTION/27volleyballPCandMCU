@@ -3,21 +3,21 @@
 
 #include <string.h>
 
-/* 舵轮控制帧长度，单位 byte。 */
-#define CHASSIS_CTRL_FRAME_LEN (16U)
-/* 舵轮反馈帧长度，单位 byte。 */
+/* 每个反馈子帧占 8 字节，首字节为标识。 */
+#define CHASSIS_SUBFRAME_LEN (8U)
+/* 包含完整运动反馈的 CAN 帧长度，单位字节。 */
 #define CHASSIS_FEEDBACK_FRAME_LEN (32U)
-/* 舵角反馈缩放倍率：协议整数每 10 个单位表示 1 degree。 */
+/* 车轮航向角反馈缩放倍率：协议整数每 10 个单位表示 1 degree。 */
 #define CHASSIS_POS_SCALE (10.0f)
 /* 轮速反馈缩放倍率：协议整数每 1000 个单位表示 1 r/s。 */
 #define CHASSIS_VEL_SCALE (1000.0f)
 
 /**
- * @brief 打包并发送舵向位置、行走轮速度和灯板颜色命令。
+ * @brief 打包并发送车轮航向角、轮向速度和灯板颜色命令。
  * @param hfdcan 使用的 FDCAN 句柄。
  * @param DriverNum 目标舵轮驱动器编号。
- * @param velAim 行走轮目标转速，单位 r/s。
- * @param PosAim 舵向目标角度，单位 degree。
+ * @param velAim 轮向目标转速，单位 r/s。
+ * @param PosAim 车轮目标航向角，单位 degree。
  * @param hsv_cmd 舵轮灯板颜色命令。
  * @return 零表示成功加入发送队列，非零表示发送失败。
  */
@@ -58,10 +58,10 @@ int SteeringWheelCtrl(FDCAN_HandleTypeDef *hfdcan, uint8_t DriverNum,
  * @param hfdcan 使用的 FDCAN 句柄。
  * @param CMDmode CAN 命令模式。
  * @param DriverNum 目标舵轮驱动器编号。
- * @param acc_mode 行走轮加速度档位。
+ * @param acc_mode 轮向加速度档位。
  * @param ILIMmode 驱动器电流限制档位。
- * @param wheelstate 行走轮通道使能状态。
- * @param turnstate 舵向电机通道使能状态。
+ * @param wheelstate 轮向通道使能状态。
+ * @param turnstate 航向电机通道使能状态。
  * @param clearintergral 电机控制积分清除请求位。
  */
 void DriverStateChassis(FDCAN_HandleTypeDef *hfdcan, CommandMode CMDmode,
@@ -99,40 +99,58 @@ static int32_t ReadBigEndianInt32(const uint8_t *data)
 }
 
 /**
- * @brief 解析舵轮驱动器位置速度反馈帧。
+ * @brief 按每 8 字节一个子帧解析舵轮反馈，状态和电流可独立更新。
  * @param msg 接收解析结果的舵轮反馈结构体。
  * @param data CAN 负载首地址。
- * @param len CAN 负载长度，协议要求为32字节。
- * @return 收到完整且有效的位置速度帧时返回 true。
+ * @param len CAN 负载字节数，支持 8、16、24、32。
+ * @return 仅当同一 32 字节帧含车轮航向角和轮向转速时返回 true，供心跳更新。
  */
 bool GetSteeringWheelMsg(SteeringWheelMsg_t *msg, const uint8_t *data, uint8_t len)
 {
-  if (msg == NULL || data == NULL || len != CHASSIS_FEEDBACK_FRAME_LEN)
+  const uint8_t *pos = NULL;
+  const uint8_t *vel = NULL;
+
+  if (msg == NULL || data == NULL || len == 0U ||
+      len > CHASSIS_FEEDBACK_FRAME_LEN || len % CHASSIS_SUBFRAME_LEN != 0U)
   {
     return false;
   }
 
-  if (data[0] != IDENTIFIER_MT1_POS_READ || data[8] != IDENTIFIER_MT2_SPD_READ)
+  for (uint8_t i = 0; i < len; i += CHASSIS_SUBFRAME_LEN)
+  {
+    const uint8_t *part = data + i;
+    switch (part[0])
+    {
+      case IDENTIFIER_MT1_POS_READ:
+        pos = part + 1;
+        break;
+      case IDENTIFIER_MT2_SPD_READ:
+        vel = part + 1;
+        break;
+      case IDENTIFIER_MT1_CURRQ_READ:
+        msg->pos_cur = ReadBigEndianInt32(part + 1) / 100.0f;
+        break;
+      case IDENTIFIER_MT2_CURRQ_READ:
+        msg->vel_cur = ReadBigEndianInt32(part + 1) / 100.0f;
+        break;
+      case IDENTIFIER_DRIVER_STATE:
+        /* 驱动器反馈用 0 表示失能、1 表示使能，与下发命令枚举相反。 */
+        if (part[1] <= 1U)
+        {
+          msg->status = part[1] == 0U ? DISABLE_ALL : ENABLE_ALL;
+        }
+        break;
+      default:
+        break;
+    }
+  }
+
+  /* 同帧成对更新，避免将新车轮航向角与旧轮向转速混用于里程计。 */
+  if (len != CHASSIS_FEEDBACK_FRAME_LEN || pos == NULL || vel == NULL)
   {
     return false;
   }
-
-  msg->pos = ReadBigEndianInt32(data + 1) / CHASSIS_POS_SCALE;
-  msg->vel = ReadBigEndianInt32(data + 9) / CHASSIS_VEL_SCALE;
-
-  /* 电流字段仅在驱动器实际发送对应标识时更新。 */
-  if (data[16] == 0x11U)
-  {
-    msg->pos_cur = ReadBigEndianInt32(data + 17) / 100.0f;
-  }
-  if (data[24] == 0x12U)
-  {
-    msg->vel_cur = ReadBigEndianInt32(data + 25) / 100.0f;
-  }
-  if (data[24] == IDENTIFIER_DRIVER_STATE)
-  {
-    msg->status = (DriverState_Mode)data[25];
-  }
-
+  msg->pos = ReadBigEndianInt32(pos) / CHASSIS_POS_SCALE;
+  msg->vel = ReadBigEndianInt32(vel) / CHASSIS_VEL_SCALE;
   return true;
 }
