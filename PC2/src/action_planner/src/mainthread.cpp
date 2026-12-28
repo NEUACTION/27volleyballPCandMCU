@@ -98,7 +98,7 @@ void actionPlannerNode::mainThread()
         if ((plannerNode->UpperTask == leg_pos || plannerNode->UpperTask == leg_pvt || 
           plannerNode->UpperTask == leg_vel || plannerNode->UpperTask == leg_test ) && leginit_ok == 0)
         {
-          LegInit(2000, 0, 0);
+          LegInit(1000, 0, 0);
           this->logger()->info("leg init ok");
           leginit_ok = 1;
         }
@@ -322,11 +322,10 @@ void LegInit(double maxvel, double delta1, double delta2)
   // leg.LegTwo.MiInit(0.01f);
   // leg.LegThree.MiInit(0.01f);
   // leg.LegFour.MiInit(0.01f);
-  leg.LegNight.MiInit(0.01f);
-  leg.LegOne.SetDelta(delta1);
-  leg.LegTwo.SetDelta(delta2);
-  leg.LegThree.SetDelta(-delta1);
-  leg.LegFour.SetDelta(-delta2);
-
+  leg.LegNight.MiInit(0.0001f);
+  leg.LegOne.SetDeltaAndStartTime(delta1, 0);
+  leg.LegTwo.SetDeltaAndStartTime(delta2, 0);//时间按秒
+  leg.LegThree.SetDeltaAndStartTime(-delta1, 0);
+  leg.LegFour.SetDeltaAndStartTime(-delta2, 0);
 
 }

@@ -147,9 +147,9 @@ void actionPlannerNode::UpperTaskF()
                 float pos3 = pos0 + t1 * leg.LegThree.GetDDelta();
                 float pos4 = pos0 + t1 * leg.LegFour.GetDDelta();
                 float vel1 = vel0 + leg.LegOne.GetDDelta();
-                float vel1 = vel0 + leg.LegTwo.GetDDelta();
-                float vel1 = vel0 + leg.LegThree.GetDDelta();
-                float vel1 = vel0 + leg.LegFour.GetDDelta();
+                float vel2 = vel0 + leg.LegTwo.GetDDelta();
+                float vel3 = vel0 + leg.LegThree.GetDDelta();
+                float vel4 = vel0 + leg.LegFour.GetDDelta();
 
                 
                 float angle1 = pos1 * 60.0f ;

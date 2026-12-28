@@ -30,7 +30,7 @@ public:
         
         /* 加速/匀速/减速段时长（s）；t_total 仅 FIVE2 使用 */
 
-        double t_acc, t_const, t_dec, t_total;
+        double t_start, t_acc, t_const, t_dec, t_total;
 
         /* 高度域（T / FIVE1）：加减速度参数、匀速段起止高度（mm） */
         double a_acc, a_dec;
@@ -65,8 +65,10 @@ public:
     void T2InitThetaProfile();                  // 梯形高度规划初始化
     void SinInit();
     void MiInit(float s0);
-    void SetDelta(float delta);
+    void SetDeltaAndStartTime(float delta, float time);
     float GetDelta();
+    float GetDDelta();
+
 
 
     void FIVE1InitThetaProfile();              // 五次高度规划初始化
@@ -91,6 +93,7 @@ public:
     float PartPara(double t, double para1 ,double para2, double para3,double para4,double para5);
     float PartPara2(double t, double para1 ,double para2, double para3,double para4,double para5 ,double para6, double para7);
     float GetVelToGoToTarPos(double tar_pos, double totol_time, double time_now);
+    float GetRevsToGoToTarPos(double tar_pos, double totol_time, double time_now);
 
     // float PartKp(double t, double kp1, double kp2, double kp3);
     // float PartKi(double t, double ki1, double ki2, double ki3);

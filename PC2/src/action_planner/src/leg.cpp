@@ -903,14 +903,29 @@ double LEG_MOTOR::GetPlateMaxVel(void) const
 
 float LEG_MOTOR::GetVelToGoToTarPos(double tar_pos, double totol_time, double time_now)
 {
-    return static_cast<float>(tar_pos / 2) * sin(PI * time_now / totol_time);
+    return static_cast<float>(tar_pos / 2 / PI * totol_time) * sin(PI * time_now / totol_time);
+}
+float LEG_MOTOR::GetRevsToGoToTarPos(double tar_pos, double totol_time, double time_now)
+{
+    return static_cast<float>(tar_pos / 2 ) *(1 - cos(PI * time_now / totol_time)) ;
 }
 
-void LEG_MOTOR::SetDelta(float delta)
+
+void LEG_MOTOR::SetDeltaAndStartTime(float delta, float time)
 {
     deltasafe = delta;
+    profile_.t_start = time;
+
 }
 float LEG_MOTOR::GetDelta(void)
 {
     return deltasafe;
+}
+float LEG_MOTOR::GetDDelta(void)
+{
+    if (profile_.t_start <= 0)
+    {
+        return 0;
+    }
+    return GetDelta() / profile_.t_start;
 }
