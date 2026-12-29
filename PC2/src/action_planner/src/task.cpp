@@ -123,6 +123,7 @@ void actionPlannerNode::UpperTaskF()
         case leg_pvt:
         {
             // int errorCode = fourarm2::OK;
+            this->logger()->info("plate high{} {} {} {}", leg.GetHByTheta(leg.LegOne.GetActPos()*60), leg.GetHByTheta(leg.LegTwo.GetActPos()*60), leg.GetHByTheta(leg.LegThree.GetActPos()*60), leg.GetHByTheta(leg.LegFour.GetActPos()*60));
             //     auto torque = fourarm2::solve(leg.LegOne.GetActPos() * 60, leg.LegTwo.GetActPos() * 60, &errorCode, false);
             //     if (errorCode != fourarm2::OK) 
             //     {
@@ -138,14 +139,16 @@ void actionPlannerNode::UpperTaskF()
             //     leg.LegFour.SetTarPara(0, 0, torque[3]);
             if (t1 <= 2.0f)
             {
-                float vel0 = 0.0f;
-                float pos0 = 0.01f;
-                // float vel0 = leg.LegNight.GetVelToGoToTarPos(0, double totol_time  0, t1);
-                // float pos0 = leg.LegNight.GetRevsToGoToTarPos(0, double totol_time  0, t1);
-                float pos1 = pos0 + t1 * leg.LegOne.GetDDelta();
-                float pos2 = pos0 + t1 * leg.LegTwo.GetDDelta();
-                float pos3 = pos0 + t1 * leg.LegThree.GetDDelta();
-                float pos4 = pos0 + t1 * leg.LegFour.GetDDelta();
+                // float vel0 = 0.0f;
+                // float pos0 = 0.01f;
+                float vel0 = leg.LegNight.GetVelToGoToTarPos(0, 1, t1);
+                
+                float pos0 = leg.GetHByTheta(leg.LegNight.GetRevsToGoToTarPos(0, 1, t1) * 3.1415/3);
+                float pos1 = leg.GetRevsByH(pos0 + t1 * leg.LegOne.GetDDelta());
+                float pos2 = leg.GetRevsByH(pos0 + t1 * leg.LegTwo.GetDDelta());
+                float pos3 = leg.GetRevsByH(pos0 + t1 * leg.LegThree.GetDDelta());
+                float pos4 = leg.GetRevsByH(pos0 + t1 * leg.LegFour.GetDDelta());
+            
                 float vel1 = vel0 + leg.LegOne.GetDDelta();
                 float vel2 = vel0 + leg.LegTwo.GetDDelta();
                 float vel3 = vel0 + leg.LegThree.GetDDelta();
@@ -266,8 +269,6 @@ void actionPlannerNode::UpperTaskF()
 
         case leg_test:
         {
-            // float vel = leg.SinGetMotorVelByT(t1);
-            // float pos = leg.SinGetMotorRevsByT(t1);
             float vel = leg.LegNight.MiGetMotorVelByT(t1);
             float pos0 = leg.GetHByTheta(leg.LegNight.MiGetMotorRevsByT(t1) * 3.1415/3);
             float pos1 = leg.GetRevsByH(pos0 + leg.LegOne.GetDelta());
