@@ -72,6 +72,10 @@ void User_Control_GetDriverMsgsSnapshot(DriverMsgsSnapshot_t *out)
         out->wheel2Msg  = wheel2Msg;
         out->wheel3Msg  = wheel3Msg;
         out->wheel4Msg  = wheel4Msg;
+        out->wheelHB[0] = HB.wheel1;
+        out->wheelHB[1] = HB.wheel2;
+        out->wheelHB[2] = HB.wheel3;
+        out->wheelHB[3] = HB.wheel4;
         out->slideMsg  = slideMsg;
         out->plateMsg  = plateMsg;
         out->arm1Msg  = arm1Msg;
@@ -219,21 +223,23 @@ bool ChassisControl(void)
     bool fresh = true;
     uint32_t now = driverMsgs.tick;
     taskENTER_CRITICAL();
-    /* 在临界区内一次读完模式和保护状态，避免计算途中被通信任务更新。 */
+    /* 读取控制模式、安全保护和启动标志，供本周期判断。 */
     const bool standalone = !gRobot.pc_seen && gRobot.mode == 0;
     const bool pc_wheel = gRobot.mode == WHEEL && gRobot.pc_seen;
     const bool pc_ok = pc_wheel && HB.PC <= 20;
     const bool safe = !gRobot.protectionActive;
+#if RUN_MODE == ROBOT_MODE
     const bool start = gRobot.start == 1;
+#endif
     taskEXIT_CRITICAL();
 
-    /* 未接管时，独立调试和 PC 舵轮模式以外的任务交还上层机构。 */
+    /* 1. 当前不是独立调试或PC舵轮模式时，把控制权交回上层任务。 */
     if (!acquired && !standalone && !pc_wheel)
     {
         chassis_cmd.enable = chassis_cmd.go = 0;
         return false;
     }
-    /* 未使能时丢弃运动请求。PC 舵轮模式仍占用本周期，防止上层机构同时动作。 */
+    /* 2. 底盘未使能时清除新目标；PC舵轮模式下仍阻止上层机构同时控制。 */
     if (!acquired && chassis_cmd.enable != 1)
     {
         chassis_cmd.go = 0;
@@ -248,13 +254,13 @@ bool ChassisControl(void)
             firstok = gRobot.reset_flag = false;
             return true;
         }
-        /* 首次接管时记住命令来源，并清除上一次保存的车轮航向角标记。 */
+        /* 首次接管前检查保护和PC心跳；通过后记录控制来源。 */
         local = standalone;
         acquired = true;
         held = 0;
         last_tick = now;
     }
-    /* 控制来源发生变化时先停车，停车期间不允许重新使能。 */
+    /* 控制来源切换或正在停车时，先撤销底盘使能。 */
     if ((local && !standalone) || (!local && !pc_wheel))
     {
         chassis_cmd.enable = 0;
@@ -263,22 +269,30 @@ bool ChassisControl(void)
 
     for (int i = 0; i < 4; ++i)
     {
-        /* 按轮号把驱动器反馈转换为算法输入，任一轮数据超过有效期就标记整组失效。 */
+        /* 3. 按轮号读取四轮反馈；有一轮未收到新鲜的角度和转速反馈，就不使用整组数据。 */
         a[i] = (ChWheel){m[i]->pos, m[i]->vel};
         if (!m[i]->valid || now - m[i]->rx_tick > pdMS_TO_TICKS(CHASSIS_FEEDBACK_MS))
             fresh = false;
     }
 
-    /* 里程计按固定 5 ms 积分，运行中两次调用相隔超过 10 ms 时停机。 */
-    if (chassis.state == CH_RUN && now - last_tick > pdMS_TO_TICKS(10))
+    /* 4. 运行或独立倒计时期间，控制周期超过 10 ms 就停止。 */
+    ChState before = chassis.state;
+    bool checkPeriod = before == CH_RUN;
+#if RUN_MODE == CHASSIS_TEST
+    checkPeriod = checkPeriod || before == CH_READY;
+#endif
+    if (checkPeriod && now - last_tick > pdMS_TO_TICKS(10))
     {
         ChassisFault(CH_TIMING);
     }
     last_tick = now;
-    ChState before = chassis.state;
-    /* 独立调试由本地 go 发起运动，PC 模式还要求心跳有效且 start 已置位。 */
+    /* 5. 独立模式回零后倒计时，整车模式按原启动信号控制。 */
+#if RUN_MODE == CHASSIS_TEST
+    bool beep = ChassisTestStep(a, fresh, safe && standalone, now * portTICK_PERIOD_MS);
+#else
     ChassisStep(a, fresh, safe && (local ? standalone : pc_ok), local || start);
-    /* 准备时逐轮记录首次有效车轮航向角。刚进入关闭或故障时，优先保持各轮当前实测车轮航向角。 */
+#endif
+    /* 准备时保存各轮当前航向；关闭或故障时也保持最后的实测航向。 */
     for (int i = 0; i < 4; ++i)
     {
         bool capture = chassis.state == CH_PREPARE && !(held & (1U << i));
@@ -292,11 +306,11 @@ bool ChassisControl(void)
         }
     }
 
-    /* 关闭后继续发送 20 个周期的零轮速，约 100 ms。只在四轮都成功入队后扣减次数。 */
+    /* 6. 发送四轮目标；关闭后继续发送约100ms零轮速，再释放底盘控制权。 */
     if (chassis.state == CH_OFF && !stopping) stopping = 20;
     if (!SendWheels())
     {
-        /* 入队失败时先清零轮向目标，再尝试发送停车指令。 */
+        /* 发送失败时清零轮速并记录故障，再尝试发送停车指令。 */
         ChassisFault(CH_QUEUE);
         SendWheels();
     }
@@ -304,6 +318,11 @@ bool ChassisControl(void)
     {
         acquired = false;
     }
+#if RUN_MODE == CHASSIS_TEST
+    /* PC6 高电平响。倒计时结束、撤销使能或发生故障时立即关闭。 */
+    if (beep && chassis.state == CH_READY) BEEP_ON;
+    else BEEP_OFF;
+#endif
     firstok = gRobot.reset_flag = chassis.state == CH_READY ||
               chassis.state == CH_RUN || chassis.state == CH_DONE;
     return true;

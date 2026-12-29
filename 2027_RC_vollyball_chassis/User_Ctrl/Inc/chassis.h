@@ -5,20 +5,48 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+/* 运行模式。独立调试只控制四个舵轮，整车模式保留原有上层任务。 */
+#define ROBOT_MODE                1
+#define CHASSIS_TEST              2
+#ifndef RUN_MODE
+#define RUN_MODE                  CHASSIS_TEST
+#endif
+#if RUN_MODE != ROBOT_MODE && RUN_MODE != CHASSIS_TEST
+#error "Invalid RUN_MODE"
+#endif
+
+/* 独立调试通过 UART8 输出四轮心跳、期望和实际值。 */
+#define UART8_JUSTFLOAT           1  // VOFA+ 波形
+#define UART8_TEXT                2  // 串口助手文本
+#ifndef CHASSIS_UART8_FORMAT
+#define CHASSIS_UART8_FORMAT      UART8_JUSTFLOAT
+#endif
+#if CHASSIS_UART8_FORMAT != UART8_JUSTFLOAT && CHASSIS_UART8_FORMAT != UART8_TEXT
+#error "Invalid CHASSIS_UART8_FORMAT"
+#endif
+
+/* 每次上电只执行一次相对位移。X 向右，Y 向前，均为 0 时禁止自动启动。 */
+#define CHASSIS_TEST_X_MM         (0.0f)  // 横向位移（mm）
+#define CHASSIS_TEST_Y_MM         (0.0f)  // 纵向位移（mm）
+#define CHASSIS_COUNTDOWN_S       (3U)    // 回零确认后每秒响一次
+#define CHASSIS_BEEP_MS           (150U)  // 每次蜂鸣时长（ms）
+#define CHASSIS_HOME_TOL_DEG      (5.0f)  // 复位时允许的车轮航向误差（度）
+
 #define CHASSIS_HALF_X_MM (345.0f) /* 车体中心到左、右轮心的横向半距，单位 mm。 */
 #define CHASSIS_HALF_Y_MM (382.0f) /* 车体中心到前、后轮心的纵向半距，单位 mm。 */
 
 #define CHASSIS_DIAMETER_MM       (52.0f)  //轮径
-/* 控制周期：底盘控制任务的目标周期，单位 s。 */
-#define CHASSIS_DT                (0.005f)
-/* 轮速上限：轮向输出端转速限制，单位 r/s。 */
-#define CHASSIS_MAX_RPS           (1.0f)
-/* 轮速变化率：轮向输出端加减速限制，单位 r/s^2。 */
-#define CHASSIS_ACCEL_RPS2        (2.0f)
-/* 车体速度上限：目标跟随控制的平移速度限制，单位 mm/s。 */
-#define CHASSIS_MAX_MM_S          (120.0f)
-#define NORMAL_PID 1 /* 普通位置 PID。 */
-#define FUZZY_PID  2 /* 模糊位置 PID。 */
+
+#define CHASSIS_DT                (0.005f)  //控制周期（s）
+
+#define CHASSIS_MAX_RPS           (1.0f)    // 单轮转速上限，初始调试值（r/s）
+
+#define CHASSIS_ACCEL_RPS2        (2.0f)    // 单轮转速变化上限，初始调试值（r/s²）
+
+#define CHASSIS_MAX_MM_S          (120.0f)  // 车体平移速度上限，初始调试值（mm/s）
+
+#define NORMAL_PID   1 /* 普通位置 PID。 */
+#define FUZZY_PID    2 /* 模糊位置 PID。 */
 
 /* 选择平移控制方式，切换后重新编译并烧录。车体航向环始终使用普通 PID。 */
 #ifndef CHASSIS_PID_MODE
@@ -28,31 +56,31 @@
 #error "CHASSIS_PID_MODE must be NORMAL_PID or FUZZY_PID"
 #endif
 
-/* 普通 PID 的 X、Y 轴共用以下增益，积分分别保存，输出单位为 mm/s。 */
-#define CHASSIS_KP                (1.5f)  /* 位置比例增益，单位 1/s。 */
-#define CHASSIS_KI                (0.0f)  /* 位置积分增益，单位 1/s²。 */
-#define CHASSIS_KD                (0.0f)  /* 速度反馈增益，无量纲。 */
-#define CHASSIS_I_LIMIT_MM_S      (20.0f) /* 单轴积分项速度上限，单位 mm/s。 */
+/* X、Y 位置环共用以下PID参数，输出为车体平移速度。 */
+#define CHASSIS_KP                (1.5f)  /* 比例增益。 */
+#define CHASSIS_KI                (0.0f)  /* 积分增益。 */
+#define CHASSIS_KD                (0.0f)  /* 速度反馈增益。 */
+#define CHASSIS_I_LIMIT_MM_S      (20.0f) /* 积分输出上限（mm/s）。 */
 
-/* 模糊 PID 沿用 PC 端轮向转速尺度，自适应增益仅更新运行实例。 */
+/* X、Y位置模糊PID初始参数，运行时会按误差调整。 */
 #define CHASSIS_FUZZY_KP          (0.00220f) /* 初始比例增益。 */
 #define CHASSIS_FUZZY_KI          (0.0f)     /* 初始积分增益。 */
 #define CHASSIS_FUZZY_KD          (0.0f)     /* 初始微分增益。 */
 #define CHASSIS_FUZZY_BOOST       (0.0f)     /* 初始误差补偿系数。 */
 
-/* 两种位置环共用普通车体航向 PID，每次接受目标时以当前车头方向为零。 */
-#define CHASSIS_YAW_KP            (1.5f)  /* 车体航向比例增益，单位 1/s。 */
-#define CHASSIS_YAW_KI            (0.0f)  /* 车体航向积分增益，单位 1/s²。 */
-#define CHASSIS_YAW_KD            (0.0f)  /* 角速度反馈增益，无量纲。 */
-#define CHASSIS_YAW_I_LIMIT       (0.02f) /* 车体航向积分项限幅，单位 rad/s。 */
-#define CHASSIS_YAW_MAX_RAD_S     (0.08f) /* 最大纠偏角速度，单位 rad/s。 */
-#define CHASSIS_YAW_TOL_DEG       (1.0f)  /* 车体航向误差容许范围，单位度。 */
+/* 车体航向PID参数，每次新目标以当时车头方向为零。 */
+#define CHASSIS_YAW_KP            (1.5f)  /* 比例增益。 */
+#define CHASSIS_YAW_KI            (0.0f)  /* 积分增益。 */
+#define CHASSIS_YAW_KD            (0.0f)  /* 角速度反馈增益。 */
+#define CHASSIS_YAW_I_LIMIT       (0.02f) /* 积分输出上限（rad/s）。 */
+#define CHASSIS_YAW_MAX_RAD_S     (0.08f) /* 纠偏角速度上限（rad/s）。 */
+#define CHASSIS_YAW_TOL_DEG       (1.0f)  /* 到位允许的航向误差（度）。 */
 
 /* 到达误差：估算位置与目标位置允许的距离，单位 mm。 */
 #define CHASSIS_TOL_MM            (5.0f)
 /* 目标距离上限：限制单次调试运动的最大距离，单位 mm。 */
 #define CHASSIS_MAX_TRAVEL_MM     (1500.0f)
-/* 反馈有效期：车轮航向角和轮速反馈允许的最大年龄，单位 ms。 */
+/* 反馈超过此时间未更新就视为失效（ms）。 */
 #define CHASSIS_FEEDBACK_MS       (40U)
 
 /* 底盘运行状态。 */
@@ -62,7 +90,7 @@ typedef enum
   CH_PREPARE, /* 请求零速反馈并确认四轮静止。 */
   CH_READY,   /* 四轮反馈有效，等待接受运动目标。 */
   CH_RUN,     /* 正在执行相对目标运动。 */
-  CH_DONE,    /* 里程计估算已到达目标。 */
+  CH_DONE,    /* 已到位并确认四轮平行于 X 轴。 */
   CH_FAULT    /* 发生联锁或运动故障。 */
 } ChState;
 
@@ -118,6 +146,7 @@ typedef struct
   uint32_t settled;     /* 连续满足静止或到达条件的周期数。 */
   uint32_t no_progress; /* 平移或原地纠偏无进展的连续周期数。 */
   float best_yaw_rad;   /* 位置达标后用于判断纠偏进展的车体航向误差绝对值。 */
+  bool parking;         /* 已停稳，正在将四轮航向调整到 X 轴。 */
   bool correcting_yaw;  /* 位置已达标，仅剩车体航向需要纠正。 */
   float best_mm;        /* 本次运动中最小的目标剩余距离，单位 mm。 */
 } ChMotion;
@@ -168,5 +197,12 @@ void ChassisFault(ChFault reason);
  */
 void ChassisStep(const ChWheel actual[4], bool fresh,
                  bool permitted, bool start);
+
+#if RUN_MODE == CHASSIS_TEST
+/* 上电时调用一次，检查预设位移，零目标保持关闭。 */
+void ChassisTestInit(float x_mm, float y_mm);
+/* 每周期检查回零、倒计时并执行单目标。返回 true 时蜂鸣器响，now_ms 为系统毫秒数。 */
+bool ChassisTestStep(const ChWheel actual[4], bool fresh, bool permitted, uint32_t now_ms);
+#endif
 
 #endif /* CHASSIS_H */

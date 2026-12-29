@@ -66,7 +66,12 @@ static void follow_yaw(float x, float y, float yaw)
             assert(chassis.yaw_cmd_rad_s * yaw < 0.0f);
         }
     }
-    assert(chassis.state==CH_DONE);
+    assert(chassis.state==CH_DONE && !chassis.parking);
+    const float axis[4] = {15,-15,15,-15};
+    for (int i=0; i<4; ++i) {
+        assert(fabsf(remainderf(chassis.out[i].deg-axis[i],180.0f)) < 0.01f);
+        assert(fabsf(chassis.out[i].deg-a[i].deg) <= 5.0f);
+    }
     assert(fabsf(chassis.yaw_error_rad) <= CHASSIS_YAW_TOL_DEG * 0.017453293f);
     assert(chassis.yaw_cmd_rad_s == 0.0f);
     assert(hypotf(x-chassis.x_mm,y-chassis.y_mm)<=CHASSIS_TOL_MM);
@@ -85,9 +90,59 @@ static void simulate(float x, float y)
     follow(x,y);
 }
 
+#if RUN_MODE == CHASSIS_TEST
+/* 模拟回零、蜂鸣、单次启动和倒计时中断。 */
+static void test_startup(void)
+{
+    uint32_t now = UINT32_MAX - 1200U;
+    ChassisTestInit(0,0);
+    assert(!chassis_cmd.enable && chassis.state==CH_OFF);
+    ChassisTestInit(0,100);
+    a[1].deg = 10;
+    for (int i=0; i<50; i++,now+=5) {
+        assert(!ChassisTestStep(a,true,true,now));
+        assert(chassis.state==CH_PREPARE);
+        zero_speed();
+    }
+    a[1].deg = 0;
+    for (int i=0; i<29; i++,now+=5) assert(!ChassisTestStep(a,true,true,now));
+    for (unsigned t=0; t<CHASSIS_COUNTDOWN_S*1000U; t+=5,now+=5) {
+        assert(ChassisTestStep(a,true,true,now)==(t%1000U < CHASSIS_BEEP_MS));
+        assert(chassis.state==CH_READY);
+        zero_speed();
+    }
+    assert(!ChassisTestStep(a,true,true,now));
+    assert(chassis.state==CH_RUN && chassis.target_y==100);
+    for (int i=0; i<4000 && chassis.state==CH_RUN; i++) {
+        memcpy(a,chassis.out,sizeof a);
+        assert(!ChassisTestStep(a,true,true,now+=5));
+    }
+    assert(chassis.state==CH_DONE);
+    for (int i=0;i<800;i++) {
+        assert(!ChassisTestStep(a,true,true,now+=5));
+        assert(chassis.state==CH_DONE);
+        zero_speed();
+    }
+    chassis_cmd.enable=0;
+    ChassisTestStep(a,true,true,now+=5);
+    memset(a,0,sizeof a);
+    ChassisTestInit(0,100);
+    for (int i=0;i<31;i++) ChassisTestStep(a,true,true,now+=5);
+    assert(chassis.state==CH_READY);
+    assert(!ChassisTestStep(a,false,true,now+=5));
+    assert(chassis.state==CH_FAULT && chassis.fault==CH_FEEDBACK);
+    assert(!ChassisTestStep(a,true,true,now+4000));
+    assert(chassis.state==CH_FAULT);
+    zero_speed();
+}
+#endif
+
 int main(void)
 {
     printf("CHASSIS_PID_MODE=%u\n", (unsigned)CHASSIS_PID_MODE);
+#if RUN_MODE == CHASSIS_TEST
+    test_startup();
+#endif
     for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++)
         simulate(i*707.0f,j*707.0f);
     simulate(1000,500);
@@ -172,6 +227,21 @@ int main(void)
     chassis.cycles = 4000;
     ChassisStep(a,true,true,true);
     assert(chassis.fault==CH_TIMEOUT);
+    zero_speed();
+    /* 先停稳再调整航向，单轮未对正时不能报到位，反馈中断要停车。 */
+    prepare(); move(0,0);
+    for (int i=1;i<29;i++) ChassisStep(a,true,true,true);
+    assert(!chassis.parking && chassis.out[0].deg==0);
+    ChassisStep(a,true,true,true);
+    assert(chassis.parking && chassis.out[0].deg==15);
+    for (int i=0;i<3;i++) a[i].deg=chassis.out[i].deg;
+    for (int i=0;i<40;i++) {
+        ChassisStep(a,true,true,true);
+        zero_speed();
+        assert(chassis.state==CH_RUN && chassis.parking);
+    }
+    ChassisStep(a,false,true,true);
+    assert(chassis.fault==CH_FEEDBACK && !chassis.parking);
     zero_speed();
     puts("PASS");
 }

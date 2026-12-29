@@ -1,10 +1,14 @@
 #include "user_task.h"
+#include "chassis.h"
 #include "user_control.h"
 #include "motor_driver.h"
 #include "chassis_driver.h"
 #include "user_usart.h"
 #include "vofa.h"
 #include "zlr_math.h"
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
 
 
 /* 驱动器回报帧 StdId 规则：StdId = 0x280 + DriverNum */
@@ -257,7 +261,14 @@ void Start_Info(void)
 /* 函数：启动 UART、FDCAN、USB 及用户控制任务；系统启动时调用一次。 */
 void User_Task_Init(void)
 {
-	/* UART8：TX 用 VOFA，RX 用 DMA+IDLE */
+	/* 独立调试跳过上层驱动器、阀、PWM 和 PC 控制。 */
+#if RUN_MODE == CHASSIS_TEST
+    BEEP_OFF;
+    User_UART8_TxInit();
+    FDCAN_ENABLE();
+    User_FDCAN_RegisterRxCallback(User_FDCAN_RxTaskParse);
+#else
+    /* UART8：TX 用 VOFA，RX 用 DMA+IDLE */
 	(void)User_UART8_RxDmaStart();
 	
 	// FDCAN 初始化
@@ -281,6 +292,8 @@ void User_Task_Init(void)
 	__HAL_TIM_SET_COMPARE(&htim8, TIM_CHANNEL_4, 1010);
 
 	valve_num[12] = 1;//灯带常亮
+#endif
+    /* 两种模式都保留原有开机两响，结束后才开始底盘准备。 */
 
 	BEEP_ON;
 	osDelay(500);
@@ -290,7 +303,7 @@ void User_Task_Init(void)
 	osDelay(500);
 	BEEP_OFF;
 
-	/* 开启主线程 */
+    /* 开启主线程 */
 	if ((user_task == NULL) && (user_task_handle == NULL))
 	{
 		const osThreadAttr_t userTask_attributes = {
@@ -300,6 +313,83 @@ void User_Task_Init(void)
 		user_task = osThreadNew(User_Task, NULL, &userTask_attributes);
 	}
 }
+
+#if RUN_MODE == CHASSIS_TEST
+#if CHASSIS_UART8_FORMAT == UART8_TEXT
+/* 用整数拆出小数部分，避免精简版 printf 未开启浮点格式时丢失数据。 */
+static void FormatValue(char buf[20], float value, unsigned scale)
+{
+    if (!isfinite(value) || fabsf(value) > 1000000.0f)
+    {
+        strcpy(buf, "invalid");
+        return;
+    }
+    unsigned n = (unsigned)(fabsf(value) * scale + 0.5f);
+    snprintf(buf, 20, "%s%u.%0*u", value < 0 && n ? "-" : "", n / scale, scale == 10U ? 1 : 3, n % scale);
+}
+#endif
+
+/* 每 20 ms 向 UART8 队列提交一帧。心跳和实际值来自控制使用的同一份反馈快照。 */
+static void SendChassisData(void)
+{
+    const SteeringWheelMsg_t *msg[] = {&driverMsgs.wheel1Msg, &driverMsgs.wheel2Msg, &driverMsgs.wheel3Msg, &driverMsgs.wheel4Msg};
+    const SteeringWheelTar_t *tar[] = {&wheel1Tar, &wheel2Tar, &wheel3Tar, &wheel4Tar};
+    int hb[4];
+    for (int i = 0; i < 4; ++i)
+        hb[i] = msg[i]->valid ? driverMsgs.wheelHB[i] : -1;
+
+#if CHASSIS_UART8_FORMAT == UART8_JUSTFLOAT
+    /* CH0~3 心跳，CH4~19 每轮依次为航向期望、实际、轮速期望、实际。 */
+    float data[28];
+    for (int i = 0; i < 4; ++i)
+    {
+        int k = 4 + i * 4;
+        data[i] = (float)hb[i];
+        data[k] = tar[i]->pos;
+        data[k + 1] = msg[i]->pos;
+        data[k + 2] = tar[i]->vel;
+        data[k + 3] = msg[i]->vel;
+    }
+    data[20] = chassis_cmd.x_mm;
+    data[21] = chassis.x_mm;
+    data[22] = chassis_cmd.y_mm;
+    data[23] = chassis.y_mm;
+    data[24] = 0.0f;  // 车体目标航向始终为本次起步方向
+    data[25] = chassis.yaw_rad * 57.29578f;
+    data[26] = (float)chassis.state;
+    data[27] = (float)chassis.fault;
+    const uint8_t tail[] = {0x00, 0x00, 0x80, 0x7F};
+    uint8_t frame[sizeof(data) + sizeof(tail)];
+    memcpy(frame, data, sizeof(data));
+    memcpy(frame + sizeof(data), tail, sizeof(tail));
+    (void)User_UART8_QueueTx(frame, sizeof(frame));
+#else
+    /* 文本中斜杠前为期望值，后为实际值。整行入队，避免多次发送造成半行丢失。 */
+    char line[512], v[5][20];
+    int used = snprintf(line, sizeof(line), "HB=%d,%d,%d,%d", hb[0], hb[1], hb[2], hb[3]);
+    if (used < 0 || (size_t)used >= sizeof(line)) return;
+    for (int i = 0; i < 4; ++i)
+    {
+        FormatValue(v[0], tar[i]->pos, 10U);
+        FormatValue(v[1], msg[i]->pos, 10U);
+        FormatValue(v[2], tar[i]->vel, 1000U);
+        FormatValue(v[3], msg[i]->vel, 1000U);
+        int n = snprintf(line + used, sizeof(line) - used, " W%d:deg=%s/%s,rps=%s/%s", i+1, v[0], v[1], v[2], v[3]);
+        if (n < 0 || (size_t)n >= sizeof(line) - used) return;
+        used += n;
+    }
+    FormatValue(v[0], chassis_cmd.x_mm, 10U);
+    FormatValue(v[1], chassis.x_mm, 10U);
+    FormatValue(v[2], chassis_cmd.y_mm, 10U);
+    FormatValue(v[3], chassis.y_mm, 10U);
+    FormatValue(v[4], chassis.yaw_rad * 57.29578f, 10U);
+    int n = snprintf(line + used, sizeof(line) - used, " X=%s/%s Y=%s/%s yaw=0/%s state=%d fault=%d\r\n",
+                     v[0], v[1], v[2], v[3], v[4], (int)chassis.state, (int)chassis.fault);
+    if (n > 0 && (size_t)n < sizeof(line) - used)
+        (void)User_UART8_QueueTx((const uint8_t *)line, (uint16_t)(used + n));
+#endif
+}
+#endif
 
 /**
  * @brief 主任务
@@ -315,7 +405,24 @@ void User_Task(void *argument)
 	TickType_t last_wake = xTaskGetTickCount();
 	const TickType_t period = pdMS_TO_TICKS(5);
 
-	uint32_t cnt = 0;
+	/* 独立调试每次上电只装载一次目标，停车后不再重新使能。 */
+#if RUN_MODE == CHASSIS_TEST
+    uint32_t lastReport = last_wake;
+    ChassisTestInit(CHASSIS_TEST_X_MM, CHASSIS_TEST_Y_MM);
+    for (;;)
+    {
+        vTaskDelayUntil(&last_wake, period);
+        User_Control_GetDriverMsgsSnapshot(&driverMsgs);
+        HB_Add();
+        ChassisControl();
+        if (driverMsgs.tick - lastReport >= pdMS_TO_TICKS(20))
+        {
+            lastReport = driverMsgs.tick;
+            SendChassisData();
+        }
+    }
+#else
+    uint32_t cnt = 0;
 	uint32_t colorcnt = 0;
 	gRobot.start = 0;//初始化保险
 	// reset_flag = 0;
@@ -343,7 +450,7 @@ void User_Task(void *argument)
 		HB_Add();
 
 		
-        /* 独立调试路径负责准备、运行和停车，禁止同时调度上层电机。 */
+        /* 底盘接管控制时，直接跳过本周期剩余的上层机构控制逻辑。 */
         if (ChassisControl())
 		{
             reset_flag = false;
@@ -421,6 +528,7 @@ void User_Task(void *argument)
 		cnt %= 200;
 		colorcnt %= 1800;
 	}
+#endif
 }
 
 

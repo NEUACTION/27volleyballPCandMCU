@@ -194,6 +194,7 @@ typedef struct
 	SteeringWheelMsg_t wheel3Msg;
 	/* 轮子驱动器 4 的反馈消息快照；当前轮子驱动路径可能屏蔽。 */
 	SteeringWheelMsg_t wheel4Msg;
+    uint8_t wheelHB[4]; /* 与同一周期四轮反馈一起读取的心跳计数，单位 5 ms。 */
 	/* 肩部驱动器的反馈消息快照；当前 CAN 接收分支可能屏蔽。 */
 	driverMsg_t slideMsg;
 	/* 肘部驱动器的反馈消息快照；当前 CAN 接收分支可能屏蔽。 */

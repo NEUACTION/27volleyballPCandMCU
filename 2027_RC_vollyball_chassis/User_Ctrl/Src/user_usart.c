@@ -33,7 +33,8 @@ static volatile uint32_t s_uart8_tx_queue_dropped = 0U;
 static void Uart8TxTask(void *argument)
 {
 	(void)argument;
-	Uart8TxItem_t item;
+    /* 发送任务独占这块缓存，避免 768 字节数据占用任务栈。 */
+    static Uart8TxItem_t item;
 	for (;;)
 	{
 		if (xQueueReceive(s_uart8_tx_queue, &item, portMAX_DELAY) == pdPASS)
@@ -43,7 +44,7 @@ static void Uart8TxTask(void *argument)
 	}
 }
 
-static void Uart8TxEnsureInit(void)
+void User_UART8_TxInit(void)
 {
 	if (s_uart8_tx_queue == NULL)
 	{
@@ -183,7 +184,7 @@ static void DCache_InvalidateByAddr(const void *addr, uint32_t len)
 /* 函数：启动 UART8 的 IDLE/DMA 接收模式；成功返回 0；流缓冲区创建失败返回 -1，HAL 启动失败返回 -2。 */
 int User_UART8_RxDmaStart(void)
 {
-	Uart8TxEnsureInit();
+	User_UART8_TxInit();
 	if (s_uart8_rx_stream == NULL)
 	{
 		/* 用静态 StreamBuffer，避免动态内存碎片 */

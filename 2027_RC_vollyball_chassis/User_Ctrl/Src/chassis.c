@@ -12,6 +12,7 @@
 
 #define CHASSIS_WHEEL_CIRC_MM        (CHASSIS_PI_F * CHASSIS_DIAMETER_MM)  //轮周长
 
+#define CHASSIS_ALIGN_DEG            (5.0f)   // 行驶和停车时允许的车轮航向误差（度）
 #define CHASSIS_STOP_RPS             (0.04f)  //轮向静止速度门限，单位 r/s
 
 #define CHASSIS_SETTLE_CYCLES        (30U)   //到达后静止判定所需连续周期数
@@ -33,6 +34,46 @@ static const float wheelPositionSignY[4] = {-1.0f, -1.0f, 1.0f, 1.0f};
 
 /* 全局调试命令，由调试器或上层控制逻辑写入。 */
 volatile ChCommand chassis_cmd;
+
+#if RUN_MODE == CHASSIS_TEST
+static uint32_t readyTimeMs;  // 四轮回零且静止后开始倒计时的时刻
+
+void ChassisTestInit(float x_mm, float y_mm)
+{
+  chassis_cmd = (ChCommand){.x_mm = x_mm, .y_mm = y_mm};
+  if (!isfinite(x_mm) || !isfinite(y_mm) || hypotf(x_mm, y_mm) > CHASSIS_MAX_TRAVEL_MM)
+  {
+    ChassisFault(CH_TARGET);
+    return;
+  }
+  chassis_cmd.enable = x_mm != 0.0f || y_mm != 0.0f;
+}
+
+bool ChassisTestStep(const ChWheel actual[4], bool fresh, bool permitted, uint32_t now_ms)
+{
+  ChState before = chassis.state;
+  chassis_cmd.go = 0U;
+  if (before == CH_PREPARE || before == CH_READY)
+  {
+    /* 驱动器霍尔回零后才回复完整反馈。准备和倒计时期间四轮必须在零位且静止。 */
+    for (int i = 0; i < 4; i++)
+    {
+      if (fabsf(actual[i].deg) > CHASSIS_HOME_TOL_DEG || fabsf(actual[i].rps) > CHASSIS_STOP_RPS)
+        fresh = false;
+    }
+  }
+
+  /* 只有首次就绪可以触发目标。到位和故障都不会再次倒计时。 */
+  if (before == CH_READY && fresh && permitted && now_ms - readyTimeMs >= CHASSIS_COUNTDOWN_S * 1000U)
+    chassis_cmd.go = 1U;
+  ChassisStep(actual, fresh, permitted, true);
+  if (chassis.state != CH_READY)
+    return false;
+  if (before == CH_PREPARE)
+    readyTimeMs = now_ms;
+  return (now_ms - readyTimeMs) % 1000U < CHASSIS_BEEP_MS;
+}
+#endif
 /* 全局底盘状态，由底盘算法周期更新。 */
 ChMotion chassis;
 
@@ -80,9 +121,9 @@ static float GetminorPos(float actualDeg, float targetDeg, float *wheelSpeed)
 
 /**
  * @brief 根据车体速度计算四舵轮目标角度和轮速。
- * @param vx 车体 X 方向速度，单位 mm/s。
- * @param vy 车体 Y 方向速度，单位 mm/s。
- * @param wz 车体角速度，单位 rad/s。
+ * @param vx 车体 Vx，单位 mm/s。
+ * @param vy 车体 Vy，单位 mm/s。
+ * @param wz 车体 ω，单位 rad/s。
  * @param actual 四个舵轮当前角度和轮向转速。
  * @param goal 输出四个舵轮目标角度和轮向转速。
  * @return 输入和所需机械参数有效时返回 true。
@@ -131,18 +172,18 @@ bool ChassisInverse(float vx, float vy, float wz, const ChWheel actual[4], ChWhe
   /* 按四轮中的最大转速统一缩放，保持各轮速度比例。 */
   for (int i = 0; i < 4; i++)
   {
-    goal[i].rps *= CHASSIS_MAX_RPS / peakRps;
+    goal[i].rps *= CHASSIS_MAX_RPS / peakRps;  
   }
 
   return true;
 }
 
 /**
- * @brief 根据舵轮反馈估算车体平移速度和角速度。
+ * @brief 根据舵轮反馈估算车体V和ω。
  * @param actual 四个舵轮实际角度和轮向转速。
- * @param vx 输出车体 X 方向速度，单位 mm/s。
- * @param vy 输出车体 Y 方向速度，单位 mm/s。
- * @param wz 输出车体角速度，单位 rad/s。
+ * @param vx 输出车体 Vx，单位 mm/s。
+ * @param vy 输出车体 Vy，单位 mm/s。
+ * @param wz 输出车体 ω，单位 rad/s。
  */
 void ChassisForward(const ChWheel actual[4], float *vx, float *vy, float *wz)
 {
@@ -198,6 +239,7 @@ void ChassisFault(ChFault reason)
   {
     chassis.fault = reason;
   }
+  chassis.parking = false;
   chassis.state = CH_FAULT;
   StopWheels();
 }
@@ -258,18 +300,18 @@ static void Mapdirvel(float errorX, float errorY, float *vx, float *vy)
 }
 #endif
 
-/* 固定目标车体航向为零，误差变化率取里程计角速度的相反数。 */
+/* 控制车体航向不变，误差变化率取里程计角速度的相反数。 */
 static float YawPID(void)
 {
   float error = chassis.yaw_error_rad;
-  if (fabsf(error) <= CHASSIS_YAW_TOL_DEG * CHASSIS_DEG_TO_RAD)
+  if (fabsf(error) <= CHASSIS_YAW_TOL_DEG * CHASSIS_DEG_TO_RAD)  //误差在容忍范围内不调
   {
     chassis.yaw_i_rad_s = 0.0f;
     return 0.0f;
   }
 
   float integral = chassis.yaw_i_rad_s + CHASSIS_YAW_KI * error * CHASSIS_DT;
-  integral = fmaxf(-CHASSIS_YAW_I_LIMIT, fminf(CHASSIS_YAW_I_LIMIT, integral));
+  integral = fmaxf(-CHASSIS_YAW_I_LIMIT, fminf(CHASSIS_YAW_I_LIMIT, integral));  //限制积分项最值
   float output = CHASSIS_YAW_KP * error + integral - CHASSIS_YAW_KD * chassis.wz_rad_s;
   if (fabsf(output) <= CHASSIS_YAW_MAX_RAD_S || output * error < 0.0f)
   {
@@ -282,9 +324,9 @@ static float YawPID(void)
 static bool MotionStalled(bool positionReached)
 {
   bool progress = false;
-  if (positionReached)
+  if (positionReached)  //平移已到位
   {
-    float error = fabsf(chassis.yaw_error_rad);
+    float error = fabsf(chassis.yaw_error_rad);  //看航向进展
     if (!chassis.correcting_yaw || chassis.best_yaw_rad - error >= 0.2f * CHASSIS_DEG_TO_RAD)
     {
       chassis.best_yaw_rad = error;
@@ -299,7 +341,7 @@ static bool MotionStalled(bool positionReached)
 
   chassis.correcting_yaw = positionReached;
   chassis.no_progress = progress ? 0U : chassis.no_progress + 1U;
-  return chassis.no_progress >= CHASSIS_NO_PROGRESS_CYCLES;
+  return chassis.no_progress >= CHASSIS_NO_PROGRESS_CYCLES;  //连续无进展判定停滞
 }
 
 /**
@@ -319,13 +361,12 @@ static void TracePoint(const ChWheel actual[4], bool still)
   ChWheel goal[4];
   bool wheelsAligned = true;
 
-  /* 先用四轮反馈估计车体速度。这里用的是实际反馈，不能用上周期下发的目标速度代替。 */
-  ChassisForward(actual, &chassis.vx_mm_s, &chassis.vy_mm_s, &chassis.wz_rad_s);
+  ChassisForward(actual, &chassis.vx_mm_s, &chassis.vy_mm_s, &chassis.wz_rad_s);  //四轮实际反馈估计车体速度
 
-  /* 取本周期中间时刻的车体航向，把车体速度转到起步坐标系，再乘周期累加位移。 */
+  /* 里程计积分*/
   deltaYaw = chassis.wz_rad_s * CHASSIS_DT;
-  midYaw = chassis.yaw_rad + deltaYaw * 0.5f;
-  chassis.x_mm += CHASSIS_DT * (cosf(midYaw) * chassis.vx_mm_s - sinf(midYaw) * chassis.vy_mm_s);
+  midYaw = chassis.yaw_rad + deltaYaw * 0.5f;  // 本次运动相对起点的估算航向中值，不是固定的车头朝向。
+  chassis.x_mm += CHASSIS_DT * (cosf(midYaw) * chassis.vx_mm_s - sinf(midYaw) * chassis.vy_mm_s);  //把车体速度转到起步坐标系，再乘周期累加位移
   chassis.y_mm += CHASSIS_DT * (sinf(midYaw) * chassis.vx_mm_s + cosf(midYaw) * chassis.vy_mm_s);
   chassis.yaw_rad += deltaYaw;
   /* 起步时的车体航向为零。将目标减实际的角差折回最短转角，车头左偏时需要向右纠正。 */
@@ -345,7 +386,25 @@ static void TracePoint(const ChWheel actual[4], bool still)
 
   bool positionReached = distance <= CHASSIS_TOL_MM;
   bool yawReached = fabsf(chassis.yaw_error_rad) <= CHASSIS_YAW_TOL_DEG * CHASSIS_DEG_TO_RAD;
-  /* 位置和车体航向同时达标才请求停车，连续静止 30 个周期后确认到达，避免路过目标时误判。 */
+  /* 停车期间只调整车轮航向，禁止重新起步。四轮对正且仍在目标范围内才确认完成。 */
+  if (chassis.parking)
+  {
+    StopWheels();
+    for (int i = 0; i < 4; i++)
+    {
+      if (fabsf(chassis.out[i].deg - actual[i].deg) > CHASSIS_ALIGN_DEG)
+        wheelsAligned = false;
+    }
+    chassis.settled = still && wheelsAligned && positionReached && yawReached ? chassis.settled + 1U : 0U;
+    if (chassis.settled >= CHASSIS_SETTLE_CYCLES)
+    {
+      chassis.parking = false;
+      chassis.state = CH_DONE;
+    }
+    return;
+  }
+
+  /* 位置和车体航向达标后先停轮向，连续静止 150 ms 再调整车轮航向。 */
   if (positionReached && yawReached)
   {
     chassis.correcting_yaw = false;
@@ -353,7 +412,14 @@ static void TracePoint(const ChWheel actual[4], bool still)
     chassis.settled = still ? chassis.settled + 1U : 0U;
     if (chassis.settled >= CHASSIS_SETTLE_CYCLES)
     {
-      chassis.state = CH_DONE;
+      /* 停车只要求平行于 X 轴，按当前实测角选最近的方向，锁定目标避免来回翻转。 */
+      chassis.parking = true;
+      chassis.settled = 0U;
+      for (int i = 0; i < 4; i++)
+      {
+        float speed = 0.0f;
+        chassis.out[i].deg = GetminorPos(actual[i].deg, steerZeroDeg[i], &speed);
+      }
     }
     return;
   }
@@ -409,7 +475,7 @@ static void TracePoint(const ChWheel actual[4], bool still)
 
   for (int i = 0; i < 4; i++)
   {
-    if (fabsf(goal[i].deg - actual[i].deg) > 5.0f)
+    if (fabsf(goal[i].deg - actual[i].deg) > CHASSIS_ALIGN_DEG)
     {
       wheelsAligned = false;
     }
@@ -465,6 +531,7 @@ void ChassisStep(const ChWheel actual[4], bool fresh, bool permitted, bool start
   if (chassis_cmd.enable != 1U)
   {
     StopWheels();
+    chassis.parking = false;
     chassis.state = CH_OFF;
     return;
   }

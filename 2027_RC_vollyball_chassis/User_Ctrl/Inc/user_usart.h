@@ -14,6 +14,8 @@ extern "C" {
 #define DEBUG_LINE_MAX                 (768U)
 
 void Debug_Printf(const char *format, ...);
+/* 初始化 UART8 发送队列和后台任务，独立调试无需启动串口接收。 */
+void User_UART8_TxInit(void);
 HAL_StatusTypeDef User_UART8_QueueTx(const uint8_t *data, uint16_t len);
 uint32_t User_UART8_GetTxDropped(void);
 
