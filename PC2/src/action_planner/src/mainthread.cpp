@@ -39,7 +39,7 @@ void CopyData();
 // 声明反馈数据拷贝函数
 void AutoCtl();
 // 声明自动控制函数
-void LegInit(double maxvel, double delta1, double delta2);
+void LegInit(double maxvel, double delta1, double delta2, double travel_angle_deg);
 // 声明腿部初始化函数
 void SendToCtrl();
 // 声明发送控制数据函数
@@ -98,7 +98,7 @@ void actionPlannerNode::mainThread()
         if ((plannerNode->UpperTask == leg_pos || plannerNode->UpperTask == leg_pvt || 
           plannerNode->UpperTask == leg_vel || plannerNode->UpperTask == leg_test ) && leginit_ok == 0)
         {
-          LegInit(1000, 0, 0);
+          LegInit(1000, 10, 20, 60.0);  // 规划总行程（度），范围 [60, 82)，越界回退到 60
           this->logger()->info("leg init ok");
           leginit_ok = 1;
         }
@@ -315,8 +315,9 @@ void CopyData()
   // ==================== 区域：拷�?PPS 姿态与 reset 就绪标志 结束 ====================
 }
 
-void LegInit(double maxvel, double delta1, double delta2)
+void LegInit(double maxvel, double delta1, double delta2, double travel_angle_deg)
 {
+  LEG_MOTOR::SetTravelAngleDeg(travel_angle_deg);
   leg.SetPlateMaxVel(maxvel);
   // leg.LegOne.MiInit(0.01f);
   // leg.LegTwo.MiInit(0.01f);

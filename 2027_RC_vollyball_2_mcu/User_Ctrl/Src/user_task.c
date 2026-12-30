@@ -280,8 +280,7 @@ void User_Task(void *argument)
 		// Silence();
 		static int cntTest = 0;
 		cntTest++;
-		Silence();
-		continue;
+	
 /*阶段0复位*/
 		// DEBUG("mode%d",gRobot.mode);
 //
@@ -332,7 +331,7 @@ void User_Task(void *argument)
 
 		}
 //
-		// DEBUG("pvt %f %f %f %f",leg1Tar.mit_kp, leg2Tar.mit_kp, leg3Tar.mit_kp, leg4Tar.mit_kp);
+		DEBUG("pvt %f %f %f %f",leg1Tar.pos, leg1Msg.pos, leg1Tar.mit_kd, leg1Tar.mit_kp);
 		// DEBUG("pvt %d", testData);
 		cnt++;
 		colorcnt++;

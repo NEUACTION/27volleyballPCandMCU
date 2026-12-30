@@ -757,17 +757,17 @@ void SendPCMsg(void)
 	// data[36] = serveok;
 	// data[37] = armok;
 
-	TX_Data.data_float[1] = leg1Msg.pos;
-	TX_Data.data_float[2] = leg1Msg.vel;
-	TX_Data.data_float[3] = leg1Msg.currQ;
+	TX_Data.data_float[1] = -leg1Msg.pos;
+	TX_Data.data_float[2] = -leg1Msg.vel;
+	TX_Data.data_float[3] = -leg1Msg.currQ;
 
 	TX_Data.data_float[4] = leg2Msg.pos;
 	TX_Data.data_float[5] = leg2Msg.vel;
 	TX_Data.data_float[6] = leg2Msg.currQ;
 
-	TX_Data.data_float[7] = leg3Msg.pos;
-	TX_Data.data_float[8] = leg3Msg.vel;
-	TX_Data.data_float[9] = leg3Msg.currQ;
+	TX_Data.data_float[7] = -leg3Msg.pos;
+	TX_Data.data_float[8] = -leg3Msg.vel;
+	TX_Data.data_float[9] = -leg3Msg.currQ;
 	
 	TX_Data.data_float[10] = leg4Msg.pos;
 	TX_Data.data_float[11] = leg4Msg.vel;

@@ -285,17 +285,17 @@
 
 //     this->logger->info(" reset{} {}", comMCU.getDataMcu[14] , receivedData.mcuflag.reset_flag);
 
-//     receivedData.leg1.motor_pos = -trans_r.dataf[1];
-//     receivedData.leg1.motor_vel = -trans_r.dataf[2];
-//     receivedData.leg1.motor_cur = -trans_r.dataf[3];
+//     receivedData.leg1.motor_pos = trans_r.dataf[1];
+//     receivedData.leg1.motor_vel = trans_r.dataf[2];
+//     receivedData.leg1.motor_cur = trans_r.dataf[3];
 
 //     receivedData.leg2.motor_pos = trans_r.dataf[4];
 //     receivedData.leg2.motor_vel = trans_r.dataf[5];
 //     receivedData.leg2.motor_cur = trans_r.dataf[6];
 
-//     receivedData.leg3.motor_pos = -trans_r.dataf[7];
-//     receivedData.leg3.motor_vel = -trans_r.dataf[8];
-//     receivedData.leg3.motor_cur = -trans_r.dataf[9];
+//     receivedData.leg3.motor_pos = trans_r.dataf[7];
+//     receivedData.leg3.motor_vel = trans_r.dataf[8];
+//     receivedData.leg3.motor_cur = trans_r.dataf[9];
 
 //     receivedData.leg4.motor_pos = trans_r.dataf[10];
 //     receivedData.leg4.motor_vel = trans_r.dataf[11];
@@ -485,9 +485,9 @@
 //     //     ((controlMsg->wheel4.status & 0x01) << 3) ;
 //     trans_t.dataint32[0] = controlMsg->period_cnt_pc;
 //   /* float型数据 */
-//     trans_t.dataf[1]     = -controlMsg->leg1.motor_pos;
-//     trans_t.dataf[2]     = -controlMsg->leg1.motor_vel;
-//     trans_t.dataf[3]     = -controlMsg->leg1.motor_cur;
+//     trans_t.dataf[1]     = controlMsg->leg1.motor_pos;
+//     trans_t.dataf[2]     = controlMsg->leg1.motor_vel;
+//     trans_t.dataf[3]     = controlMsg->leg1.motor_cur;
 //     trans_t.dataf[4]     = controlMsg->leg1.motor_pos_kp;
 //     trans_t.dataf[5]     = controlMsg->leg1.motor_pos_kd;
 //     trans_t.dataf[6]     = controlMsg->leg1.motor_vel_kp;
@@ -501,9 +501,10 @@
 //     trans_t.dataf[13]    = controlMsg->leg2.motor_vel_kp;
 //     trans_t.dataf[14]    = controlMsg->leg2.motor_vel_ki;
 
-//     trans_t.dataf[15]    = -controlMsg->leg3.motor_pos;
-//     trans_t.dataf[16]    = -controlMsg->leg3.motor_vel;
-//     trans_t.dataf[17]    = -controlMsg->leg3.motor_cur;
+//     trans_t.dataf[15]    = controlMsg->leg3.motor_pos;
+//     trans_t.dataf[16]    = 
+// controlMsg->leg3.motor_vel;
+//     trans_t.dataf[17]    = controlMsg->leg3.motor_cur;
 //     trans_t.dataf[18]    = controlMsg->leg3.motor_pos_kp;
 //     trans_t.dataf[19]    = controlMsg->leg3.motor_pos_kd;
 //     trans_t.dataf[20]    = controlMsg->leg3.motor_vel_kp;

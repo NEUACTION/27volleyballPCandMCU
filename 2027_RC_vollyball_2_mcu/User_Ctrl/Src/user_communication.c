@@ -526,9 +526,9 @@ void GetPCMsg(const uint8_t *data, uint16_t len)
 	}
 
 	gRobot.periodCntPC = RX_Data.dataint32[0];//PC运行时间
-	leg1Tar.pos = RX_Data.dataf[1];
-	leg1Tar.vel = RX_Data.dataf[2];
-	leg1Tar.tor = RX_Data.dataf[3];
+	leg1Tar.pos = -RX_Data.dataf[1];
+	leg1Tar.vel = -RX_Data.dataf[2];
+	leg1Tar.tor = -RX_Data.dataf[3];
 	leg1Tar.pos_kp = RX_Data.dataf[4];
 	leg1Tar.pos_kd = RX_Data.dataf[5];
 	leg1Tar.vel_kp = RX_Data.dataf[6];
@@ -547,9 +547,9 @@ void GetPCMsg(const uint8_t *data, uint16_t len)
 	leg3Tar.pos_kd = RX_Data.dataf[19];
 	leg3Tar.vel_kp = RX_Data.dataf[20];
 	leg3Tar.vel_ki = RX_Data.dataf[21];
-	leg4Tar.pos = RX_Data.dataf[22];
-	leg4Tar.vel = RX_Data.dataf[23];
-	leg4Tar.tor = RX_Data.dataf[24];
+	leg4Tar.pos = -RX_Data.dataf[22];
+	leg4Tar.vel = -RX_Data.dataf[23];
+	leg4Tar.tor = -RX_Data.dataf[24];
 	leg4Tar.pos_kp = RX_Data.dataf[25];
 	leg4Tar.pos_kd = RX_Data.dataf[26];
 	leg4Tar.vel_kp = RX_Data.dataf[27];
@@ -583,11 +583,11 @@ void GetPCMsg(const uint8_t *data, uint16_t len)
 	legTarVel = RX_Data.dataf[74];
 	if (gRobot.mode == 6)
 	{
-		leg1Tar.pos = RX_Data.dataf[52];
-		leg1Tar.vel = RX_Data.dataf[53];
+		leg1Tar.pos = -RX_Data.dataf[52];
+		leg1Tar.vel = -RX_Data.dataf[53];
 		leg1Tar.mit_kd = RX_Data.dataf[54];
 		leg1Tar.mit_kp = RX_Data.dataf[55];
-		leg1Tar.tor = RX_Data.dataf[56];
+		leg1Tar.tor = -RX_Data.dataf[56];
 		leg2Tar.pos = RX_Data.dataf[57];
 		leg2Tar.vel = RX_Data.dataf[58];
 		leg2Tar.mit_kd = RX_Data.dataf[59];
@@ -598,11 +598,11 @@ void GetPCMsg(const uint8_t *data, uint16_t len)
 		leg3Tar.mit_kd = RX_Data.dataf[64];
 		leg3Tar.mit_kp = RX_Data.dataf[65];
 		leg3Tar.tor = RX_Data.dataf[66];
-		leg4Tar.pos = RX_Data.dataf[67];
-		leg4Tar.vel = RX_Data.dataf[68];
+		leg4Tar.pos = -RX_Data.dataf[67];
+		leg4Tar.vel = -RX_Data.dataf[68];
 		leg4Tar.mit_kd = RX_Data.dataf[69];
 		leg4Tar.mit_kp = RX_Data.dataf[70];
-		leg4Tar.tor = RX_Data.dataf[71];
+		leg4Tar.tor = -RX_Data.dataf[71];
 	}
 	memset(pcdata, 0, sizeof(pcdata));
 }
@@ -644,9 +644,9 @@ void SendPCMsg(void)
 	data[25] = firstok;//哎其实没啥用，但也好吧 //
 	//设想用来判断第一阶段是否完成
 	// data[34] = wheelok;
-	TX_Data.data_float[1] = leg1Msg.pos;
-	TX_Data.data_float[2] = leg1Msg.vel;
-	TX_Data.data_float[3] = leg1Msg.currQ;
+	TX_Data.data_float[1] = -leg1Msg.pos;
+	TX_Data.data_float[2] = -leg1Msg.vel;
+	TX_Data.data_float[3] = -leg1Msg.currQ;
 	TX_Data.data_float[4] = leg2Msg.pos;
 	TX_Data.data_float[5] = leg2Msg.vel;
 	TX_Data.data_float[6] = leg2Msg.currQ;
@@ -654,9 +654,9 @@ void SendPCMsg(void)
 	TX_Data.data_float[8] = leg3Msg.vel;
 	TX_Data.data_float[9] = leg3Msg.currQ;
 
-	TX_Data.data_float[10] = leg4Msg.pos;
-	TX_Data.data_float[11] = leg4Msg.vel;
-	TX_Data.data_float[12] = leg4Msg.currQ;
+	TX_Data.data_float[10] = -leg4Msg.pos;
+	TX_Data.data_float[11] = -leg4Msg.vel;
+	TX_Data.data_float[12] = -leg4Msg.currQ;
 	TX_Data.data_float[13] = wheel1Msg.pos;
 	TX_Data.data_float[14] = wheel1Msg.vel;
 	TX_Data.data_float[15] = wheel1Msg.pos_cur;

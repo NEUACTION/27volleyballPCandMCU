@@ -56,6 +56,7 @@ public:
     double GetPlateMaxVel(void) const;
 
     /* 几何/运动学工具接口（公有） */
+    static void SetTravelAngleDeg(double angle_deg);
     static double GetHByTheta(double theta);   // 由机构角度计算平台高度
     static double GetRevsByH(double h);        // 由平台高度反解电机圈数
     static double GetJ(double theta);          // 高度对角度的雅可比绝对值
@@ -103,11 +104,11 @@ private:
     static constexpr double PI_2          = PI / 2.0;
     static constexpr double PI_3          = PI / 3.0;
 
-    static constexpr double LINK_LENGTH   = 210.0;
+    static constexpr double LINK_LENGTH = 210.0;
     static constexpr double OFFSET_RADIUS = 20.0;
-    static constexpr double HEIGHT_OFFSET = 59.46128;
-    static constexpr double TOTAL_H       = 277.13;
-    static constexpr double V_CONST       = 2500.0;
+    static constexpr double HEIGHT_OFFSET = 59.46128; // 零位高度（mm）
+    static constexpr double MOTION_LIMIT_DEG = 84.0; // 单腿叠加偏移后的运动上限
+    static double TOTAL_H; // 规划总行程（mm）
 
     double vplatemax;
     float deltasafe;

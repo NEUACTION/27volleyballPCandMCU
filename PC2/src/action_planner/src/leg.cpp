@@ -5,6 +5,15 @@
 #include <sstream>
 #include <math.h>
 
+double LEG_MOTOR::TOTAL_H = GetHByTheta(PI_3);
+
+void LEG_MOTOR::SetTravelAngleDeg(double angle_deg)
+{
+    // 保留原 60° 档，超出范围或输入无效时回退到该档。
+    if (!(angle_deg >= 60.0 && angle_deg < 82.0)) angle_deg = 60.0;
+    TOTAL_H = GetHByTheta(angle_deg * PI / 180.0);
+}
+
 LEG leg;
 
 double LEG::GetHByTheta(double theta) { return LEG_MOTOR::GetHByTheta(theta); }
@@ -30,7 +39,12 @@ double LEG_MOTOR::GetHByTheta(double theta)
 /* 函数：由平台高度反解电机圈数。 */
 double LEG_MOTOR::GetRevsByH(double h)
 {
-    double d = h + HEIGHT_OFFSET;
+    // 单腿偏移可以超出参考轨迹，反解仅受机构运动上限约束。
+    static const double limit_h = GetHByTheta(MOTION_LIMIT_DEG * PI / 180.0);
+    // double d = (h < 0.0 ? 0.0 : (h > limit_h ? limit_h : h)) + HEIGHT_OFFSET;
+
+    double d = (h > limit_h ? limit_h : h) + HEIGHT_OFFSET;
+
     double root = sqrt(d * d + OFFSET_RADIUS * OFFSET_RADIUS);
     double acos_arg = root / (2.0 * LINK_LENGTH);
 
@@ -54,7 +68,7 @@ double LEG_MOTOR::GetJ(double theta)
     return fabs(dh_dphi);
 }
 
-/* 函数：将高度限幅到机构有效总行程。 */
+/* 函数：将参考轨迹高度限幅到规划总行程。 */
 double LEG_MOTOR::ClampHeight(double h)
 {
     if (h < 0.0)       return 0.0;
@@ -62,7 +76,7 @@ double LEG_MOTOR::ClampHeight(double h)
     return h;
 }
 
-/* 峰值后按电机圈数规划梯形回程：1.0->0.7 加速，0.7->0.4 匀速，余程减速。 */
+/* 峰值后按电机圈数规划梯形回程：前 30% 加速，接着 30% 匀速，余程减速。 */
 float LEG_MOTOR::ReturnMotorPosByT(double t)
 {
     constexpr double max_velocity = 3.0; // 电机转/秒
@@ -496,7 +510,7 @@ float LEG_MOTOR::SinGetMotorRevsByT(double t)
     if (t <= 0.0) return static_cast<float>(profile_.acc_c0 / PI_3);
     if (t > profile_.t_total + 1)
         return ReturnMotorPosByT(t - profile_.t_total - 1);
-    if (t > profile_.t_total && t <= (profile_.t_total + 1)) return 1.0f;
+    if (t > profile_.t_total && t <= (profile_.t_total + 1)) return static_cast<float>(GetRevsByH(TOTAL_H));
     if (t <= profile_.t_acc)
     {
         
@@ -510,7 +524,7 @@ float LEG_MOTOR::SinGetMotorRevsByT(double t)
     }
     if (t <= profile_.t_total)
     {
-        return static_cast<float>(( (t - profile_.t_acc - profile_.t_const) * profile_.vel / 2 + (profile_.vel / profile_.x2 / 2) * cos(profile_.x2 * fabs(t - profile_.t_acc - profile_.t_const - profile_.t_dec / 2))) + GetRevsByH(profile_.h_end_const));
+        return static_cast<float>(( (t - profile_.t_acc - profile_.t_const) * profile_.vel2 / 2 + (profile_.vel2 / profile_.x2 / 2) * cos(profile_.x2 * fabs(t - profile_.t_acc - profile_.t_const - profile_.t_dec / 2))) + GetRevsByH(profile_.h_end_const));
     } 
     return 0.0f;
 }
@@ -520,7 +534,7 @@ float LEG_MOTOR::MiGetMotorRevsByT(double t)
     if (t <= 0.0) return static_cast<float>(profile_.acc_c0 / PI_3);
     if (t > profile_.t_total + 1)
         return ReturnMotorPosByT(t - profile_.t_total - 1);
-    if (t > profile_.t_total && t <= (profile_.t_total + 1)) return 1.0f;
+    if (t > profile_.t_total && t <= (profile_.t_total + 1)) return static_cast<float>(GetRevsByH(TOTAL_H));
 
     if (t <= profile_.t_acc)
     {
@@ -535,7 +549,7 @@ float LEG_MOTOR::MiGetMotorRevsByT(double t)
     }
     if (t <= profile_.t_total)
     {
-        return static_cast<float>(( (t - profile_.t_acc - profile_.t_const) * profile_.vel / 2 + (profile_.vel / profile_.x2 / 2) * cos(profile_.x2 * fabs(t - profile_.t_acc - profile_.t_const - profile_.t_dec / 2))) + GetRevsByH(profile_.h_end_const));
+        return static_cast<float>(( (t - profile_.t_acc - profile_.t_const) * profile_.vel2 / 2 + (profile_.vel2 / profile_.x2 / 2) * cos(profile_.x2 * fabs(t - profile_.t_acc - profile_.t_const - profile_.t_dec / 2))) + GetRevsByH(profile_.h_end_const));
     } 
     return 0.0f;
 }
@@ -555,7 +569,7 @@ float LEG_MOTOR::TGetMotorRevsByT(double t)
 //     if (t <= 0.0) return static_cast<float>(profile_.acc_c0 / PI_3);
 //     if (t > profile_.t_total + 1)
 //         return ReturnMotorPosByT(t - profile_.t_total - 1);
-//     if (t <= 0.0 || (t > profile_.t_total && t <= (profile_.t_total + 1))) return 1.0f;
+//     if (t <= 0.0 || (t > profile_.t_total && t <= (profile_.t_total + 1))) return static_cast<float>(GetRevsByH(TOTAL_H));
 //     if (t <= profile_.t_acc)
 //     {
 //         double theta = profile_.acc_c0 + profile_.acc_c2 * t * t;
@@ -581,7 +595,7 @@ float LEG_MOTOR::T2GetMotorRevsByT(double t)
     if (t <= 0.0) return static_cast<float>(profile_.acc_c0 / PI_3);
     if (t > profile_.t_total + 1)
         return ReturnMotorPosByT(t - profile_.t_total - 1);
-    if (t > profile_.t_total && t <= (profile_.t_total + 1)) return 1.0f;
+    if (t > profile_.t_total && t <= (profile_.t_total + 1)) return static_cast<float>(GetRevsByH(TOTAL_H));
 
     // ---------- 加速段：与速度公式严格对应的两段 ----------
     const double t1 = profile_.t_acc / 2.25;   // 与速度代码分段点一致
@@ -895,6 +909,7 @@ void LEG::SetPlateMaxVel(double vel)
     LegTwo.SetPlateMaxVel(vel);
     LegThree.SetPlateMaxVel(vel);
     LegFour.SetPlateMaxVel(vel);
+    LegNight.SetPlateMaxVel(vel);
 }
 double LEG_MOTOR::GetPlateMaxVel(void) const
 {

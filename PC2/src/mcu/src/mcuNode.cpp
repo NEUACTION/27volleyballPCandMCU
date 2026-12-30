@@ -184,17 +184,17 @@ void mcuNode::AnalyzeData()//匹配主控返回来的数据
 
     this->logger->info(" reset{} {}", comMCU.getDataMcu[14] , receivedData.mcuflag.reset_flag);
 
-    receivedData.leg1.motor_pos = -trans_r.dataf[1];
-    receivedData.leg1.motor_vel = -trans_r.dataf[2];
-    receivedData.leg1.motor_cur = -trans_r.dataf[3];
+    receivedData.leg1.motor_pos = trans_r.dataf[1];
+    receivedData.leg1.motor_vel = trans_r.dataf[2];
+    receivedData.leg1.motor_cur = trans_r.dataf[3];
 
     receivedData.leg2.motor_pos = trans_r.dataf[4];
     receivedData.leg2.motor_vel = trans_r.dataf[5];
     receivedData.leg2.motor_cur = trans_r.dataf[6];
 
-    receivedData.leg3.motor_pos = -trans_r.dataf[7];
-    receivedData.leg3.motor_vel = -trans_r.dataf[8];
-    receivedData.leg3.motor_cur = -trans_r.dataf[9];
+    receivedData.leg3.motor_pos = trans_r.dataf[7];
+    receivedData.leg3.motor_vel = trans_r.dataf[8];
+    receivedData.leg3.motor_cur = trans_r.dataf[9];
 
     receivedData.leg4.motor_pos = trans_r.dataf[10];
     receivedData.leg4.motor_vel = trans_r.dataf[11];
@@ -437,9 +437,9 @@ void mcuNode::ControlListnerCallback(const base_interfaces::msg::McuTransmit::Sh
 
 
     /* float型数据 */
-    trans_t.dataf[1]     = -controlMsg->leg1.motor_pos;
-    trans_t.dataf[2]     = -controlMsg->leg1.motor_vel;
-    trans_t.dataf[3]     = -controlMsg->leg1.motor_cur;
+    trans_t.dataf[1]     = controlMsg->leg1.motor_pos;
+    trans_t.dataf[2]     = controlMsg->leg1.motor_vel;
+    trans_t.dataf[3]     = controlMsg->leg1.motor_cur;
     trans_t.dataf[4]     = controlMsg->leg1.motor_pos_kp;
     trans_t.dataf[5]     = controlMsg->leg1.motor_pos_kd;
     trans_t.dataf[6]     = controlMsg->leg1.motor_vel_kp;
@@ -453,9 +453,9 @@ void mcuNode::ControlListnerCallback(const base_interfaces::msg::McuTransmit::Sh
     trans_t.dataf[13]    = controlMsg->leg2.motor_vel_kp;
     trans_t.dataf[14]    = controlMsg->leg2.motor_vel_ki;
 
-    trans_t.dataf[15]    = -controlMsg->leg3.motor_pos;
-    trans_t.dataf[16]    = -controlMsg->leg3.motor_vel;
-    trans_t.dataf[17]    = -controlMsg->leg3.motor_cur;
+    trans_t.dataf[15]    = controlMsg->leg3.motor_pos;
+    trans_t.dataf[16]    = controlMsg->leg3.motor_vel;
+    trans_t.dataf[17]    = controlMsg->leg3.motor_cur;
     trans_t.dataf[18]    = controlMsg->leg3.motor_pos_kp;
     trans_t.dataf[19]    = controlMsg->leg3.motor_pos_kd;
     trans_t.dataf[20]    = controlMsg->leg3.motor_vel_kp;
@@ -513,11 +513,11 @@ void mcuNode::ControlListnerCallback(const base_interfaces::msg::McuTransmit::Sh
     trans_t.dataf[50] = controlMsg->wheel4.pos;
     trans_t.dataf[51] = controlMsg->wheel4.vel;
 
-    trans_t.dataf[52] = -controlMsg->leg1.mit_pos;
-    trans_t.dataf[53] = -controlMsg->leg1.mit_vel;
+    trans_t.dataf[52] = controlMsg->leg1.mit_pos;
+    trans_t.dataf[53] = controlMsg->leg1.mit_vel;
     trans_t.dataf[54] = controlMsg->leg1.mit_pos_kd;
     trans_t.dataf[55] = controlMsg->leg1.mit_vel_kp;
-    trans_t.dataf[56] = -controlMsg->leg1.mit_cur;
+    trans_t.dataf[56] = controlMsg->leg1.mit_cur;
 
     trans_t.dataf[57] = controlMsg->leg2.mit_pos;
     trans_t.dataf[58] = controlMsg->leg2.mit_vel;
@@ -525,11 +525,11 @@ void mcuNode::ControlListnerCallback(const base_interfaces::msg::McuTransmit::Sh
     trans_t.dataf[60] = controlMsg->leg2.mit_vel_kp;
     trans_t.dataf[61] = controlMsg->leg2.mit_cur;
 
-    trans_t.dataf[62] = -controlMsg->leg3.mit_pos;
-    trans_t.dataf[63] = -controlMsg->leg3.mit_vel;
+    trans_t.dataf[62] = controlMsg->leg3.mit_pos;
+    trans_t.dataf[63] = controlMsg->leg3.mit_vel;
     trans_t.dataf[64] = controlMsg->leg3.mit_pos_kd;
     trans_t.dataf[65] = controlMsg->leg3.mit_vel_kp;
-    trans_t.dataf[66] = -controlMsg->leg3.mit_cur;
+    trans_t.dataf[66] = controlMsg->leg3.mit_cur;
 
     trans_t.dataf[67] = controlMsg->leg4.mit_pos;
     trans_t.dataf[68] = controlMsg->leg4.mit_vel;
@@ -546,7 +546,7 @@ void mcuNode::ControlListnerCallback(const base_interfaces::msg::McuTransmit::Sh
     trans_t.dataf[76] = controlMsg->arm2.motor_vel;
 
 
-    this->logger->info("vel:{}{}{}{}", -controlMsg->leg1.mit_vel, controlMsg->leg2.mit_vel, -controlMsg->leg3.mit_vel ,  controlMsg->leg4.mit_vel);
+    this->logger->info("vel:{}{}{}{}", controlMsg->leg1.mit_vel, controlMsg->leg2.mit_vel, controlMsg->leg3.mit_vel ,  controlMsg->leg4.mit_vel);
     this->logger->info("vel:{}{}",controlMsg->arm2.motor_vel, controlMsg->arm1.motor_vel);
     this->logger->info("kp:{}{}",controlMsg->arm2.motor_vel_kp, controlMsg->arm1.motor_vel_kp);
     this->logger->info("ki:{}{}",controlMsg->arm2.motor_vel_ki, controlMsg->arm1.motor_vel_ki);

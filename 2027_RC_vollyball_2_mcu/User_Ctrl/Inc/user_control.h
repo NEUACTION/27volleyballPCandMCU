@@ -17,13 +17,13 @@ extern "C" {
 #define WHEEL2          (0x0C)//12
 #define WHEEL3          (9)//9
 #define WHEEL4          (0x0A)//10
-#define LEG1			 (5)
+#define LEG1			 (1)
 /* 宏：腿部电机 2 的驱动器 ID；当前启用并用于上层 CAN 的控制与解析。 */
-#define LEG2			 (6)
+#define LEG2			 (2)
 /* 宏：腿部电机 3 的驱动器 ID；当前启用并用于上层 CAN 的控制与解析。 */
-#define LEG3			 (7)
+#define LEG3			 (3)
 /* 宏：腿部电机 4 的驱动器 ID；当前启用并用于上层 CAN 的控制与解析。 */
-#define LEG4			 (8)
+#define LEG4			 (4)
 /* 宏:mode */
 #define WHEEL     	(1)
 
