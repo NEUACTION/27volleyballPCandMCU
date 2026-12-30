@@ -65,7 +65,7 @@ public:
     std::atomic_bool time_5msFlag{false};
 
 
-
+    bool start = 0;
     int lidar_time = 0;
 
     bool needinit = true;

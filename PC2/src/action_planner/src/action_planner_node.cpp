@@ -23,7 +23,6 @@
 #include <stdexcept>
 
 
-bool start = 0;
 
 upper_task actionPlannerNode::UpperTaskFromName(const std::string& name)
 {

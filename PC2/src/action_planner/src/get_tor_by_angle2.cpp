@@ -14,7 +14,7 @@
 using namespace Eigen;
 
 #ifndef FOURARM_TORQUE_SCALE
-#define FOURARM_TORQUE_SCALE 1.0
+#define FOURARM_TORQUE_SCALE 6.0
 #endif
 
 struct Link { double mass; std::array<double,3> com,rpy; };
@@ -273,10 +273,10 @@ std::array<double, 4> solve(double upperArmJoint1Deg,
         }
         const Vector4d tau = B.transpose() * projected;
         // Motor wiring mapping: swap channels 3 and 4, then reverse direction.
-        output[0] = -tau[0];
-        output[1] = -tau[1];
-        output[2] = -tau[3];
-        output[3] = -tau[2];
+        output[0] = -FOURARM_TORQUE_SCALE*tau[0];
+        output[1] = -FOURARM_TORQUE_SCALE*tau[1];
+        output[2] = -FOURARM_TORQUE_SCALE*tau[3];
+        output[3] = -FOURARM_TORQUE_SCALE*tau[2];
 
         cachedQ = q;
         cacheValid = true;

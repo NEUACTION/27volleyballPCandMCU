@@ -322,6 +322,7 @@ void User_Task(void *argument)
 				if (gRobot.start == 1)
 				{
 					MotorControl();//说是电机，其实舵轮也在里面
+					DEBUG("pvt %f %f %f %f %f %f",leg1Tar.pos, leg1Msg.pos, leg1Tar.mit_kd, leg1Tar.mit_kp, leg1Tar.vel, leg1Tar.tor);
 				}
 				else
 				{
@@ -331,7 +332,7 @@ void User_Task(void *argument)
 
 		}
 //
-		DEBUG("pvt %f %f %f %f",leg1Tar.pos, leg1Msg.pos, leg1Tar.mit_kd, leg1Tar.mit_kp);
+		
 		// DEBUG("pvt %d", testData);
 		cnt++;
 		colorcnt++;

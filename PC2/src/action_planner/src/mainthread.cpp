@@ -98,7 +98,7 @@ void actionPlannerNode::mainThread()
         if ((plannerNode->UpperTask == leg_pos || plannerNode->UpperTask == leg_pvt || 
           plannerNode->UpperTask == leg_vel || plannerNode->UpperTask == leg_test ) && leginit_ok == 0)
         {
-          LegInit(1000, 10, 20, 60.0);  // 规划总行程（度），范围 [60, 82)，越界回退到 60
+          LegInit(1000, 10, 0, 60.0);  // 规划总行程（度），范围 [60, 82)，越界回退到 60
           this->logger()->info("leg init ok");
           leginit_ok = 1;
         }
@@ -171,7 +171,7 @@ void actionPlannerNode::mainThread()
       // ==================== 区域：等reset 就绪 结束 ====================
      
     // ==================== 区域：自动控制执====================
-  
+      start = 1;
       plannerNode->UpperTaskF();
     // 执行上层任务控制
     // plannerNode->ChassisTaskF();
@@ -323,10 +323,10 @@ void LegInit(double maxvel, double delta1, double delta2, double travel_angle_de
   // leg.LegTwo.MiInit(0.01f);
   // leg.LegThree.MiInit(0.01f);
   // leg.LegFour.MiInit(0.01f);
-  leg.LegNight.MiInit(0.0001f);
-  leg.LegOne.SetDeltaAndStartTime(delta1, 0);
-  leg.LegTwo.SetDeltaAndStartTime(delta2, 0);//时间按秒
-  leg.LegThree.SetDeltaAndStartTime(-delta1, 0);
-  leg.LegFour.SetDeltaAndStartTime(-delta2, 0);
+  leg.LegNight.MiInit(0.33f);
+  leg.LegOne.SetDeltaAndStartTime(delta1, 0.5);
+  leg.LegTwo.SetDeltaAndStartTime(delta2, 0.5);//时间按秒
+  leg.LegThree.SetDeltaAndStartTime(-delta1, 0.5);
+  leg.LegFour.SetDeltaAndStartTime(-delta2, 0.5);
 
 }
