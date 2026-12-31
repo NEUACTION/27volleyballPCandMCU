@@ -21,6 +21,7 @@
 #include "fdcan.h"
 
 /* USER CODE BEGIN 0 */
+#include "chassis.h"
 
 /* USER CODE END 0 */
 

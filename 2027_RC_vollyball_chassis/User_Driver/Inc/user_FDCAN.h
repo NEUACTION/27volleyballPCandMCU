@@ -24,10 +24,10 @@ extern "C" {
 #define CHASSIS_CAN1_ONLY (1U)
 #endif
 #define CHASSIS_CTRL_FRAME_LEN (16U) /* 驱动器接收的完整指令长度，单位字节。 */
-#define WHEEL1 (0x0BU) /* 一号舵轮驱动器编号。 */
-#define WHEEL2 (0x0CU) /* 二号舵轮驱动器编号。 */
-#define WHEEL3 (0x09U) /* 三号舵轮驱动器编号。 */
-#define WHEEL4 (0x0AU) /* 四号舵轮驱动器编号。 */
+#define WHEEL1 (0x05) /* 一号舵轮驱动器编号。 */
+#define WHEEL2 (0x06) /* 二号舵轮驱动器编号。 */
+#define WHEEL3 (0x07) /* 三号舵轮驱动器编号。 */
+#define WHEEL4 (0x08) /* 四号舵轮驱动器编号。 */
 
 /* 错误标识符 */
 /* 宏：编码器错误回报标识；驱动器协议解析时识别。 */

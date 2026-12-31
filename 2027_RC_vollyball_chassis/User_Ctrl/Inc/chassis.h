@@ -5,7 +5,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/* 运行模式。独立调试只控制四个舵轮，整车模式保留原有上层任务。 */
+/* 两种模式互斥。 */
 #define ROBOT_MODE                1
 #define CHASSIS_TEST              2
 #ifndef RUN_MODE
@@ -19,17 +19,13 @@
 #define UART8_JUSTFLOAT           1  // VOFA+ 波形
 #define UART8_TEXT                2  // 串口助手文本
 #ifndef CHASSIS_UART8_FORMAT
-#define CHASSIS_UART8_FORMAT      UART8_JUSTFLOAT
+#define CHASSIS_UART8_FORMAT      UART8_TEXT
 #endif
 #if CHASSIS_UART8_FORMAT != UART8_JUSTFLOAT && CHASSIS_UART8_FORMAT != UART8_TEXT
 #error "Invalid CHASSIS_UART8_FORMAT"
 #endif
 
-/* 每次上电只执行一次相对位移。X 向右，Y 向前，均为 0 时禁止自动启动。 */
-#define CHASSIS_TEST_X_MM         (0.0f)  // 横向位移（mm）
-#define CHASSIS_TEST_Y_MM         (0.0f)  // 纵向位移（mm）
-#define CHASSIS_COUNTDOWN_S       (3U)    // 回零确认后每秒响一次
-#define CHASSIS_BEEP_MS           (150U)  // 每次蜂鸣时长（ms）
+/* 四轮独立位置测试由 UART8 的 XY 命令手动触发。 */
 #define CHASSIS_HOME_TOL_DEG      (5.0f)  // 复位时允许的车轮航向误差（度）
 
 #define CHASSIS_HALF_X_MM (345.0f) /* 车体中心到左、右轮心的横向半距，单位 mm。 */
@@ -39,7 +35,7 @@
 
 #define CHASSIS_DT                (0.005f)  //控制周期（s）
 
-#define CHASSIS_MAX_RPS           (1.0f)    // 单轮转速上限，初始调试值（r/s）
+#define CHASSIS_MAX_RPS           (5.0f)    // 单轮转速上限，初始调试值（r/s）
 
 #define CHASSIS_ACCEL_RPS2        (2.0f)    // 单轮转速变化上限，初始调试值（r/s²）
 
@@ -79,7 +75,8 @@
 /* 到达误差：估算位置与目标位置允许的距离，单位 mm。 */
 #define CHASSIS_TOL_MM            (5.0f)
 /* 目标距离上限：限制单次调试运动的最大距离，单位 mm。 */
-#define CHASSIS_MAX_TRAVEL_MM     (1500.0f)
+#define CHASSIS_MAX_TRAVEL_MM     (5000.0f)
+#define CHASSIS_STOP_RPS             (0.15f)  //轮向静止速度门限，单位 r/s
 /* 反馈超过此时间未更新就视为失效（ms）。 */
 #define CHASSIS_FEEDBACK_MS       (40U)
 
@@ -87,11 +84,11 @@
 typedef enum
 {
   CH_OFF,     /* 控制关闭。 */
-  CH_PREPARE, /* 请求零速反馈并确认四轮静止。 */
-  CH_READY,   /* 四轮反馈有效，等待接受运动目标。 */
-  CH_RUN,     /* 正在执行相对目标运动。 */
-  CH_DONE,    /* 已到位并确认四轮平行于 X 轴。 */
-  CH_FAULT    /* 发生联锁或运动故障。 */
+  CH_PREPARE, /* 1请求零速反馈并确认四轮静止。 */
+  CH_READY,   /* 2四轮反馈有效，等待接受运动目标。 */
+  CH_RUN,     /* 3正在执行相对目标运动。 */
+  CH_DONE,    /* 4已到位并确认四轮平行于 X 轴。 */
+  CH_FAULT    /* 5发生联锁或运动故障。 */
 } ChState;
 
 /* 底盘故障原因。 */
@@ -131,13 +128,13 @@ typedef struct
   ChFault fault;        /* 最近一次故障原因。 */
   float x_mm;           /* 起始坐标系下估算的 X 位置，单位 mm。 */
   float y_mm;           /* 起始坐标系下估算的 Y 位置，单位 mm。 */
-  float yaw_rad;        /* 相对起步方向的车体航向，单位 rad，俯视逆时针为正。 */
+  float yaw_rad;        /* 相对起步方向的车体航向，单位 rad，俯视顺时针为正。 */
   float yaw_error_rad;  /* 回到起步时的车体航向所需的最短转角，单位 rad。 */
   float yaw_cmd_rad_s;  /* 送入逆解的纠偏角速度，单位 rad/s。 */
   float yaw_i_rad_s;    /* 车体航向积分项，单位 rad/s。 */
   float vx_mm_s;        /* 估算的车体 X 速度，单位 mm/s。 */
   float vy_mm_s;        /* 估算的车体 Y 速度，单位 mm/s。 */
-  float wz_rad_s;       /* 估算的车体角速度，单位 rad/s。 */
+  float wz_rad_s;       /* 估算的车体角速度，俯视顺时针为正，单位 rad/s。 */
   float target_x;       /* 本次相对目标 X 位置，单位 mm。 */
   float target_y;       /* 本次相对目标 Y 位置，单位 mm。 */
   float remaining_mm;   /* 估算位置到目标的距离，单位 mm。 */
@@ -162,7 +159,7 @@ extern ChMotion chassis;
  * @brief 根据车体速度计算四舵轮目标角度和轮速。
  * @param vx 车体 X 方向速度，单位 mm/s。
  * @param vy 车体 Y 方向速度，单位 mm/s。
- * @param wz 车体角速度，单位 rad/s。
+ * @param wz 车体角速度，俯视顺时针为正，单位 rad/s。
  * @param actual 四个舵轮当前角度和轮向转速。
  * @param goal 输出四个舵轮目标角度和轮向转速。
  * @return 输入指针和运动数据有效时返回 true，否则返回 false。
@@ -176,7 +173,7 @@ bool ChassisInverse(float vx, float vy, float wz,
  * @param actual 四个舵轮实际角度和轮向转速。
  * @param vx 输出车体 X 方向速度，单位 mm/s。
  * @param vy 输出车体 Y 方向速度，单位 mm/s。
- * @param wz 输出车体角速度，单位 rad/s。
+ * @param wz 输出车体角速度，俯视顺时针为正，单位 rad/s。
  * @note 角速度由四个轮心的速度和安装位置共同估算。
  */
 void ChassisForward(const ChWheel actual[4], float *vx, float *vy, float *wz);
@@ -199,10 +196,8 @@ void ChassisStep(const ChWheel actual[4], bool fresh,
                  bool permitted, bool start);
 
 #if RUN_MODE == CHASSIS_TEST
-/* 上电时调用一次，检查预设位移，零目标保持关闭。 */
-void ChassisTestInit(float x_mm, float y_mm);
-/* 每周期检查回零、倒计时并执行单目标。返回 true 时蜂鸣器响，now_ms 为系统毫秒数。 */
-bool ChassisTestStep(const ChWheel actual[4], bool fresh, bool permitted, uint32_t now_ms);
+/* STOP 立即清除当前轮速目标，保留舵轮当前角度目标。 */
+void ChassisTestStop(void);
 #endif
 
 #endif /* CHASSIS_H */

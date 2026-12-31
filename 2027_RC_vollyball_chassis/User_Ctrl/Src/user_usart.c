@@ -181,6 +181,15 @@ static void DCache_InvalidateByAddr(const void *addr, uint32_t len)
 	SCB_InvalidateDCache_by_Addr((uint32_t *)start, (int32_t)(end - start));
 }
 
+/* 初次启动、接收完成和错误恢复共用同一 DMA 缓冲区。 */
+static int UART8_ArmRxDMA(void)
+{
+	if (HAL_UARTEx_ReceiveToIdle_DMA(&huart8, s_uart8_rx_dma_buf, UART8_RX_DMA_BUF_SIZE) != HAL_OK)
+		return -2;
+	__HAL_DMA_DISABLE_IT(huart8.hdmarx, DMA_IT_HT);
+	return 0;
+}
+
 /* 函数：启动 UART8 的 IDLE/DMA 接收模式；成功返回 0；流缓冲区创建失败返回 -1，HAL 启动失败返回 -2。 */
 int User_UART8_RxDmaStart(void)
 {
@@ -199,19 +208,7 @@ int User_UART8_RxDmaStart(void)
 		}
 	}
 
-	/* 启动 ReceiveToIdle DMA：收到 IDLE/满缓冲会触发 HAL_UARTEx_RxEventCallback */
-	if (HAL_UARTEx_ReceiveToIdle_DMA(&huart8, s_uart8_rx_dma_buf, UART8_RX_DMA_BUF_SIZE) != HAL_OK)
-	{
-		return -2;
-	}
-
-	/* 不需要 Half-Transfer，避免频繁回调 */
-	if (huart8.hdmarx != NULL)
-	{
-		__HAL_DMA_DISABLE_IT(huart8.hdmarx, DMA_IT_HT);
-	}
-
-	return 0;
+	return UART8_ArmRxDMA();
 }
 
 /* 函数：从 UART8 接收 StreamBuffer 阻塞/超时读取；流未启动、输出指针空或长度为 0 时返回 0。 */
@@ -220,6 +217,14 @@ size_t User_UART8_Read(uint8_t *out, size_t maxLen, uint32_t timeout_ms)
 	if ((s_uart8_rx_stream == NULL) || (out == NULL) || (maxLen == 0U))
 	{
 		return 0U;
+	}
+	/* 若中断中重启失败，在下一次读取时重试，不打断正在进行的接收。 */
+	if (huart8.RxState == HAL_UART_STATE_READY)
+	{
+		taskENTER_CRITICAL();
+		if (huart8.RxState == HAL_UART_STATE_READY)
+			(void)UART8_ArmRxDMA();
+		taskEXIT_CRITICAL();
 	}
 	TickType_t t = UartMsToTicks(timeout_ms);
 	return xStreamBufferReceive(s_uart8_rx_stream, out, maxLen, t);
@@ -261,11 +266,7 @@ void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
 	if ((s_uart8_rx_stream == NULL) || (Size == 0U))
 	{
 		/* 尽量保持接收不断 */
-		(void)HAL_UARTEx_ReceiveToIdle_DMA(huart, s_uart8_rx_dma_buf, UART8_RX_DMA_BUF_SIZE);
-		if (huart->hdmarx != NULL)
-		{
-			__HAL_DMA_DISABLE_IT(huart->hdmarx, DMA_IT_HT);
-		}
+		(void)UART8_ArmRxDMA();
 		return;
 	}
 	if (Size > UART8_RX_DMA_BUF_SIZE)
@@ -280,11 +281,7 @@ void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
 	(void)xStreamBufferSendFromISR(s_uart8_rx_stream, s_uart8_rx_dma_buf, (size_t)Size, &xHigherPriorityTaskWoken);
 
 	/* 继续接收 */
-	(void)HAL_UARTEx_ReceiveToIdle_DMA(huart, s_uart8_rx_dma_buf, UART8_RX_DMA_BUF_SIZE);
-	if (huart->hdmarx != NULL)
-	{
-		__HAL_DMA_DISABLE_IT(huart->hdmarx, DMA_IT_HT);
-	}
+	(void)UART8_ArmRxDMA();
 
 	portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
 }
@@ -426,11 +423,19 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 	}
 }
 
-/* HAL 回调：串口异常入口；当前会终止接收并重新启动 UART7 接收，UART10 重启代码已被屏蔽，可按需恢复。 */
+/* UART8 使用空闲中断和 DMA，其他串口保持原接收方式。 */
 void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
 {
 	if ((huart == NULL))
 	{
+		return;
+	}
+
+	if (huart->Instance == UART8)
+	{
+		/* HAL 在 RX DMA 中止完成后回调。不要切换到遥控器的中断接收缓冲区。 */
+		if (s_uart8_rx_stream != NULL && huart->RxState == HAL_UART_STATE_READY)
+			(void)UART8_ArmRxDMA();
 		return;
 	}
 

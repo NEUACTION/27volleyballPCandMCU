@@ -1,6 +1,22 @@
 # 四舵轮相对目标调试
 
-当前以起步车体坐标系为参考，目标是相对位移，单位 mm。每次接受新目标将里程计清零。车体右侧为 +X，车头为 +Y。车体航向逆时针为正，车轮航向反馈顺时针为正。默认独立模式在烧录前设置目标，运动时不要打断点。断开调试器不会撤销已接受的目标，必须保留独立硬件急停。
+## UART8 手动位置测试
+
+当前固件使用 `CHASSIS_TEST`，删除了单舵轮测试和上电自动运动。四个驱动器都反馈有效、车轮静止后进入 `CH_READY`，等待 UART8 命令。
+
+串口参数为 921600、8N1。命令格式如下。
+
+- `XY x_mm y_mm` 给出一次相对车体位移，单位 mm。车体右侧为 +X，车头为 +Y。命令在 `CH_READY` 或 `CH_DONE` 时接受。
+- `STOP` 清除当前目标并请求四轮零速。软件停车不等于驱动器失能。
+- `HELP` 输出命令格式。
+
+例如先架空测试 `XY 0 100`，观察四轮目标和实际反馈，再测试 `XY 100 0`、`XY -100 0`。确认架空方向正确后，才进行短距离落地测试。
+
+串口输出每 20 ms 一行，包含四轮 HB、角度和转速的期望/实际值、里程计 X/Y、航向、状态和故障码。
+
+## 坐标约定
+
+当前以起步车体坐标系为参考，目标是相对位移，单位 mm。车体右侧为 +X，车头为 +Y。俯视车体，车体航向、角速度及车轮航向均以顺时针为正。运动时不要打断点。断开调试器不会撤销已接受的目标，必须保留独立硬件急停。
 
 ## 通电前
 
@@ -8,7 +24,7 @@
 - User_Ctrl/Src/chassis.c 中 steerZeroDeg 按左后、右后、右前、左前依次为 -165°、-15°、+15°、-15°。复位时反馈均为 0°，上述标定角对应各轮正转沿 +X 行驶。
 - User_Ctrl/Inc/chassis.h 中轮径暂取 52 mm，横向半距 X 为 345 mm，纵向半距 Y 为 382 mm。对应左右轮心距离 690 mm、前后轮心距离 764 mm，按左右及前后对称配置。
 - **当前驱动器固件禁止四轮直接共线调试。** 驱动器在判断 ID 前将整帧复制到 16 字节接收区，另一台驱动器的 32 字节回复会越界。改变轮询顺序、错开发送时间或设置主控接收过滤器均无法隔离。
-- user_FDCAN.h 中 CHASSIS_CAN1_ONLY 默认开启。主控 CAN1 只允许向 WHEEL1 至 WHEEL4 发送 16 字节点对点命令，其他发送请求在入队前返回 -3。腿部电机不能通过 CAN1 控制，CAN3 和主控接收 32 字节反馈的逻辑不变。只有在舵轮已断开或已可靠隔离后才可设为 0 恢复上层 CAN1 通信。
+- user_FDCAN.h 中 CHASSIS_CAN1_ONLY 默认开启。主控 CAN1 只允许向 WHEEL1 至 WHEEL4 发送 16 字节点对点命令，其他发送请求在入队前返回 -3。当前腿部与舵轮 ID 均为 5 至 8，过滤无法区分同 ID 设备，务必物理断开腿部驱动器，CAN3 和主控接收 32 字节反馈的逻辑不变。只有在舵轮已断开或已可靠隔离后才可设为 0 恢复上层 CAN1 通信。
 - 单轮检查时 CAN1 只接主控和一台驱动器，断开其他发报节点。抓包确认下行 16 字节、上行 32 字节。单轮无法满足四轮反馈条件，不要启动目标跟随。
 - 四轮联调需使用支持 CAN FD 的分路网关。每台驱动器独占一路，网关只向该路转发对应 ID 的 16 字节命令，32 字节反馈仅回传主控。逐路抓包确认驱动器收不到其他节点的长帧后再联调。
 - 独立模式不注册 PC 控制回调。整车模式保留原 USB 帧布局，44..51 不再控制轮子。收到过有效帧后，本次上电只允许在 WHEEL 模式、保护解除、PC 心跳有效时准备，运行还要求 start=1。PC 不能直接触发 go。
@@ -28,9 +44,9 @@
 
 ## UART8 收数
 
-独立调试模式保留 PC6 开机两响（响 0.5 s、停 2 s、响 0.5 s）。开机提示结束后开始上报，零目标也上报。非零目标另有回零后的三声倒计时。
+独立调试模式开机 PC6 提示响两次（各 0.5 s，中间停 2 s）。开机提示结束后开始上报。
 
-主控 PE1（UART8_TX）接 3.3 V USB 转串口模块 RX，连接共地，电脑选择 3000000 波特率、8 位数据、无校验、1 位停止、无流控。单向收数无需接 PE0。每 20 ms 输出一次，仅独立调试模式启用。
+主控 PE1（UART8_TX）接 3.3 V USB 转串口模块 RX，连接共地，电脑选择 921600 波特率、8 位数据、无校验、1 位停止、无流控。单向收数无需接 PE0。每 20 ms 输出一次，仅独立调试模式启用。
 
 在 User_Ctrl/Inc/chassis.h 修改 CHASSIS_UART8_FORMAT 后重新编译烧录。UART8_JUSTFLOAT 对应 VOFA+ JustFloat，UART8_TEXT 对应普通串口助手文本。文本每组斜杠前为期望，后为实际，X、Y 和车体航向实际值来自轮式里程计。
 
@@ -49,10 +65,9 @@
 
 ## 底盘独立调试
 
-1. 在 User_Ctrl/Inc/chassis.h 选择 RUN_MODE 为 CHASSIS_TEST。独立模式跳过上层机构初始化和动作，不使用 PC7。
-2. 烧录前填写 CHASSIS_TEST_X_MM 和 CHASSIS_TEST_Y_MM。默认 (0, 0) 保持关闭，不发舵轮指令、不倒计时。非零目标在主控每次上电或复位后都会重新执行一次，必须预留急停及安全距离。
-3. 非零目标先发零轮速等待反馈。驱动器霍尔回零后才解析控制指令并返回完整反馈。主控据此间接确认回零，未单独读取使能位。四轮反馈有效、航向在零位 ±5° 内且静止持续 150 ms 才开始倒计时。准备超时 3 s 会锁定故障。
-4. PC6 每秒响 150 ms，共 3 响。倒计时满 3 s 才启动。倒计时中反馈失效、超出零位容差或车轮转动会锁定故障。到位后四轮平行于 X 轴，保持停车。
+当前默认 `RUN_MODE=CHASSIS_TEST`，跳过上层机构初始化，不使用 PC7。上电后主控周期发送四轮零速目标。驱动器霍尔回零并返回有效反馈后，四轮反馈连续有效、静止 150 ms，进入 `CH_READY`。准备超时 3 s 会锁定故障。
+
+串口指令为 `XY x_mm y_mm`、`STOP`、`HELP`。目标必须在 ±1500 mm 允许圆域内。每次 `XY` 用当前位置重置里程计并接受新的相对位移。控制器运行中不会接受新的 `XY`。到位后进入 `CH_DONE`，可以再次给定。`STOP` 清目标并令轮速期望归零。反馈丢失或其他故障后不自动恢复，需要复位主控。到位后保持当前最后舵角，后续可以安全给出新方向目标。
 
 ## 整车模式下的调试器操作（RUN_MODE 为 ROBOT_MODE）
 
@@ -74,7 +89,7 @@ chassis.state 的 0..5 依次为关闭、准备、就绪、运行、估计到达
 
 在 `chassis.h` 调整 `CHASSIS_YAW_KP`、`CHASSIS_YAW_KI`、`CHASSIS_YAW_KD`，初值分别为 1.5、0、0。积分项上限 0.02 rad/s，纠偏角速度上限 0.08 rad/s。进入 5 mm 范围但车体航向仍超差时，车体会停止请求平移并原地纠偏。20 s 总超时包含纠偏时间。进入 CH_DONE 后停止轮向输出，不持续纠正外力引起的转动。
 
-监视 `chassis.yaw_rad`（相对车体航向）、`chassis.yaw_error_rad`（最短纠偏角）、`chassis.yaw_cmd_rad_s`（送入逆解的角速度）和 `chassis.correcting_yaw`（是否仅剩原地纠偏）。车头逆时针偏转超出容差时，默认参数下纠偏指令应为负值。
+监视 `chassis.yaw_rad`（相对车体航向）、`chassis.yaw_error_rad`（最短纠偏角）、`chassis.yaw_cmd_rad_s`（送入逆解的角速度）和 `chassis.correcting_yaw`（是否仅剩原地纠偏）。车头顺时针偏转超出容差时，默认参数下纠偏指令应为负值。
 
 ## 位置环选择与参数保存
 
@@ -103,8 +118,8 @@ chassis.state 的 0..5 依次为关闭、准备、就绪、运行、估计到达
 在项目根目录用本机 GCC 执行以下命令。测试程序不参与 EIDE 固件构建。
 
 ```sh
-gcc -std=c11 -Wall -Wextra -Werror -DCHASSIS_PID_MODE=NORMAL_PID -IUser_Ctrl/Inc User_Ctrl/Src/chassis.c tests/chassis_test.c -lm -o chassis_test
-gcc -std=c11 -Wall -Wextra -Werror -DCHASSIS_PID_MODE=FUZZY_PID -IUser_Ctrl/Inc User_Ctrl/Src/chassis.c User_Ctrl/Src/fuzzy_pid.c tests/chassis_test.c -lm -o chassis_fuzzy_test
+gcc -std=c11 -Wall -Wextra -Werror -DRUN_MODE=CHASSIS_TEST -DCHASSIS_PID_MODE=NORMAL_PID -IUser_Ctrl/Inc User_Ctrl/Src/chassis.c tests/chassis_test.c -lm -o chassis_test
+gcc -std=c11 -Wall -Wextra -Werror -DRUN_MODE=CHASSIS_TEST -DCHASSIS_PID_MODE=FUZZY_PID -IUser_Ctrl/Inc User_Ctrl/Src/chassis.c User_Ctrl/Src/fuzzy_pid.c tests/chassis_test.c -lm -o chassis_fuzzy_test
 ```
 
 分别运行 chassis_test 和 chassis_fuzzy_test，检查两者均输出 PASS。默认使用已填写的 X 半距 345 mm 和 Y 半距 382 mm，测试平移及旋转正逆解。半轮距直接在 chassis.h 中设定，编译时检查两者均为正数。

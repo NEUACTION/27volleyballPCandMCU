@@ -228,7 +228,7 @@ bool ChassisControl(void)
     const bool pc_wheel = gRobot.mode == WHEEL && gRobot.pc_seen;
     const bool pc_ok = pc_wheel && HB.PC <= 20;
     const bool safe = !gRobot.protectionActive;
-#if RUN_MODE == ROBOT_MODE
+#if RUN_MODE != CHASSIS_TEST
     const bool start = gRobot.start == 1;
 #endif
     taskEXIT_CRITICAL();
@@ -288,7 +288,7 @@ bool ChassisControl(void)
     last_tick = now;
     /* 5. 独立模式回零后倒计时，整车模式按原启动信号控制。 */
 #if RUN_MODE == CHASSIS_TEST
-    bool beep = ChassisTestStep(a, fresh, safe && standalone, now * portTICK_PERIOD_MS);
+    ChassisStep(a, fresh, safe && standalone, true);
 #else
     ChassisStep(a, fresh, safe && (local ? standalone : pc_ok), local || start);
 #endif
@@ -318,11 +318,6 @@ bool ChassisControl(void)
     {
         acquired = false;
     }
-#if RUN_MODE == CHASSIS_TEST
-    /* PC6 高电平响。倒计时结束、撤销使能或发生故障时立即关闭。 */
-    if (beep && chassis.state == CH_READY) BEEP_ON;
-    else BEEP_OFF;
-#endif
     firstok = gRobot.reset_flag = chassis.state == CH_READY ||
               chassis.state == CH_RUN || chassis.state == CH_DONE;
     return true;

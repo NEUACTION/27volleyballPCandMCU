@@ -63,12 +63,14 @@ static void User_FDCAN_RxTaskParse(const UserFDCAN_RxMsg_t *msg)
 		{
             if (msg->header.IdType != FDCAN_STANDARD_ID || msg->header.RxFrameType != FDCAN_DATA_FRAME) return;
             taskENTER_CRITICAL();
-            if (GetSteeringWheelMsg(wheel, msg->data, msg->data_len))
-			{
+            bool valid = GetSteeringWheelMsg(wheel, msg->data, msg->data_len);
+            if (valid)
+            {
                 wheel->rx_tick = xTaskGetTickCount();
                 wheel->valid = true;
                 *hb = 0;
             }
+
             taskEXIT_CRITICAL();
             return;
         }
@@ -168,8 +170,27 @@ static void User_FDCAN_RxTaskParse(const UserFDCAN_RxMsg_t *msg)
 			}
 		}
 	}
-
 }
+
+#if RUN_MODE == CHASSIS_TEST
+/* CHASSIS_TEST 下，CAN3 的击球臂驱动器编号为 1 至 4。启动阶段重复下发失能，覆盖驱动器启动较慢的情况。 */
+static void DisableHitArms(void)
+{
+    bool queued_all = true;
+    for (unsigned attempt = 0U; attempt < 5U; ++attempt)
+    {
+        for (uint8_t id = 1U; id <= 4U; ++id)
+        {
+            if (SetDriverState(&hfdcan3, PTP_MODE, id, DISABLE) != HAL_OK)
+                queued_all = false;
+        }
+        if (attempt + 1U < 5U)
+            osDelay(100U);
+    }
+    DEBUG("CAN3 hit-arm disable %s (queued, not driver-state confirmation)\r\n",
+          queued_all ? "queued" : "queue error");
+}
+#endif
 
 /* 全局句柄：CMSIS 用户任务 ID；User_Task_Init 成功创建后有效。 */
 osThreadId_t user_task = NULL;
@@ -262,11 +283,14 @@ void Start_Info(void)
 void User_Task_Init(void)
 {
 	/* 独立调试跳过上层驱动器、阀、PWM 和 PC 控制。 */
-#if RUN_MODE == CHASSIS_TEST
+#if RUN_MODE != ROBOT_MODE
     BEEP_OFF;
     User_UART8_TxInit();
     FDCAN_ENABLE();
     User_FDCAN_RegisterRxCallback(User_FDCAN_RxTaskParse);
+#if RUN_MODE == CHASSIS_TEST
+    DisableHitArms();
+#endif
 #else
     /* UART8：TX 用 VOFA，RX 用 DMA+IDLE */
 	(void)User_UART8_RxDmaStart();
@@ -293,8 +317,6 @@ void User_Task_Init(void)
 
 	valve_num[12] = 1;//灯带常亮
 #endif
-    /* 两种模式都保留原有开机两响，结束后才开始底盘准备。 */
-
 	BEEP_ON;
 	osDelay(500);
 	BEEP_OFF;
@@ -307,7 +329,7 @@ void User_Task_Init(void)
 	if ((user_task == NULL) && (user_task_handle == NULL))
 	{
 		const osThreadAttr_t userTask_attributes = {
-			.name = "user_task", .stack_size = 1024U * 4U,
+			.name = "user_task", .stack_size = (RUN_MODE == CHASSIS_TEST ? 6144U : 4096U),
 			.priority = osPriorityAboveNormal
 		};
 		user_task = osThreadNew(User_Task, NULL, &userTask_attributes);
@@ -328,6 +350,63 @@ static void FormatValue(char buf[20], float value, unsigned scale)
     snprintf(buf, 20, "%s%u.%0*u", value < 0 && n ? "-" : "", n / scale, scale == 10U ? 1 : 3, n % scale);
 }
 #endif
+
+/* 手动解析毫米数，避开 newlib-nano 默认未启用的 scanf 浮点输入。最多接受三位小数。 */
+static bool ParseMmValue(const char **cursor, float *value)
+{
+    const char *p = *cursor;
+    bool negative = false;
+    if (*p == '-' || *p == '+')
+    {
+        negative = (*p == '-');
+        ++p;
+    }
+    if (*p < '0' || *p > '9') return false;
+
+    int32_t whole = 0;
+    while (*p >= '0' && *p <= '9')
+    {
+        int32_t digit = *p++ - '0';
+        if (whole > 1500 || whole * 10 + digit > 1500) return false;
+        whole = whole * 10 + digit;
+    }
+
+    int32_t fraction = 0;
+    unsigned fraction_digits = 0U;
+    if (*p == '.')
+    {
+        ++p;
+        while (*p >= '0' && *p <= '9')
+        {
+            if (fraction_digits >= 3U) return false;
+            fraction = fraction * 10 + (*p++ - '0');
+            ++fraction_digits;
+        }
+        if (fraction_digits == 0U) return false;
+    }
+    while (fraction_digits < 3U)
+    {
+        fraction *= 10;
+        ++fraction_digits;
+    }
+
+    int32_t milli_mm = whole * 1000 + fraction;
+    *value = (negative ? -(float)milli_mm : (float)milli_mm) / 1000.0f;
+    *cursor = p;
+    return true;
+}
+
+static bool ParseXYCommand(const char *text, float *x_mm, float *y_mm)
+{
+    if (text[0] != 'X' || text[1] != 'Y' || text[2] != ' ') return false;
+    const char *p = text + 2;
+    while (*p == ' ') ++p;
+    if (!ParseMmValue(&p, x_mm) || *p != ' ') return false;
+    while (*p == ' ') ++p;
+    if (!ParseMmValue(&p, y_mm)) return false;
+    while (*p == ' ') ++p;
+    return *p == '\0';
+}
 
 /* 每 20 ms 向 UART8 队列提交一帧。心跳和实际值来自控制使用的同一份反馈快照。 */
 static void SendChassisData(void)
@@ -366,15 +445,16 @@ static void SendChassisData(void)
 #else
     /* 文本中斜杠前为期望值，后为实际值。整行入队，避免多次发送造成半行丢失。 */
     char line[512], v[5][20];
-    int used = snprintf(line, sizeof(line), "HB=%d,%d,%d,%d", hb[0], hb[1], hb[2], hb[3]);
+    int used = snprintf(line, sizeof(line), "HB %d %d %d %d STATE %d FAULT %d",
+                        hb[0], hb[1], hb[2], hb[3], (int)chassis.state, (int)chassis.fault);
     if (used < 0 || (size_t)used >= sizeof(line)) return;
     for (int i = 0; i < 4; ++i)
     {
-        FormatValue(v[0], tar[i]->pos, 10U);
-        FormatValue(v[1], msg[i]->pos, 10U);
+        FormatValue(v[0], tar[i]->pos / 360.0f, 1000U);
+        FormatValue(v[1], msg[i]->pos / 360.0f, 1000U);
         FormatValue(v[2], tar[i]->vel, 1000U);
         FormatValue(v[3], msg[i]->vel, 1000U);
-        int n = snprintf(line + used, sizeof(line) - used, " W%d:deg=%s/%s,rps=%s/%s", i+1, v[0], v[1], v[2], v[3]);
+        int n = snprintf(line + used, sizeof(line) - used, " W%d angle turn %s %s speed rps %s %s", i+1, v[0], v[1], v[2], v[3]);
         if (n < 0 || (size_t)n >= sizeof(line) - used) return;
         used += n;
     }
@@ -383,8 +463,8 @@ static void SendChassisData(void)
     FormatValue(v[2], chassis_cmd.y_mm, 10U);
     FormatValue(v[3], chassis.y_mm, 10U);
     FormatValue(v[4], chassis.yaw_rad * 57.29578f, 10U);
-    int n = snprintf(line + used, sizeof(line) - used, " X=%s/%s Y=%s/%s yaw=0/%s state=%d fault=%d\r\n",
-                     v[0], v[1], v[2], v[3], v[4], (int)chassis.state, (int)chassis.fault);
+    int n = snprintf(line + used, sizeof(line) - used, " X %s %s Y %s %s yaw 0 %s\r\n",
+                     v[0], v[1], v[2], v[3], v[4]);
     if (n > 0 && (size_t)n < sizeof(line) - used)
         (void)User_UART8_QueueTx((const uint8_t *)line, (uint16_t)(used + n));
 #endif
@@ -405,15 +485,71 @@ void User_Task(void *argument)
 	TickType_t last_wake = xTaskGetTickCount();
 	const TickType_t period = pdMS_TO_TICKS(5);
 
-	/* 独立调试每次上电只装载一次目标，停车后不再重新使能。 */
 #if RUN_MODE == CHASSIS_TEST
     uint32_t lastReport = last_wake;
-    ChassisTestInit(CHASSIS_TEST_X_MM, CHASSIS_TEST_Y_MM);
+    static char command[64];
+    static size_t command_len;
+    static bool command_bad;
+    uint8_t input[64];
+    (void)User_UART8_RxDmaStart();
+    chassis_cmd.enable = 1U;
+    DEBUG("CHASSIS 921600: XY x_mm y_mm | STOP | HELP\r\n");
     for (;;)
     {
         vTaskDelayUntil(&last_wake, period);
         User_Control_GetDriverMsgsSnapshot(&driverMsgs);
         HB_Add();
+        size_t n = User_UART8_Read(input, sizeof input, 0U);
+        for (size_t i = 0; i < n; ++i)
+        {
+            uint8_t c = input[i];
+            if (c == '\r' || c == '\n')
+            {
+                command[command_len] = 0;
+                float x, y;
+                bool parsed = !command_bad && ParseXYCommand(command, &x, &y);
+                const SteeringWheelMsg_t *wheels[] = {
+                    &driverMsgs.wheel1Msg, &driverMsgs.wheel2Msg,
+                    &driverMsgs.wheel3Msg, &driverMsgs.wheel4Msg
+                };
+                bool wheels_stopped = true;
+                for (size_t w = 0; w < 4U; ++w)
+                    if (!wheels[w]->valid || fabsf(wheels[w]->vel) > CHASSIS_STOP_RPS)
+                        wheels_stopped = false;
+                if (parsed && hypotf(x, y) <= CHASSIS_MAX_TRAVEL_MM && wheels_stopped &&
+                    (chassis.state == CH_READY || chassis.state == CH_DONE))
+                {
+                    chassis_cmd.x_mm = x;
+                    chassis_cmd.y_mm = y;
+                    chassis_cmd.enable = 1U;
+                    chassis_cmd.go = 1U;
+                    DEBUG("CMD XY %.1f %.1f\r\n", x, y);
+                }
+                else if (!command_bad && !strcmp(command, "STOP"))
+                {
+                    ChassisTestStop();
+                    DEBUG("CMD STOP\r\n");
+                }
+                else if (!command_bad && !strcmp(command, "HELP"))
+                    DEBUG("CHASSIS 921600: XY x_mm y_mm | STOP | HELP\r\n");
+                else if (command_len)
+                {
+                    if (!parsed) DEBUG("ERR syntax; use XY x_mm y_mm, up to 3 decimals\r\n");
+                    else if (chassis.state != CH_READY && chassis.state != CH_DONE)
+                        DEBUG("ERR state=%d; XY needs READY or DONE\r\n", (int)chassis.state);
+                    else if (!wheels_stopped)
+                        DEBUG("ERR wheels need valid feedback and speed <=%.2f rps\r\n", (double)CHASSIS_STOP_RPS);
+                    else
+                        DEBUG("ERR distance %.1f mm exceeds 1500 mm\r\n", hypotf(x, y));
+                }
+                command_len = 0U;
+                command_bad = false;
+            }
+            else if (c >= 32U && c <= 126U && command_len + 1U < sizeof command && !command_bad)
+                command[command_len++] = (char)c;
+            else
+                command_bad = true;
+        }
         ChassisControl();
         if (driverMsgs.tick - lastReport >= pdMS_TO_TICKS(20))
         {

@@ -5,14 +5,17 @@
         }
     ],
     "settings": {
-        "EIDE.ARM.GCC.InstallDirectory": "C:/Users/Administrator/AppData/Local/stm32cube/bundles/gnu-tools-for-stm32/14.3.1+st.2",
+        "EIDE.ARM.GCC.InstallDirectory": "D:/VSCODE/arm-gnu-toolchain-14.3.rel1-mingw-w64-x86_64-arm-none-eabi",
         "terminal.integrated.shellIntegration.enabled": false,
         "clangd.arguments": [
             "--header-insertion=never"
         ],
         "files.autoGuessEncoding": true,
+        "C_Cpp.intelliSenseEngine": "default",
+        "EIDE.JLink.InstallDirectory": "D:/Jflash/JLink_V854",
+        "EIDE.Builder.EnvironmentVariables": ["DOTNET_ROOT=C:/Users/maomao/.eide/tools/dotnet","DOTNET_ROLL_FORWARD=Major"],
         "C_Cpp.default.configurationProvider": "cl.eide",
-        "C_Cpp.errorSquiggles": "disabled",
+        "C_Cpp.errorSquiggles": "enabled",
         "files.associations": {
             ".eideignore": "ignore",
             "*.a51": "a51",
