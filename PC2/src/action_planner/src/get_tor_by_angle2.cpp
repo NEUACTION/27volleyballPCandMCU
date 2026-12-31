@@ -78,7 +78,7 @@ constexpr int input0=0,input1=3;
 Matrix4d pose(const std::array<double,3>& xyz,const std::array<double,3>& r){Matrix4d t=Matrix4d::Identity();t.block<3,3>(0,0)=(AngleAxisd(r[2],Vector3d::UnitZ())*AngleAxisd(r[1],Vector3d::UnitY())*AngleAxisd(r[0],Vector3d::UnitX())).toRotationMatrix();t.block<3,1>(0,3)=Vector3d(xyz[0],xyz[1],xyz[2]);return t;}
 std::vector<Matrix4d> fk(const VectorXd& q){std::vector<Matrix4d> T(NL,Matrix4d::Identity());std::vector<bool> done(NJ,false);int left=NJ;while(left){bool progress=false;for(int k=0;k<NJ;k++){if(done[k])continue;const auto& j=joints[k];Matrix4d origin=pose(j.xyz,j.rpy);Vector3d a(j.axis[0],j.axis[1],j.axis[2]);a.normalize();Matrix4d rot=Matrix4d::Identity();rot.block<3,3>(0,0)=AngleAxisd(q[k],a).toRotationMatrix();T[j.child]=T[j.parent]*origin*rot;done[k]=true;left--;progress=true;}if(!progress)throw std::runtime_error("URDF tree invalid");}return T;}
 VectorXd residual(const VectorXd& q){auto T=fk(q);VectorXd r(6*NC);for(int c=0;c<NC;c++){Matrix4d A=T[closures[c].parent],B=T[closures[c].child];for(int i=0;i<4;i++)for(int k=0;k<4;k++){A(i,k)=T[closures[c].parent](i,0)*closures[c].A[0][k]+T[closures[c].parent](i,1)*closures[c].A[1][k]+T[closures[c].parent](i,2)*closures[c].A[2][k]+T[closures[c].parent](i,3)*closures[c].A[3][k];B(i,k)=T[closures[c].child](i,0)*closures[c].B[0][k]+T[closures[c].child](i,1)*closures[c].B[1][k]+T[closures[c].child](i,2)*closures[c].B[2][k]+T[closures[c].child](i,3)*closures[c].B[3][k];}Vector3d d=A.block<3,1>(0,3)-B.block<3,1>(0,3),zA=A.block<3,1>(0,2),zB=B.block<3,1>(0,2);r.segment<3>(6*c)=1000*d;r.segment<3>(6*c+3)=100*zA.cross(zB);}return r;}
-double potential(const VectorXd& q){auto T=fk(q);double U=0;for(int i=0;i<NL;i++){Vector3d c(links[i].com[0],links[i].com[1],links[i].com[2]);Vector3d world=(T[i]*pose({0,0,0},links[i].rpy)).block<3,3>(0,0)*c+(T[i]*pose({0,0,0},links[i].rpy)).block<3,1>(0,3);U+=links[i].mass*9.80665*world.z();}return U;}
+double potential(const VectorXd& q){auto T=fk(q);double U=0;for(int i=0;i<NL;i++){Vector3d c(links[i].com[0],links[i].com[1],links[i].com[2]);const Matrix4d linkPose=T[i]*pose({0,0,0},links[i].rpy);Vector3d world=linkPose.block<3,3>(0,0)*c+linkPose.block<3,1>(0,3);U+=links[i].mass*9.80665*world.z();}return U;}
 bool solveClosureAt(VectorXd& q,const std::vector<int>& free,double target0,double target1,double& err){
   q[input0]=target0;q[input1]=target1;double lambda=1e-2;
   for(int it=0;it<150;it++){
@@ -183,6 +183,7 @@ std::array<double, 4> solve(double upperArmJoint1Deg,
         }
 
         VectorXd grad(NJ);
+        const double potentialAtQ = potential(q);
         double eps = 1e-6;
         for (int i = 0; i < NJ; i++) {
             if (joints[i].continuous) {
@@ -190,13 +191,14 @@ std::array<double, 4> solve(double upperArmJoint1Deg,
                 continue;
             }
 
-            double old = q[i], u0 = potential(q);
+            double old = q[i];
+            const double baseEnergy = potentialAtQ;
             double probe = std::min(joints[i].hi, old + eps);
             if (probe == old) {
                 probe = std::max(joints[i].lo, old - eps);
             }
             q[i] = probe;
-            grad[i] = (potential(q) - u0) / (probe - old);
+            grad[i] = (potential(q) - baseEnergy) / (probe - old);
             q[i] = old;
         } // finite-difference gravity gradient
 

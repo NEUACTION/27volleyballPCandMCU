@@ -60,6 +60,10 @@ target_include_directories(action_planner PUBLIC
 )
 
 target_compile_features(action_planner PUBLIC c_std_99 cxx_std_17)  # Require C99 and C++17
+# Optimize the real-time kinematics and gravity solver in normal builds.
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+  target_compile_options(action_planner PRIVATE -O2)
+endif()
 
 #ROS2的CMAKE拓展指令，为目标指定依赖的ROS2包
 #ament_target_dependencies(目标文件 依赖包1 依赖包2...)

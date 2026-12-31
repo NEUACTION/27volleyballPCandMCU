@@ -1,6 +1,7 @@
 // 单次空挥参考轨迹。t 单位为秒，Revs 为电机圈数，Vel 为电机圈/秒。
 // 首次查询每条轨迹时读取桌面 CSV，后续查表。实时使用前应先在非实时线程预读。
 // CSV 标注仅供复核，实机使用前须核对零位、方向、传动比和限位。
+#include "action_planner/leg_trajectory.hpp"
 #include <array>
 #include <cmath>
 #include <cstdlib>

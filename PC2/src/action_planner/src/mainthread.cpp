@@ -98,7 +98,7 @@ void actionPlannerNode::mainThread()
         if ((plannerNode->UpperTask == leg_pos || plannerNode->UpperTask == leg_pvt || 
           plannerNode->UpperTask == leg_vel || plannerNode->UpperTask == leg_test ) && leginit_ok == 0)
         {
-          LegInit(1000, 10, 0, 60.0);  // 规划总行程（度），范围 [60, 82)，越界回退到 60
+          LegInit(2500, 0, 0, 60.0);  // 规划总行程（度），范围 [60, 82)，越界回退到 60
           this->logger()->info("leg init ok");
           leginit_ok = 1;
         }
@@ -324,9 +324,9 @@ void LegInit(double maxvel, double delta1, double delta2, double travel_angle_de
   // leg.LegThree.MiInit(0.01f);
   // leg.LegFour.MiInit(0.01f);
   leg.LegNight.MiInit(0.33f);
-  leg.LegOne.SetDeltaAndStartTime(delta1, 0.5);
-  leg.LegTwo.SetDeltaAndStartTime(delta2, 0.5);//时间按秒
-  leg.LegThree.SetDeltaAndStartTime(-delta1, 0.5);
-  leg.LegFour.SetDeltaAndStartTime(-delta2, 0.5);
+  leg.LegOne.SetDeltaAndStartTime(delta1, 0.2);
+  leg.LegTwo.SetDeltaAndStartTime(delta2, 0.2);//时间按秒
+  leg.LegThree.SetDeltaAndStartTime(-delta1, 0.2);
+  leg.LegFour.SetDeltaAndStartTime(-delta2, 0.2);
 
 }
